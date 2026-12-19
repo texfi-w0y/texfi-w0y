@@ -164,7 +164,6 @@ fun HomeScreen(
                     IslandDialGrid(dial, onOpen = { item -> openDial(item) }, onLongPress = { menuItem = it }, menuItem = menuItem, columns = HAIR_COLUMNS, rows = HAIR_ROWS, hint = stringResource(R.string.home_dial_hint), showArtist = homePrefs.dialArtist)
                 }
             },
-            dialSongIds = remember(dial) { dial.mapNotNull { it.song?.id }.toSet() },
             recent = recent,
             onPlayRecent = { list, index -> viewModel.play(list, index) },
             blocks = recBlocks,

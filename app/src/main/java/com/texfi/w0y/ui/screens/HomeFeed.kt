@@ -67,8 +67,8 @@ import com.texfi.w0y.ui.theme.hairLook
  * Главная с островами. Строится как у Apple Music: крупные заголовки разделов, большие
  * квадратные обложки по две на экран и списки треков с тонкими линиями. Разделов немного и
  * у страницы есть конец: быстрый набор, «Продолжить», «Быстрый выбор», свои плейлисты,
- * подборки по вкусу и не больше двух лент YouTube. Трек показывается на странице один раз:
- * то, что уже стоит выше, ниже не повторяется.
+ * подборки по вкусу и не больше двух лент YouTube. В подборках трек не повторяется, и
+ * включённый трек остаётся на своём месте.
  *
  * Разделы появляются один раз — когда страница собралась. При прокрутке назад они стоят на
  * месте: раньше лента заново выезжала снизу каждый раз, как попадала на экран, и прокрутка
@@ -78,7 +78,6 @@ import com.texfi.w0y.ui.theme.hairLook
 internal fun HomeFeed(
     header: @Composable () -> Unit,
     dial: @Composable () -> Unit,
-    dialSongIds: Set<String>,
     recent: List<SongItem>,
     onPlayRecent: (List<SongItem>, Int) -> Unit,
     blocks: HomeBlocks,
@@ -91,16 +90,16 @@ internal fun HomeFeed(
     contentPadding: PaddingValues,
 ) {
     // Что уже показано выше по странице: ниже это не повторяется.
+    // Подборки без повторов между собой. Считаются только от самих подборок: то, что ты включил,
+    // их не меняет — нажатый трек остаётся на своём месте, а не уезжает в «Продолжить».
     val sections =
-        remember(dialSongIds, recent, blocks, shelves, showShelves) {
-            val seen = HashSet(dialSongIds)
+        remember(blocks, shelves, showShelves) {
+            val seen = HashSet<String>()
             fun fresh(list: List<SongItem>): List<SongItem> = list.filter { seen.add(it.id) }
             val seenCards = HashSet<String>()
             fun freshCards(list: List<PlaylistCard>): List<PlaylistCard> = list.filter { seenCards.add(it.browseId) }
             val quickSource = blocks.quickPicks.map { it.song }.ifEmpty { shelves.firstOrNull { it.songs.isNotEmpty() }?.songs.orEmpty() }
             FeedSections(
-                // «Продолжить» — недавнее, чего нет в быстром наборе: туда и так одно касание.
-                recent = fresh(recent.distinctBy { it.id }).take(RECENT_MAX),
                 quick = fresh(quickSource),
                 forgotten = fresh(blocks.forgotten.map { it.song }),
                 discoveries = fresh(blocks.discoveries.map { it.song }),
@@ -117,13 +116,15 @@ internal fun HomeFeed(
                     },
             )
         }
+    // «Продолжить» — просто недавнее; подборки ниже у него ничего не отнимают, и наоборот.
+    val continueList = remember(recent) { recent.distinctBy { it.id }.take(RECENT_MAX) }
     val shown = remember { HashSet<String>() }
     LazyColumn(Modifier.fillMaxSize().testTag("home-feed"), contentPadding = contentPadding) {
         item(key = "header", contentType = "header") { header() }
         item(key = "dial-title", contentType = "title") { FeedTitle(stringResource(R.string.home_t_dial)) }
         item(key = "dial", contentType = "dial") { dial() }
 
-        coverRow("recent", R.string.home_t_continue, sections.recent, shown, onPlayRecent)
+        coverRow("recent", R.string.home_t_continue, continueList, shown, onPlayRecent)
         songList("quick", R.string.home_quick_picks, sections.quick, shown, onPlay)
         if (myPlaylists != null) {
             item(key = "my-playlists", contentType = "playlists") {
@@ -145,7 +146,6 @@ internal fun HomeFeed(
 }
 
 private class FeedSections(
-    val recent: List<SongItem>,
     val quick: List<SongItem>,
     val forgotten: List<SongItem>,
     val discoveries: List<SongItem>,
