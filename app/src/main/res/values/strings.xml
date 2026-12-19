@@ -1081,8 +1081,6 @@
     <string name="set_dial_artist_desc">Under a track or album — who it is by. Off — just the type.</string>
     <string name="set_home_my_playlists">My playlists on Home</string>
     <string name="set_home_my_playlists_desc">A row of your playlists; hold one and drag to change the order.</string>
-    <string name="set_sheet_magnet">Magnet on panels</string>
-    <string name="set_sheet_magnet_desc">A panel holds until you pull far enough, then lets go with a tick. Off — it follows the finger.</string>
     <string name="set_sleep_fade">Fade out before sleep</string>
     <string name="set_sleep_fade_desc">The sleep timer turns the sound down over the last 8 seconds. Off — it pauses at once.</string>
     <string name="whatsnew_continue">CONTINUE</string>
@@ -1097,48 +1095,6 @@
     <string name="set_lite_off">Off</string>
     <string name="set_lite_weak">counts as weak, auto mode is on</string>
     <string name="set_lite_strong">counts as fast, auto mode is off</string>
-    <!-- fl0w: шторка подбора по настроению в поиске -->
-    <string name="flow_name" translatable="false">fl0w</string>
-    <string name="flow_any">Anything</string>
-    <string name="flow_building">Putting it together</string>
-    <string name="flow_queued">%1$d tracks in the queue</string>
-    <string name="flow_mix_mine">mine</string>
-    <string name="flow_mix_new">new</string>
-    <string name="flow_cd_settings">fl0w settings</string>
-    <string name="flow_settings">Settings</string>
-    <string name="flow_hide_moods">Never show moods</string>
-    <string name="flow_hide_hint">Tap to cross out: it disappears from fl0w.</string>
-    <string name="flow_hide_genres">Never show genres</string>
-    <string name="flow_length">Tracks at a time</string>
-    <string name="flow_visualizer">Sound wave in the background</string>
-    <string name="flow_visualizer_hint">Thin bars behind fl0w and the player while its queue plays.</string>
-    <string name="flow_player_note">fl0w put this queue together. When it ends, fl0w adds more in the same mood.</string>
-    <string name="flow_player_any">any mood</string>
-    <string name="flow_pull_me">pull me</string>
-    <string name="flow_back">to search</string>
-    <string name="flow_welcome_text">Can\'t decide what to play? Tell me how you feel right now, and I\'ll build a queue from your artists and new ones in that mood.</string>
-    <string name="flow_welcome_go">Next</string>
-    <string name="flow_empty">Nothing came together: no network, and none of yours fits this mood. Try another mood or Only mine.</string>
-    <string name="flow_offline">The network didn\'t answer, playing only your tracks.</string>
-    <string name="flow_cd_close">Close fl0w</string>
-    <string name="flow_mood_calm">Calm</string>
-    <string name="flow_mood_sad">Sad</string>
-    <string name="flow_mood_drive">Upbeat</string>
-    <string name="flow_mood_angry">Angry</string>
-    <string name="flow_mood_love">In love</string>
-    <string name="flow_mood_focus">Focus</string>
-    <string name="flow_mood_night">Night</string>
-    <string name="flow_mood_party">Party</string>
-    <string name="flow_genre_rap">Rap</string>
-    <string name="flow_genre_pop">Pop</string>
-    <string name="flow_genre_rock">Rock</string>
-    <string name="flow_genre_electronic">Electronic</string>
-    <string name="flow_genre_phonk">Phonk</string>
-    <string name="flow_genre_indie">Indie</string>
-    <string name="flow_genre_rnb">R&amp;B</string>
-    <string name="flow_genre_lofi">Lo-fi</string>
-    <string name="flow_genre_metal">Metal</string>
-    <string name="flow_genre_jazz">Jazz</string>
     <!-- первый запуск и знакомство с жестами -->
     <string name="onboard_hello_text">YouTube Music without ads, on your phone.</string>
     <string name="onboard_start">Start</string>
@@ -1171,8 +1127,6 @@
     <string name="tour_mini_side_text">Left is the next track, right is the previous one.</string>
     <string name="tour_hold_title">Hold a track</string>
     <string name="tour_hold_text">A long press opens actions: next, playlist, download.</string>
-    <string name="tour_flow_title">Pull search down</string>
-    <string name="tour_flow_text">fl0w comes down from the top: pick a mood and press play.</string>
     <string name="tour_player_title">Pull the player down</string>
     <string name="tour_player_text">It folds back into the mini player. Hold the cover for track actions.</string>
     <string name="track_pin">Pin</string>

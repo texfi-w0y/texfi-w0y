@@ -142,8 +142,6 @@ internal fun IslandPlayerHeader(
     videoAvailable: Boolean,
     videoOn: Boolean,
     onToggleVideo: () -> Unit,
-    /** Играет fl0w: посередине шапки его имя и настроение. */
-    flowMood: String? = null,
 ) {
     val colors = LocalW0yColors.current
     val backdrop = com.texfi.w0y.ui.theme.LocalIslandBackdrop.current
@@ -153,16 +151,8 @@ internal fun IslandPlayerHeader(
         Box(Modifier.size(44.dp).matte(circle, backdrop), contentAlignment = Alignment.Center) {
             HairIconButton(HairGlyph.COLLAPSE, stringResource(R.string.player_collapse), onCollapse, tint = colors.text, size = 20.dp)
         }
-        // Посередине пусто: что заиграет следом, видно в очереди внизу. У fl0w — его имя и настроение.
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            androidx.compose.animation.AnimatedVisibility(
-                visible = flowMood != null,
-                enter = androidx.compose.animation.fadeIn(hairSpec(HairTokens.LONG_MS)) + androidx.compose.animation.slideInVertically(hairSpec(HairTokens.LONG_MS)) { -it },
-                exit = androidx.compose.animation.fadeOut(hairSpec(HairTokens.SHORT_MS)),
-            ) {
-                FlowHeaderMark(flowMood.orEmpty())
-            }
-        }
+        // Посередине пусто: что заиграет следом, видно в очереди внизу.
+        Spacer(Modifier.weight(1f))
         Spacer(Modifier.width(10.dp))
         if (videoAvailable) {
             Box(Modifier.size(44.dp).matte(circle, backdrop), contentAlignment = Alignment.Center) {
@@ -836,42 +826,6 @@ internal fun Modifier.copyOnLongPress(text: String, onClick: (() -> Unit)? = nul
             }
         },
     )
-}
-
-/**
- * Метка fl0w в шапке плеера: имя крупно, под ним настроение моно. Вокруг имени медленно
- * дышит тонкое кольцо-подчёркивание — видно, что играет не обычная очередь.
- */
-@Composable
-private fun FlowHeaderMark(mood: String) {
-    val colors = LocalW0yColors.current
-    val tone = Contrast.ensure(colors.accent, colors.background)
-    val loop = androidx.compose.animation.core.rememberInfiniteTransition(label = "flowMark")
-    val sweep by loop.animateFloat(
-        0f,
-        1f,
-        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2400, easing = HairTokens.EaseOut), androidx.compose.animation.core.RepeatMode.Reverse),
-        label = "flowMarkSweep",
-    )
-    val moves = hairLook.motion.moves
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            stringResource(R.string.flow_name),
-            style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontSize = 18.sp),
-            color = colors.text,
-            maxLines = 1,
-            modifier =
-                Modifier.drawBehind {
-                    // Линия под именем: длина плавно ходит туда-сюда, как дыхание.
-                    val k = if (moves) 0.35f + 0.65f * sweep else 1f
-                    val w = size.width * k
-                    val y = size.height + 1.dp.toPx()
-                    drawLine(tone, androidx.compose.ui.geometry.Offset((size.width - w) / 2f, y), androidx.compose.ui.geometry.Offset((size.width + w) / 2f, y), 1.dp.toPx())
-                },
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(mood.asLabel(), style = com.texfi.w0y.ui.theme.HairLabelStyle.copy(fontSize = 10.sp), color = colors.textMuted, maxLines = 1)
-    }
 }
 
 /** Плитка панели «Трек»: линейная иконка и подпись под ней. */

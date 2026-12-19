@@ -8,7 +8,7 @@ import kotlin.math.sqrt
  * Магнит включён (Настройки → Вид); выключен — всё, что тянешь, едет за пальцем.
  * Действует на нижние панели, шторку плеера, смахивание строк и мини-плеера.
  */
-val LocalSheetMagnet = androidx.compose.runtime.compositionLocalOf { true }
+val LocalSheetMagnet = androidx.compose.runtime.compositionLocalOf { false }
 
 /**
  * «Магнит» — общий отклик тяги: до [threshold] то, что тянешь, держится и идёт медленнее пальца

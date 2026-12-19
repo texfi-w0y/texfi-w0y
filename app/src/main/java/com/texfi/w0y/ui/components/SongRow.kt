@@ -108,13 +108,8 @@ fun SongRow(
     if (rowMenuOpen) {
         RowActionsMenu(title = song.title, actions = withMore, cancel = stringResource(R.string.library_cancel), onDismiss = { rowMenuOpen = false })
     }
-    SwipeRow(
-        modifier = modifier.fillMaxWidth(),
-        onSwipeRight = actionsHost?.let { host -> { host.playNext(song) } },
-        rightLabel = stringResource(R.string.queue_play_next),
-        onSwipeLeft = actionsHost?.let { host -> { host.enqueue(song) } },
-        leftLabel = stringResource(R.string.queue_enqueue),
-    ) {
+    // Смахивания у строки нет: оно перехватывало прокрутку списка. «Следом» и «в очередь» — в меню.
+    Box(modifier.fillMaxWidth()) {
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier

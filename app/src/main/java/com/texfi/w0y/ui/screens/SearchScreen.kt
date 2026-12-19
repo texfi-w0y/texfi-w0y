@@ -88,7 +88,7 @@ import kotlin.random.Random
 @Composable
 fun SearchScreen(viewModel: SearchViewModel = hiltViewModel()) {
     // Hairline New: над поиском шторка fl0w — тянешь поиск вниз, она съезжает сверху.
-    if (com.texfi.w0y.ui.theme.isIsland) FlowCurtain { SearchBody(viewModel) } else SearchBody(viewModel)
+    SearchBody(viewModel)
 }
 
 @Composable
@@ -115,7 +115,7 @@ private fun SearchBody(viewModel: SearchViewModel) {
             .fillMaxSize()
             .padding(horizontal = 18.dp),
     ) {
-        ScreenTitle(title = stringResource(R.string.tab_search), horizontalPadding = 0.dp, actions = { FlowEntryPill() })
+        ScreenTitle(title = stringResource(R.string.tab_search), horizontalPadding = 0.dp)
         SearchField(
             value = query,
             onValueChange = viewModel::onQueryChange,

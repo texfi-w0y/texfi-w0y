@@ -29,7 +29,6 @@ object ReleaseChoices {
                     ReleaseChoice("set_playlist_hero", R.string.set_playlist_hero, R.string.set_playlist_hero_desc, { it.playlistHero }) { r, v -> r.setPlaylistHero(v) },
                     ReleaseChoice("set_dial_artist", R.string.set_dial_artist, R.string.set_dial_artist_desc, { it.dialArtist }) { r, v -> r.setDialArtist(v) },
                     ReleaseChoice("set_home_my_playlists", R.string.set_home_my_playlists, R.string.set_home_my_playlists_desc, { it.homeMyPlaylists }) { r, v -> r.setHomeMyPlaylists(v) },
-                    ReleaseChoice("set_sheet_magnet", R.string.set_sheet_magnet, R.string.set_sheet_magnet_desc, { it.sheetMagnet }) { r, v -> r.setSheetMagnet(v) },
                     ReleaseChoice("set_sleep_fade", R.string.set_sleep_fade, R.string.set_sleep_fade_desc, { it.sleepFade }) { r, v -> r.setSleepFade(v) },
                 ),
         )

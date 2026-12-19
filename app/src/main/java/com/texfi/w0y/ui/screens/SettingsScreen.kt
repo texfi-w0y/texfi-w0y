@@ -2046,15 +2046,6 @@ private fun settingsRows(
         )
         add(
             SettingRow(
-                id = "set_sheet_magnet",
-                title = stringResource(R.string.set_sheet_magnet),
-                description = stringResource(R.string.set_sheet_magnet_desc),
-                keywords = "panel sheet magnet drag",
-                control = SettingControl.Toggle(settings.sheetMagnet, viewModel::setSheetMagnet),
-            ),
-        )
-        add(
-            SettingRow(
                 id = "set_lite_mode",
                 title = stringResource(R.string.set_lite_mode),
                 description =

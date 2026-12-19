@@ -332,7 +332,6 @@ class SettingsViewModel @Inject constructor(
 
     fun setHomeMyPlaylists(value: Boolean) = update { repository.setHomeMyPlaylists(value) }
 
-    fun setSheetMagnet(value: Boolean) = update { repository.setSheetMagnet(value) }
 
     fun setSleepFade(value: Boolean) = update { repository.setSleepFade(value) }
 

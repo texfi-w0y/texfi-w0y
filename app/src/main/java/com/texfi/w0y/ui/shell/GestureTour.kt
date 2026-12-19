@@ -76,7 +76,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Шаги знакомства с жестами. [INTRO] — «показать или пропустить». */
-internal enum class TourStep { INTRO, MINI_UP, MINI_SIDE, LONG_PRESS, FLOW_PULL, PLAYER_DOWN }
+internal enum class TourStep { INTRO, MINI_UP, MINI_SIDE, LONG_PRESS, PLAYER_DOWN }
 
 /** Какой жест ждёт шаг: направление тяги или долгое нажатие. */
 private enum class Gesture { UP, SIDE, HOLD, DOWN }
@@ -87,7 +87,7 @@ private val TourStep.gesture: Gesture
             TourStep.INTRO, TourStep.MINI_UP -> Gesture.UP
             TourStep.MINI_SIDE -> Gesture.SIDE
             TourStep.LONG_PRESS -> Gesture.HOLD
-            TourStep.FLOW_PULL, TourStep.PLAYER_DOWN -> Gesture.DOWN
+            TourStep.PLAYER_DOWN -> Gesture.DOWN
         }
 
 /**
@@ -303,7 +303,6 @@ private fun TourStage(step: TourStep, solved: Boolean, onSolved: () -> Unit, mod
                     TourStep.MINI_UP, TourStep.INTRO -> drawMiniUp(p, line, fill, tone, stroke)
                     TourStep.MINI_SIDE -> drawMiniSide(p, line, fill, tone, stroke)
                     TourStep.LONG_PRESS -> drawHold(p, line, fill, tone, stroke)
-                    TourStep.FLOW_PULL -> drawFlowPull(p, line, fill, tone, stroke)
                     TourStep.PLAYER_DOWN -> drawPlayerDown(p, line, fill, tone, stroke)
                 }
             if (fingerAlpha > 0f) {
@@ -399,26 +398,6 @@ private fun DrawScope.drawHold(p: Float, line: Color, fill: Color, tone: Color, 
     return Offset(size.width * 0.55f, top0 + rowH + gap + rowH / 2f)
 }
 
-/** Тяга вниз в поиске: сверху съезжает шторка fl0w с большой кнопкой. */
-private fun DrawScope.drawFlowPull(p: Float, line: Color, fill: Color, tone: Color, stroke: Stroke): Offset {
-    // Поиск: заголовок, поле, пилюля fl0w справа.
-    drawLine(line, Offset(0f, 22.dp.toPx()), Offset(size.width * 0.38f, 22.dp.toPx()), 4.dp.toPx())
-    drawRoundRect(line, Offset(size.width * 0.66f, 8.dp.toPx()), Size(size.width * 0.34f, 28.dp.toPx()), CornerRadius(14.dp.toPx()), style = stroke)
-    drawRoundRect(fill, Offset(0f, 52.dp.toPx()), Size(size.width, 44.dp.toPx()), CornerRadius(22.dp.toPx()))
-    for (i in 0 until 3) drawLine(line.copy(alpha = line.alpha * 0.5f), Offset(0f, 130.dp.toPx() + i * 30.dp.toPx()), Offset(size.width * (0.8f - i * 0.15f), 130.dp.toPx() + i * 30.dp.toPx()), 2.dp.toPx())
-    // Шторка.
-    val h = size.height * p
-    if (h > 1f) {
-        drawRect(Color.Black.copy(alpha = 0.55f), Offset.Zero, Size(size.width, h))
-        drawLine(line, Offset(0f, h), Offset(size.width, h), 1.dp.toPx())
-        if (p > 0.4f) {
-            val a = (p - 0.4f) / 0.6f
-            drawCircle(tone.copy(alpha = a), 34.dp.toPx() * a, Offset(size.width / 2f, h - size.height * 0.45f))
-        }
-    }
-    return Offset(size.width * 0.5f, lerp(40.dp.toPx(), 40.dp.toPx() + 150.dp.toPx(), p))
-}
-
 /** Тяга вниз в плеере: плеер съезжает и сжимается в мини-плеер. */
 private fun DrawScope.drawPlayerDown(p: Float, line: Color, fill: Color, tone: Color, stroke: Stroke): Offset {
     val barH = 64.dp.toPx()
@@ -443,7 +422,6 @@ private fun TourStep.title(): Int =
         TourStep.MINI_UP -> R.string.tour_mini_up_title
         TourStep.MINI_SIDE -> R.string.tour_mini_side_title
         TourStep.LONG_PRESS -> R.string.tour_hold_title
-        TourStep.FLOW_PULL -> R.string.tour_flow_title
         TourStep.PLAYER_DOWN -> R.string.tour_player_title
     }
 
@@ -453,7 +431,6 @@ private fun TourStep.text(): Int =
         TourStep.MINI_UP -> R.string.tour_mini_up_text
         TourStep.MINI_SIDE -> R.string.tour_mini_side_text
         TourStep.LONG_PRESS -> R.string.tour_hold_text
-        TourStep.FLOW_PULL -> R.string.tour_flow_text
         TourStep.PLAYER_DOWN -> R.string.tour_player_text
     }
 

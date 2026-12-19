@@ -668,20 +668,6 @@ fun HairMiniPlayer(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            // Играет fl0w — перед исполнителем его имя: метка выезжает слева и уезжает так же.
-                            AnimatedVisibility(
-                                visible = LocalFlowNow.current != null,
-                                enter = expandHorizontally(hairSpec(HairTokens.MID_MS)) + fadeIn(hairSpec(HairTokens.MID_MS)),
-                                exit = shrinkHorizontally(hairSpec(HairTokens.MID_MS)) + fadeOut(hairSpec(HairTokens.SHORT_MS)),
-                            ) {
-                                Text(
-                                    stringResource(R.string.flow_name),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-                                    color = Contrast.ensure(colors.accent, colors.background),
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(end = 6.dp),
-                                )
-                            }
                             Text(
                                 text = if (state.isBuffering) stringResource(R.string.common_loading) else song.artist,
                                 style = MaterialTheme.typography.bodySmall,

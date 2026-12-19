@@ -456,7 +456,6 @@ data class W0ySettings(
     /** Ряд «Мои плейлисты» на главной. */
     val homeMyPlaylists: Boolean = true,
     /** Нижние панели держит «магнит», пока не потянешь достаточно; выключено — едут за пальцем. */
-    val sheetMagnet: Boolean = true,
     /** Таймер сна последние секунды плавно убавляет звук; выключено — пауза сразу. */
     val sleepFade: Boolean = true,
     // ── Лирика и визуализатор ────────────────────────────────────────────
@@ -493,21 +492,8 @@ data class W0ySettings(
     val seasonMode: SeasonMode = SeasonMode.AUTO,
     val seasonFx: SeasonFx = SeasonFx.FULL,
     val liteMode: LiteMode = LiteMode.AUTO,
-    /** fl0w: вступление «потяни меня» уже показано — дальше шторка открывается без него. */
-    val flowIntroSeen: Boolean = false,
     /** Знакомство с жестами на главной уже показано (или пропущено). */
     val tourSeen: Boolean = false,
-    /** fl0w: последний выбор — настроение, жанры через запятую, доля нового 0–100. */
-    val flowMood: String = "",
-    val flowGenres: String = "",
-    val flowNovelty: Int = 35,
-    /** fl0w: жанры и настроения, которых в выборе нет совсем, — через запятую. */
-    val flowHiddenGenres: String = "",
-    val flowHiddenMoods: String = "",
-    /** fl0w: волна звука на фоне, пока играет его очередь. */
-    val flowVisualizer: Boolean = true,
-    /** fl0w: сколько треков собирать за раз. */
-    val flowLength: Int = 40,
     val standChargingOnly: Boolean = false,
     /** Сколько режим держится сам, минут; 0 — пока не выйдешь. */
     val standMaxMinutes: Int = 60,
@@ -638,7 +624,6 @@ class SettingsRepository @Inject constructor(
                     playlistHero = prefs[Keys.PLAYLIST_HERO] ?: d.playlistHero,
                     dialArtist = prefs[Keys.DIAL_ARTIST] ?: d.dialArtist,
                     homeMyPlaylists = prefs[Keys.HOME_MY_PLAYLISTS] ?: d.homeMyPlaylists,
-                    sheetMagnet = prefs[Keys.SHEET_MAGNET] ?: d.sheetMagnet,
                     sleepFade = prefs[Keys.SLEEP_FADE] ?: d.sleepFade,
                     lyricsSize = prefs.enum(Keys.LYRICS_SIZE, d.lyricsSize),
                     lyricsDelayMs = prefs[Keys.LYRICS_DELAY] ?: d.lyricsDelayMs,
@@ -663,15 +648,7 @@ class SettingsRepository @Inject constructor(
                     seasonMode = prefs.enum(Keys.SEASON_MODE, d.seasonMode),
                     seasonFx = prefs.enum(Keys.SEASON_FX, d.seasonFx),
                     liteMode = prefs.enum(Keys.LITE_MODE, d.liteMode),
-                    flowIntroSeen = prefs[Keys.FLOW_INTRO] ?: d.flowIntroSeen,
                     tourSeen = prefs[Keys.TOUR_SEEN] ?: d.tourSeen,
-                    flowMood = prefs[Keys.FLOW_MOOD] ?: d.flowMood,
-                    flowGenres = prefs[Keys.FLOW_GENRES] ?: d.flowGenres,
-                    flowNovelty = (prefs[Keys.FLOW_NOVELTY] ?: d.flowNovelty).coerceIn(0, 100),
-                    flowHiddenGenres = prefs[Keys.FLOW_HIDDEN_GENRES] ?: d.flowHiddenGenres,
-                    flowHiddenMoods = prefs[Keys.FLOW_HIDDEN_MOODS] ?: d.flowHiddenMoods,
-                    flowVisualizer = prefs[Keys.FLOW_VISUALIZER] ?: d.flowVisualizer,
-                    flowLength = (prefs[Keys.FLOW_LENGTH] ?: d.flowLength).coerceIn(10, 100),
                     standChargingOnly = prefs[Keys.STAND_CHARGING] ?: d.standChargingOnly,
                     standMaxMinutes = prefs[Keys.STAND_MAX_MIN] ?: d.standMaxMinutes,
                     standLowBatteryExit = prefs[Keys.STAND_LOW_BATTERY] ?: d.standLowBatteryExit,
@@ -977,7 +954,6 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setHomeMyPlaylists(value: Boolean) = put(Keys.HOME_MY_PLAYLISTS, value)
 
-    suspend fun setSheetMagnet(value: Boolean) = put(Keys.SHEET_MAGNET, value)
 
     suspend fun setSleepFade(value: Boolean) = put(Keys.SLEEP_FADE, value)
 
@@ -1047,24 +1023,7 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setLiteMode(value: LiteMode) = put(Keys.LITE_MODE, value.name)
 
-    suspend fun setFlowIntroSeen(value: Boolean) = put(Keys.FLOW_INTRO, value)
-
     suspend fun setTourSeen(value: Boolean) = put(Keys.TOUR_SEEN, value)
-
-    suspend fun setFlowHidden(genres: String, moods: String) {
-        put(Keys.FLOW_HIDDEN_GENRES, genres)
-        put(Keys.FLOW_HIDDEN_MOODS, moods)
-    }
-
-    suspend fun setFlowVisualizer(value: Boolean) = put(Keys.FLOW_VISUALIZER, value)
-
-    suspend fun setFlowLength(value: Int) = put(Keys.FLOW_LENGTH, value.coerceIn(10, 100))
-
-    suspend fun setFlowChoice(mood: String, genres: String, novelty: Int) {
-        put(Keys.FLOW_MOOD, mood)
-        put(Keys.FLOW_GENRES, genres)
-        put(Keys.FLOW_NOVELTY, novelty.coerceIn(0, 100))
-    }
 
     suspend fun setBackdropImage(value: String?) {
         context.dataStore.edit { if (value == null) it.remove(Keys.BACKDROP_IMAGE) else it[Keys.BACKDROP_IMAGE] = value }
@@ -1295,7 +1254,6 @@ class SettingsRepository @Inject constructor(
         val PLAYLIST_HERO = booleanPreferencesKey("playlist_hero")
         val DIAL_ARTIST = booleanPreferencesKey("dial_artist")
         val HOME_MY_PLAYLISTS = booleanPreferencesKey("home_my_playlists")
-        val SHEET_MAGNET = booleanPreferencesKey("sheet_magnet")
         val SLEEP_FADE = booleanPreferencesKey("sleep_fade")
         val LYRICS_SIZE = stringPreferencesKey("lyrics_size")
         val LYRICS_DELAY = intPreferencesKey("lyrics_delay_ms")
@@ -1319,15 +1277,7 @@ class SettingsRepository @Inject constructor(
         val DOCK_LABELS = stringPreferencesKey("dock_labels")
         val SEASON_FX = stringPreferencesKey("season_fx")
         val LITE_MODE = stringPreferencesKey("lite_mode")
-        val FLOW_INTRO = booleanPreferencesKey("flow_intro_seen")
         val TOUR_SEEN = booleanPreferencesKey("tour_seen")
-        val FLOW_MOOD = stringPreferencesKey("flow_mood")
-        val FLOW_GENRES = stringPreferencesKey("flow_genres")
-        val FLOW_NOVELTY = intPreferencesKey("flow_novelty")
-        val FLOW_HIDDEN_GENRES = stringPreferencesKey("flow_hidden_genres")
-        val FLOW_HIDDEN_MOODS = stringPreferencesKey("flow_hidden_moods")
-        val FLOW_VISUALIZER = booleanPreferencesKey("flow_visualizer")
-        val FLOW_LENGTH = intPreferencesKey("flow_length")
         val BACKDROP_IMAGE = stringPreferencesKey("backdrop_image")
         val SEASON_MODE = stringPreferencesKey("season_mode")
         val STAND_CHARGING = booleanPreferencesKey("stand_charging_only")

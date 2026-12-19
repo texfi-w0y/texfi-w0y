@@ -238,9 +238,7 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
             com.texfi.w0y.data.LiteMode.OFF -> false
             com.texfi.w0y.data.LiteMode.AUTO -> remember { com.texfi.w0y.ui.theme.DeviceClass.isWeak(shellContext) }
         }
-    val flowNow by viewModel.flow.collectAsStateWithLifecycle()
     CompositionLocalProvider(
-        com.texfi.w0y.ui.components.LocalFlowNow provides flowNow,
         com.texfi.w0y.ui.components.LocalPlaylistMembership provides remember(menuViewModel) {
             com.texfi.w0y.ui.components.PlaylistMembership(
                 of = { id -> menuViewModel.playlistsWith(id).map { list -> list.map { it.id }.toSet() } },
@@ -250,7 +248,6 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
         com.texfi.w0y.ui.theme.LocalLiteGraphics provides lite,
         com.texfi.w0y.ui.components.LocalCoverFlight provides coverFlight,
         com.texfi.w0y.ui.screens.LocalModalDim provides modalDim,
-        com.texfi.w0y.ui.components.LocalSheetMagnet provides (shellPrefs?.sheetMagnet ?: true),
         LocalDownloadProgress provides downloadProgress,
         LocalBrowseNavigator provides navigator,
         LocalCompactRows provides (compactRows || com.texfi.w0y.ui.theme.hairLook.compact),
