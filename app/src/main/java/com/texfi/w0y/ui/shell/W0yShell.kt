@@ -41,6 +41,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.texfi.w0y.ui.components.trackTouchOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateListOf
@@ -395,6 +397,7 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
     Box(
         Modifier
             .fillMaxSize()
+            .trackTouchOrigin()
             .screenBackground(),
     ) {
         Box(
@@ -471,9 +474,24 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
                     .background(Brush.verticalGradient(listOf(Color.Transparent, fade.copy(alpha = 0.92f)))),
             )
         }
-        if (overlayBars) bars(Modifier.align(Alignment.BottomCenter))
-        // Вуаль открытой панели доходит до низа экрана и ложится на островок.
-        if (modalDim.alpha > 0f) {
+        // Открыта нижняя панель — остров уезжает вниз, панель встаёт до низа экрана и ничем не обрезана.
+        val barsAway by androidx.compose.animation.core.animateFloatAsState(
+            if (modalDim.owner != null && !cutBars) 1f else 0f,
+            androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            label = "barsAway",
+        )
+        if (overlayBars) {
+            bars(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .graphicsLayer {
+                        translationY = barsAway * (size.height + 24.dp.toPx())
+                        alpha = 1f - barsAway
+                    },
+            )
+        }
+        // Где остров обрезает экран, панель кончается над ним: вуаль доходит до низа и ложится на островок.
+        if (modalDim.alpha > 0f && cutBars) {
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)

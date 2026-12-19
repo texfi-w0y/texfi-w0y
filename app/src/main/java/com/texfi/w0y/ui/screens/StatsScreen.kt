@@ -105,11 +105,19 @@ fun StatsScreen(
     ) {
         ScreenTitle(title = stringResource(R.string.stats_title), onBack = onBack)
         Column(Modifier.padding(horizontal = Gutter)) {
-            PixelSegmented(
-                options = StatsPeriod.entries.map { stringResource(it.label) },
-                selectedIndex = StatsPeriod.entries.indexOf(stats.period),
-                onSelect = { viewModel.setPeriod(StatsPeriod.entries[it]) },
-            )
+            if (com.texfi.w0y.ui.theme.isIsland) {
+                com.texfi.w0y.ui.components.IslandSegmented(
+                    StatsPeriod.entries.map { stringResource(it.label) },
+                    StatsPeriod.entries.indexOf(stats.period),
+                    { viewModel.setPeriod(StatsPeriod.entries[it]) },
+                )
+            } else {
+                PixelSegmented(
+                    options = StatsPeriod.entries.map { stringResource(it.label) },
+                    selectedIndex = StatsPeriod.entries.indexOf(stats.period),
+                    onSelect = { viewModel.setPeriod(StatsPeriod.entries[it]) },
+                )
+            }
             Spacer(Modifier.height(18.dp))
         }
 

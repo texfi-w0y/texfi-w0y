@@ -464,8 +464,16 @@ private fun SongList(
             .fillMaxSize()
             .padding(horizontal = 18.dp),
     ) {
+        val island = com.texfi.w0y.ui.theme.isIsland
         ScreenTitle(title = title.lowercase(), onBack = viewModel::back, horizontalPadding = 0.dp) {
-            if (songs.isNotEmpty()) {
+            if (songs.isNotEmpty() && island) {
+                com.texfi.w0y.ui.components.HairIconButton(
+                    com.texfi.w0y.ui.icons.HairGlyph.DOWNLOAD,
+                    stringResource(R.string.downloads_title),
+                    { viewModel.downloadAll(songs) },
+                    tint = com.texfi.w0y.ui.theme.Contrast.ensure(colors.accent, colors.background),
+                )
+            } else if (songs.isNotEmpty()) {
                 SpriteButton(Sprites.download, onClick = { viewModel.downloadAll(songs) })
                 onClear?.let {
                     Spacer(Modifier.width(12.dp))
@@ -493,6 +501,15 @@ private fun SongList(
             return
         }
         LazyColumn {
+            if (island) {
+                item(key = "play-shuffle") {
+                    com.texfi.w0y.ui.components.PlayShuffleButtons(
+                        onPlay = { viewModel.playCollection(songs, 0) },
+                        onShuffle = { viewModel.playCollection(songs.shuffled(), 0) },
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
+                }
+            }
             items(songs, key = { it.id }) { song ->
                 SongRow(
                     song = song,
@@ -637,6 +654,13 @@ private fun DownloadsList(viewModel: LibraryViewModel) {
                     PixelButton(stringResource(R.string.dl_clear_button), onClick = { viewModel.deleteDownloads(selected); selecting = false; selected = emptySet() }, enabled = selected.isNotEmpty(), fill = colors.surfaceHigh)
                 }
             } else if (songs.isNotEmpty()) {
+                if (com.texfi.w0y.ui.theme.isIsland) {
+                    com.texfi.w0y.ui.components.PlayShuffleButtons(
+                        onPlay = { viewModel.playCollection(songs, 0) },
+                        onShuffle = { viewModel.playCollection(songs.shuffled(), 0) },
+                        modifier = Modifier.padding(bottom = 10.dp),
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PixelButton(
                         text =

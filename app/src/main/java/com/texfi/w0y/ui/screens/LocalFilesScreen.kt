@@ -104,7 +104,17 @@ fun LocalFilesList(viewModel: LibraryViewModel) {
         } else {
             Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
                 ScreenTitle(title = stringResource(R.string.lm_card).lowercase(), onBack = viewModel::back, horizontalPadding = 0.dp) {
-                    SpriteButton(Sprites.plus, onClick = { if (importing == null) picker.launch(arrayOf("audio/*")) }, active = true, size = 18)
+                    if (com.texfi.w0y.ui.theme.isIsland) {
+                        val c = com.texfi.w0y.ui.theme.LocalW0yColors.current
+                        com.texfi.w0y.ui.components.HairIconButton(
+                            com.texfi.w0y.ui.icons.HairGlyph.PLUS,
+                            stringResource(R.string.lm_add),
+                            { if (importing == null) picker.launch(arrayOf("audio/*")) },
+                            tint = com.texfi.w0y.ui.theme.Contrast.ensure(c.accent, c.background),
+                        )
+                    } else {
+                        SpriteButton(Sprites.plus, onClick = { if (importing == null) picker.launch(arrayOf("audio/*")) }, active = true, size = 18)
+                    }
                 }
                 val minutes = remember(songs) { songs.sumOf { durationSeconds(it.durationText) } / 60 }
                 val filesLabel = stringResource(R.string.stat_files)

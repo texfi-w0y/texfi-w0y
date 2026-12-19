@@ -61,10 +61,10 @@ internal fun HairHistory(viewModel: LibraryViewModel) {
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         ScreenTitle(title = stringResource(R.string.library_history).lowercase(), onBack = viewModel::back, horizontalPadding = 0.dp) {
             if (songs.isNotEmpty()) {
-                SpriteButton(Sprites.download, onClick = { viewModel.downloadAll(songs) })
-                Spacer(Modifier.width(12.dp))
+                val tint = com.texfi.w0y.ui.theme.Contrast.ensure(colors.accent, colors.background)
+                com.texfi.w0y.ui.components.HairIconButton(com.texfi.w0y.ui.icons.HairGlyph.DOWNLOAD, stringResource(R.string.downloads_title), { viewModel.downloadAll(songs) }, tint = tint)
                 var askClear by remember { mutableStateOf(false) }
-                SpriteButton(Sprites.trash, onClick = { askClear = true })
+                com.texfi.w0y.ui.components.HairIconButton(com.texfi.w0y.ui.icons.HairGlyph.TRASH, stringResource(R.string.rm_clear_button), { askClear = true }, tint = tint)
                 if (askClear) {
                     ConfirmDialog(
                         title = stringResource(R.string.rm_clear_history_title),
@@ -88,6 +88,13 @@ internal fun HairHistory(viewModel: LibraryViewModel) {
         val todayCount = days.firstOrNull { it.day == today }?.songs?.size ?: 0
         val tracksLabel = stringResource(R.string.stat_tracks)
         LazyColumn {
+            item(key = "history-play") {
+                com.texfi.w0y.ui.components.PlayShuffleButtons(
+                    onPlay = { viewModel.play(songs, 0) },
+                    onShuffle = { viewModel.play(songs.shuffled(), 0) },
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+            }
             // Числа уезжают вместе со списком — не держат место над ним.
             item(key = "history-stats") {
                 HairStatStrip(listOf(HairStat(songs.size, tracksLabel), HairStat(todayCount, labelToday)), Modifier.padding(bottom = 4.dp))

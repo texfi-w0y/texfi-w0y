@@ -403,47 +403,84 @@ internal fun IslandAccountSheet(
 ) {
     val colors = LocalW0yColors.current
     HairSheetFrame(visible = visible, onDismiss = onDismiss, heightFraction = null) {
+        // Как карточка аккаунта у Apple: аватар и имя по центру, ниже настройки одной сгруппированной
+        // карточкой, выход отдельной строкой. Ничего не сжимается в одну линию с кнопкой.
         Column(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(androidx.compose.foundation.rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .padding(bottom = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CoverImage(url = avatar, px = com.texfi.w0y.data.Thumbnails.ROW, modifier = Modifier.size(56.dp), circle = true)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(name ?: stringResource(R.string.library_signed_in), style = MaterialTheme.typography.titleMedium, color = colors.text, maxLines = 1)
-                    Text("YouTube Music".asLabel(), style = HairLabelStyle, color = colors.textMuted)
+            CoverImage(url = avatar, px = com.texfi.w0y.data.Thumbnails.ROW, modifier = Modifier.size(76.dp), circle = true)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                name ?: stringResource(R.string.library_signed_in),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text("YouTube Music", style = MaterialTheme.typography.bodySmall, color = colors.textMuted, modifier = Modifier.padding(top = 2.dp))
+            Spacer(Modifier.height(20.dp))
+            AccountGroup {
+                val accent = Contrast.ensure(colors.accent, colors.surface)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !syncing, onClick = onSync)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.library_sync), style = MaterialTheme.typography.bodyLarge, color = accent, modifier = Modifier.weight(1f))
+                    if (syncing) com.texfi.w0y.ui.components.HairLoader(Modifier.size(18.dp))
                 }
-                PixelButton(
-                    if (syncing) stringResource(R.string.library_syncing) else stringResource(R.string.library_sync),
-                    onClick = onSync,
-                    enabled = !syncing,
+                syncError?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = colors.secondary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            AccountGroup {
+                AccountToggle(stringResource(R.string.settings_sync_playlists_title), stringResource(R.string.settings_sync_playlists_desc), mirror, onMirror)
+                AccountDivider()
+                AccountToggle(stringResource(R.string.account_new_to_account), stringResource(R.string.account_new_to_account_desc), newToAccount, onNewToAccount)
+                AccountDivider()
+                AccountToggle(stringResource(R.string.account_show_albums), stringResource(R.string.account_show_albums_desc), showAlbums, onShowAlbums)
+            }
+            Spacer(Modifier.height(14.dp))
+            AccountGroup {
+                Text(
+                    stringResource(R.string.library_sign_out),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color(0xFFFF6B6B),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onSignOut)
+                            .padding(vertical = 14.dp),
                 )
             }
-            syncError?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = colors.secondary, modifier = Modifier.padding(top = 10.dp))
-            }
-            Spacer(Modifier.height(12.dp))
-            AccountToggle(stringResource(R.string.settings_sync_playlists_title), stringResource(R.string.settings_sync_playlists_desc), mirror, onMirror)
-            AccountToggle(stringResource(R.string.account_new_to_account), stringResource(R.string.account_new_to_account_desc), newToAccount, onNewToAccount)
-            AccountToggle(stringResource(R.string.account_show_albums), stringResource(R.string.account_show_albums_desc), showAlbums, onShowAlbums)
-            Text(
-                stringResource(R.string.library_sign_out),
-                style = MaterialTheme.typography.bodyLarge,
-                color = androidx.compose.ui.graphics.Color(0xFFFF6B6B),
-                modifier =
-                    Modifier
-                        .padding(top = 8.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onSignOut)
-                        .padding(vertical = 14.dp, horizontal = 4.dp),
-            )
         }
     }
+}
+
+/** Сгруппированная карточка настроек: плоская подложка, скруглённая, без рамки. */
+@Composable
+private fun AccountGroup(content: @Composable () -> Unit) {
+    val colors = LocalW0yColors.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.text.copy(alpha = 0.06f)),
+    ) { content() }
+}
+
+@Composable
+private fun AccountDivider() {
+    Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(1.dp).background(LocalW0yColors.current.text.copy(alpha = 0.07f)))
 }
 
 @Composable
@@ -453,7 +490,7 @@ private fun AccountToggle(title: String, text: String, checked: Boolean, onChang
         Modifier
             .fillMaxWidth()
             .clickable { onChange(!checked) }
-            .padding(vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -463,5 +500,4 @@ private fun AccountToggle(title: String, text: String, checked: Boolean, onChang
         Spacer(Modifier.width(12.dp))
         com.texfi.w0y.ui.components.PixelSwitch(checked = checked, onCheckedChange = onChange)
     }
-    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.text.copy(alpha = 0.07f)))
 }

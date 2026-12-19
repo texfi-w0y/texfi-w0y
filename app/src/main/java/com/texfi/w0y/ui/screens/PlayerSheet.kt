@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import kotlinx.coroutines.launch
@@ -184,7 +186,7 @@ fun stateBadge(speed: Float, pitch: Float, reverbOn: Boolean, eq: String): Strin
 class ModalDim {
     var alpha by androidx.compose.runtime.mutableFloatStateOf(0f)
     var dismiss: (() -> Unit)? by androidx.compose.runtime.mutableStateOf(null)
-    internal var owner: Any? = null
+    internal var owner: Any? by androidx.compose.runtime.mutableStateOf(null)
 }
 
 val LocalModalDim = androidx.compose.runtime.staticCompositionLocalOf<ModalDim?> { null }
@@ -323,7 +325,17 @@ fun HairSheetFrame(
         }
     val moves = look.motion.moves
     val bottomInset = com.texfi.w0y.ui.components.LocalBottomInset.current
-    Box(Modifier.fillMaxSize()) {
+    // Откуда вылетать: палец, который только что держал строку или плитку. Без него — снизу, как раньше.
+    var frameAt by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val origin = remember(visible) { if (visible) com.texfi.w0y.ui.components.TouchOrigin.recent() else null }
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { frameAt = it.positionInWindow() },
+    ) {
+        val boxW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+        val boxH = constraints.maxHeight.toFloat()
+        val touch = origin?.let { it - frameAt }
         AnimatedVisibility(visible = visible, enter = fadeIn(hairSpec()), exit = fadeOut(hairSpec())) {
             Box(
                 Modifier
@@ -347,7 +359,19 @@ fun HairSheetFrame(
             visible = visible,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter =
-                if (moves) {
+                if (moves && touch != null) {
+                    // Вылет из пальца: верх панели стартует в точке касания маленькой карточкой
+                    // и пружиной раскрывается на место.
+                    slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 520f, visibilityThreshold = IntOffset.VisibilityThreshold)) { h ->
+                        (touch.y - (boxH - h)).toInt().coerceIn(-(boxH - h).toInt().coerceAtLeast(0), h)
+                    } +
+                        androidx.compose.animation.scaleIn(
+                            androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 520f),
+                            initialScale = 0.4f,
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin((touch.x / boxW).coerceIn(0f, 1f), 0f),
+                        ) +
+                        fadeIn(hairSpec(HairTokens.SHORT_MS))
+                } else if (moves) {
                     slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 420f, visibilityThreshold = IntOffset.VisibilityThreshold)) { it / 2 } +
                         androidx.compose.animation.scaleIn(
                             androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 420f),
@@ -385,7 +409,7 @@ fun HairSheetFrame(
                     .then(
                         // Hairline New: панель — матовый лист с зерном и светлой кромкой сверху.
                         if (island) {
-                            Modifier.matte(shape, fill = colors.surface.copy(alpha = 1f), alpha = 0.94f)
+                            Modifier.matte(shape, fill = colors.surface.copy(alpha = 1f), alpha = 1f)
                         } else {
                             Modifier.clip(shape).background(colors.surface).sheetOutline(colors.outline, look.line, 18.dp)
                         },
@@ -393,7 +417,8 @@ fun HairSheetFrame(
                     .testTag("panel")
                     // Во вкладках низ экрана занят островом: содержимое панели кончается над ним,
                     // а сама панель уходит под затемнённый остров. В плеере острова нет — только жестовая полоса.
-                    .then(if (bottomInset > 0.dp) Modifier.padding(bottom = bottomInset) else Modifier.navigationBarsPadding()),
+                    // Оболочка на время панели убирает остров вниз — тогда панель стоит до низа экрана целиком.
+                    .then(if (bottomInset > 0.dp && dim == null) Modifier.padding(bottom = bottomInset) else Modifier.navigationBarsPadding()),
             ) {
                 Box(
                     Modifier

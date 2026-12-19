@@ -3,6 +3,8 @@ package com.texfi.w0y.ui.components
 import androidx.compose.ui.draw.drawBehind
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import com.texfi.w0y.ui.theme.matte
@@ -59,6 +61,10 @@ fun ScreenTitle(
     actions: @Composable () -> Unit = {},
 ) {
     val colors = LocalW0yColors.current
+    if (com.texfi.w0y.ui.theme.isIsland && onBack != null) {
+        IslandLargeTitle(title, modifier, subtitle, horizontalPadding, onBack, actions)
+        return
+    }
     Column(
         modifier
             .fillMaxWidth()
@@ -105,6 +111,100 @@ fun ScreenTitle(
             Spacer(Modifier.height(10.dp))
             Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
         }
+    }
+}
+
+/**
+ * Вложенная страница в Hairline New, как у Apple: сверху узкая строка — «назад» шевроном
+ * и действия справа, ниже крупный жирный заголовок обычным регистром.
+ */
+@Composable
+private fun IslandLargeTitle(
+    title: String,
+    modifier: Modifier,
+    subtitle: String?,
+    horizontalPadding: Dp,
+    onBack: () -> Unit,
+    actions: @Composable () -> Unit,
+) {
+    val colors = LocalW0yColors.current
+    val accent = com.texfi.w0y.ui.theme.Contrast.ensure(colors.accent, colors.background)
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val backLabel = androidx.compose.ui.res.stringResource(com.texfi.w0y.R.string.common_back)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding)
+            .padding(top = 6.dp, bottom = 12.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .offset(x = (-12).dp)
+                    .pressScale(interaction, pressed = 0.86f)
+                    .semantics { contentDescription = backLabel; role = androidx.compose.ui.semantics.Role.Button }
+                    .clickable(interactionSource = interaction, indication = null, onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.CHEVRON_LEFT, accent, Modifier.size(22.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            actions()
+        }
+        Text(
+            title.trim().replaceFirstChar { it.uppercaseChar() },
+            style =
+                MaterialTheme.typography.headlineLarge.copy(
+                    fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    fontSize = 32.sp,
+                    lineHeight = 38.sp,
+                    letterSpacing = (-0.4).sp,
+                ),
+            color = colors.text,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        subtitle?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
+        }
+    }
+}
+
+/**
+ * Две кнопки под заголовком списка, как в медиатеке Apple: «Слушать» и «Перемешать» поровну
+ * по ширине, плоская подложка, значок и подпись акцентом.
+ */
+@Composable
+fun PlayShuffleButtons(onPlay: () -> Unit, onShuffle: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PlayShuffleButton(com.texfi.w0y.ui.icons.HairGlyph.PLAY, androidx.compose.ui.res.stringResource(com.texfi.w0y.R.string.album_play), onPlay, Modifier.weight(1f))
+        PlayShuffleButton(com.texfi.w0y.ui.icons.HairGlyph.SHUFFLE, androidx.compose.ui.res.stringResource(com.texfi.w0y.R.string.queue_mode_shuffle), onShuffle, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun PlayShuffleButton(glyph: com.texfi.w0y.ui.icons.HairGlyph, label: String, onClick: () -> Unit, modifier: Modifier) {
+    val colors = LocalW0yColors.current
+    val accent = com.texfi.w0y.ui.theme.Contrast.ensure(colors.accent, colors.background)
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Row(
+        modifier
+            .height(48.dp)
+            .pressScale(interaction, pressed = 0.96f)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(colors.text.copy(alpha = 0.07f))
+            .semantics { role = androidx.compose.ui.semantics.Role.Button }
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.texfi.w0y.ui.icons.HairIcon(glyph, accent, Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = accent, maxLines = 1)
     }
 }
 
