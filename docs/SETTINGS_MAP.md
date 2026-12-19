@@ -89,7 +89,7 @@
 | 5. ВИД | Language (`settings_language_title`) | `language` | SYSTEM |  |
 | 5. ВИД | Compact rows (`settings_compact_title`) | `compact_rows` | false |  |
 | 5. ВИД | Live background (`settings_live_background_title`) | `animated_background` | true |  |
-| 5. ВИД | Backdrop (`backdrop_title`) | `backdrop_mode` | TOPO |  |
+| 5. ВИД | Backdrop (`backdrop_title`) | `backdrop_mode` | PAPER |  |
 | 5. ВИД | Backdrop photo (`backdrop_image_title`) | `backdrop_image` | — |  |
 | 5. ВИД | Seasonal mood (`season_title`) | `season_mode` | AUTO |  |
 | 5. ВИД | Seasonal effects (`season_fx_title`) | `season_fx` | FULL |  |

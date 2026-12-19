@@ -1192,4 +1192,5 @@
     <string name="browse_remove_failed">YouTube wouldn\'t remove the track. Only your own playlists can be edited.</string>
     <string name="home_t_dial">Speed dial</string>
     <string name="home_t_continue">Continue</string>
+    <string name="backdrop_paper">Paper</string>
 </resources>

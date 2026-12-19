@@ -79,6 +79,7 @@ class ShellViewModel @Inject constructor(
                 }
             }.onFailure { timber.log.Timber.w(it, "Статистика: восстановление не удалось") }
         }
+        viewModelScope.launch { runCatching { settings.migrateBackdropToPaper() } }
     }
 
     val smoothGlass: StateFlow<Boolean> =
@@ -189,7 +190,7 @@ class ShellViewModel @Inject constructor(
     val backdropMode: StateFlow<com.texfi.w0y.data.BackdropMode> =
         settings.settings
             .map { it.backdropMode }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.texfi.w0y.data.BackdropMode.TOPO)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.texfi.w0y.data.BackdropMode.PAPER)
 
     val backdropImage: StateFlow<String?> =
         settings.settings

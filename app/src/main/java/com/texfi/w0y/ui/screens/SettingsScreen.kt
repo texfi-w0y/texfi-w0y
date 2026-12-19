@@ -1360,7 +1360,8 @@ private fun settingsRows(
                 keywords = "background wallpaper aurora photo grid black topo contours lines контуры обои",
                 control =
                     SettingControl.Choice(
-                        com.texfi.w0y.data.BackdropMode.entries,
+                        // «Бумага» первой: это фон по умолчанию.
+                        listOf(com.texfi.w0y.data.BackdropMode.PAPER) + com.texfi.w0y.data.BackdropMode.entries.filter { it != com.texfi.w0y.data.BackdropMode.PAPER },
                         settings.backdropMode,
                         {
                             stringResource(
@@ -1371,6 +1372,7 @@ private fun settingsRows(
                                     com.texfi.w0y.data.BackdropMode.COVER -> R.string.backdrop_cover
                                     com.texfi.w0y.data.BackdropMode.AURORA -> R.string.backdrop_aurora
                                     com.texfi.w0y.data.BackdropMode.PHOTO -> R.string.backdrop_photo
+                                    com.texfi.w0y.data.BackdropMode.PAPER -> R.string.backdrop_paper
                                 },
                             )
                         },

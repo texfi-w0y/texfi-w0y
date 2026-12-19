@@ -100,6 +100,19 @@ fun DrawScope.drawBackdrop(spec: BackdropSpec?, colors: W0yColors, extraTop: Flo
         drawRect(colors.background, Offset.Zero, Size(w, h))
         when (mode) {
             BackdropMode.PURE -> Unit
+            // «Бумага» — как сайт almost: тёплый почти-чёрный (на светлой теме — тёплая бумага),
+            // плоско, без пятен и отсветов; сверху еле заметное зерно, чтобы фон не был пластиком.
+            BackdropMode.PAPER -> {
+                val dark = colors.background.luminance() < 0.5f
+                drawRect(if (dark) PAPER_DARK else PAPER_LIGHT, Offset.Zero, Size(w, h))
+                drawRect(
+                    PaperGrain.brush,
+                    Offset.Zero,
+                    Size(w, h),
+                    alpha = if (dark) 0.045f else 0.06f,
+                    colorFilter = if (dark) null else androidx.compose.ui.graphics.ColorFilter.tint(Color.Black, androidx.compose.ui.graphics.BlendMode.SrcIn),
+                )
+            }
             BackdropMode.TOPO -> {
                 val image = spec?.image
                 // Картинка тёмная: на светлой теме она бы утопила текст, и там остаётся сетка.
@@ -192,3 +205,23 @@ private fun DrawScope.grid(w: Float, h: Float, color: Color) {
 }
 
 private const val AURORA_MS = 28_000
+
+private val PAPER_DARK = Color(0xFF121110)
+private val PAPER_LIGHT = Color(0xFFF0EEE6)
+
+/** Зерно «бумаги»: квадрат белых точек случайной яркости, повторяется плиткой. Считается один раз. */
+private object PaperGrain {
+    val brush: Brush by lazy {
+        val side = 128
+        val random = java.util.Random(7)
+        val pixels = IntArray(side * side) { (random.nextInt(256) shl 24) or 0xFFFFFF }
+        val bitmap = android.graphics.Bitmap.createBitmap(pixels, side, side, android.graphics.Bitmap.Config.ARGB_8888)
+        androidx.compose.ui.graphics.ShaderBrush(
+            androidx.compose.ui.graphics.ImageShader(
+                bitmap.asImageBitmap(),
+                androidx.compose.ui.graphics.TileMode.Repeated,
+                androidx.compose.ui.graphics.TileMode.Repeated,
+            ),
+        )
+    }
+}

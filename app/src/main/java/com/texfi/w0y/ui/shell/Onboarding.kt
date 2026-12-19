@@ -470,7 +470,7 @@ private fun BackdropStep(vm: SettingsViewModel, onNext: () -> Unit) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val tap = rememberTapHaptic()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.setBackdropPhoto(uri) }
-    val modes = listOf(BackdropMode.GRID, BackdropMode.TOPO, BackdropMode.AURORA, BackdropMode.COVER, BackdropMode.PURE)
+    val modes = listOf(BackdropMode.PAPER, BackdropMode.GRID, BackdropMode.AURORA, BackdropMode.COVER, BackdropMode.PURE)
     StepPage(
         title = stringResource(R.string.onboard_backdrop_title),
         text = stringResource(R.string.onboard_backdrop_text),
@@ -526,6 +526,7 @@ private fun BackdropMode.label(): Int =
         BackdropMode.COVER -> R.string.backdrop_cover
         BackdropMode.AURORA -> R.string.backdrop_aurora
         BackdropMode.PHOTO -> R.string.backdrop_photo
+        BackdropMode.PAPER -> R.string.backdrop_paper
     }
 
 private val RAINBOW = listOf(Color(0xFFFF5A5A), Color(0xFFFFC24A), Color(0xFF8BE36A), Color(0xFF4AD8E0), Color(0xFF4A7DFB), Color(0xFFB36BFF), Color(0xFFFF5A5A))

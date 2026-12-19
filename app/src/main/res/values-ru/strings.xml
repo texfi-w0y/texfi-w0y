@@ -1191,4 +1191,5 @@
     <string name="browse_remove_failed">YouTube не дал убрать трек. Править можно только свои плейлисты.</string>
     <string name="home_t_dial">Быстрый набор</string>
     <string name="home_t_continue">Продолжить</string>
+    <string name="backdrop_paper">Бумага</string>
 </resources>

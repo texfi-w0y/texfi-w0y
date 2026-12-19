@@ -1191,4 +1191,5 @@
     <string name="browse_remove_failed">YouTube nie pozwolił usunąć utworu. Edytować można tylko własne playlisty.</string>
     <string name="home_t_dial">Szybkie wybieranie</string>
     <string name="home_t_continue">Kontynuuj</string>
+    <string name="backdrop_paper">Papier</string>
 </resources>

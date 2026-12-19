@@ -1191,4 +1191,5 @@
     <string name="browse_remove_failed">YouTube не дав прибрати трек. Редагувати можна лише свої плейлисти.</string>
     <string name="home_t_dial">Швидкий набір</string>
     <string name="home_t_continue">Продовжити</string>
+    <string name="backdrop_paper">Папір</string>
 </resources>

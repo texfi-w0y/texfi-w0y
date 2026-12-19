@@ -46,10 +46,10 @@ class StyleKeepsBackdropTest {
         }
 
     @Test
-    fun defaultContoursBecomeDotsInHairlineNew() =
+    fun defaultContoursBecomePaperInHairlineNew() =
         runBlocking {
             repo.setBackdropMode(BackdropMode.TOPO)
             repo.setUiStyle(UiStyle.ISLAND)
-            assertEquals(BackdropMode.GRID, repo.settings.first().backdropMode)
+            assertEquals(BackdropMode.PAPER, repo.settings.first().backdropMode)
         }
 }

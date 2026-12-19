@@ -256,7 +256,8 @@ enum class SeasonMode { AUTO, OFF, HALLOWEEN, WINTER }
 
 /** Фон приложения: сетка, чистый чёрный, свет обложки, переливы или своя картинка. */
 /** TOPO — контурная карта из ресурсов приложения, основной фон. */
-enum class BackdropMode { TOPO, GRID, PURE, COVER, AURORA, PHOTO }
+/** PAPER — плоский тёплый фон almost с еле заметным зерном; стоит последним, чтобы сохранённые не сдвинулись. */
+enum class BackdropMode { TOPO, GRID, PURE, COVER, AURORA, PHOTO, PAPER }
 
 /** Панель снизу: парящий остров или плоская полоса во всю ширину. */
 enum class DockShape { ISLAND, BAR }
@@ -483,7 +484,7 @@ data class W0ySettings(
     val standFlipped: Boolean = false,
     val standView: StandView = StandView.TEXT,
     val standClock: Boolean = true,
-    val backdropMode: BackdropMode = BackdropMode.TOPO,
+    val backdropMode: BackdropMode = BackdropMode.PAPER,
     val dockShape: DockShape = DockShape.ISLAND,
     val dockTint: DockTint = DockTint.COVER,
     val dockLabels: DockLabels = DockLabels.ACTIVE,
@@ -953,7 +954,7 @@ class SettingsRepository @Inject constructor(
         // Заголовки — обычным регистром, заглавные остаются у моно-подписей.
         if (value == UiStyle.ISLAND) {
             setPlayerLayout(PlayerLayout.POSTER)
-            if (settings.first().backdropMode == BackdropMode.TOPO) setBackdropMode(BackdropMode.GRID)
+            if (settings.first().backdropMode == BackdropMode.TOPO) setBackdropMode(BackdropMode.PAPER)
             setCaps(CapsMode.LABELS)
         }
     }
@@ -1024,6 +1025,17 @@ class SettingsRepository @Inject constructor(
     suspend fun setStandClock(value: Boolean) = put(Keys.STAND_CLOCK, value)
 
     suspend fun setBackdropMode(value: BackdropMode) = put(Keys.BACKDROP_MODE, value.name)
+
+    /**
+     * Один раз после обновления: старые фоны по умолчанию («контуры» и сетка) меняются на «бумагу».
+     * Свою картинку, обложку, переливы и чёрный не трогаем — их выбирали сами.
+     */
+    suspend fun migrateBackdropToPaper() {
+        if (context.dataStore.data.first()[Keys.BACKDROP_PAPER] == true) return
+        val mode = settings.first().backdropMode
+        if (mode == BackdropMode.TOPO || mode == BackdropMode.GRID) setBackdropMode(BackdropMode.PAPER)
+        put(Keys.BACKDROP_PAPER, true)
+    }
 
     suspend fun setDockShape(value: DockShape) = put(Keys.DOCK_SHAPE, value.name)
 
@@ -1301,6 +1313,7 @@ class SettingsRepository @Inject constructor(
         val STAND_VIEW = stringPreferencesKey("stand_view")
         val STAND_CLOCK = booleanPreferencesKey("stand_clock")
         val BACKDROP_MODE = stringPreferencesKey("backdrop_mode")
+        val BACKDROP_PAPER = booleanPreferencesKey("backdrop_paper_done")
         val DOCK_SHAPE = stringPreferencesKey("dock_shape")
         val DOCK_TINT = stringPreferencesKey("dock_tint")
         val DOCK_LABELS = stringPreferencesKey("dock_labels")
