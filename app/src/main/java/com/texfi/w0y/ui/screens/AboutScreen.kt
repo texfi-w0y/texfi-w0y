@@ -128,7 +128,7 @@ fun AboutScreen(
             item {
                 LinkRow(
                     sprite = Sprites.markFokus,
-                    title = "TexFi f0kus",
+                    title = "f0kus",
                     subtitle = stringResource(R.string.about_fokus_text),
                     onClick = { open("$HUB_URL/download/fokus") },
                 )
@@ -136,7 +136,7 @@ fun AboutScreen(
             item {
                 LinkRow(
                     sprite = Sprites.markMoney,
-                    title = "TexFi m0ney",
+                    title = "m0ney",
                     subtitle = stringResource(R.string.about_money_text),
                     onClick = { open("$HUB_URL/download/money") },
                 )
@@ -144,7 +144,7 @@ fun AboutScreen(
             item {
                 LinkRow(
                     sprite = Sprites.markFiles,
-                    title = "TexFi files",
+                    title = "files",
                     subtitle = stringResource(R.string.about_files_text),
                     onClick = { open("$HUB_URL/download/files") },
                 )
@@ -409,10 +409,10 @@ private fun DonateCard(onClick: () -> Unit) {
 private const val REPO_URL = "https://github.com/texfi-w0y/texfi-w0y"
 private const val REPO_SHORT = "github.com/texfi-w0y/texfi-w0y"
 private const val LICENSE_URL = "https://github.com/texfi-w0y/texfi-w0y/blob/main/LICENSE"
-private const val HUB_URL = "https://texfi-hub.vercel.app"
-private const val HUB_SHORT = "texfi-hub.vercel.app"
+private const val HUB_URL = "https://almost-apps.vercel.app"
+private const val HUB_SHORT = "almost-apps.vercel.app"
 
-/** Тот же адрес, что у остальных приложений TexFi: копилка одна на всех. */
+/** Тот же адрес, что у остальных приложений almost: копилка одна на всех. */
 private const val DONATE_URL = "https://github.com/sponsors/mistqkw"
 
 /** Сколько знаков версии влезает в строку крупным пиксельным шрифтом. */

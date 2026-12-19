@@ -146,12 +146,15 @@ class W0yWidget : AppWidgetProvider() {
         private const val DAY_CARD = 0xFFF8F7FA.toInt()
         private const val DAY_TEXT = 0xFF16141B.toInt()
 
+        /** Свой код: с кодом плеера FLAG_UPDATE_CURRENT переписал бы его «открыть плеер». */
+        private const val REQUEST_OPEN = 2
+
         private fun openApp(context: Context): PendingIntent =
             PendingIntent.getActivity(
                 context,
-                0,
-                Intent(context, MainActivity::class.java)
-                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                REQUEST_OPEN,
+                // CLEAR_TOP без SINGLE_TOP пересоздавал окно: приложение будто перезапускалось.
+                MainActivity.openIntent(context, player = false),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
 

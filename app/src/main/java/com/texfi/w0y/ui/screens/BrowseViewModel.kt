@@ -121,6 +121,36 @@ class BrowseViewModel @Inject constructor(
     /** Явная кнопка «перемешать» сильнее выбранного режима: её только что нажали. */
     fun shuffle(songs: List<SongItem>) = playback.shuffleCollection(songs)
 
+    private val _notice = MutableStateFlow<Int?>(null)
+
+    /** Короткое сообщение после действия (строка-ресурс); экран показывает его и сбрасывает. */
+    val notice: StateFlow<Int?> = _notice.asStateFlow()
+
+    fun clearNotice() {
+        _notice.value = null
+    }
+
+    /**
+     * Убирает трек из плейлиста аккаунта прямо со страницы плейлиста. Свой плейлист YouTube
+     * правит, чужой — нет: тогда трек возвращается на место, и экран говорит почему.
+     */
+    fun removeFromPlaylist(browseId: String, song: SongItem) {
+        val page = _album.value ?: return
+        _album.value = page.copy(songs = page.songs.filterNot { it.id == song.id })
+        viewModelScope.launch {
+            val done =
+                runCatching { library.removeFromAccountPlaylist(browseId, song.id) }
+                    .onFailure { Timber.w(it, "Трек ${song.id} не убрался из $browseId") }
+                    .getOrDefault(false)
+            if (done) {
+                _notice.value = R.string.browse_removed
+            } else {
+                _album.value?.let { now -> if (now.browseId == page.browseId) _album.value = page }
+                _notice.value = R.string.browse_remove_failed
+            }
+        }
+    }
+
     fun download(song: SongItem) = downloads.download(song)
 
     fun downloadAll(songs: List<SongItem>) = downloads.downloadAll(songs)

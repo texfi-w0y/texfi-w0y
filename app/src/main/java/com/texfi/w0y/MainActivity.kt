@@ -3,6 +3,7 @@ package com.texfi.w0y
 import android.Manifest
 import android.os.Build
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -81,10 +82,29 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        handleOpenIntent(intent)
         // Прогрев извлечения (клиенты, ключи плеера) — после первого кадра и
         // в фоне: первое нажатие на трек не ждёт этой подготовки, а запуск
         // приложения не ждёт её саму.
         window.decorView.post { youtube.prewarm() }
+    }
+
+    /**
+     * Уведомление плеера, виджет и ярлыки приходят в уже открытое окно, а не создают второе: раньше
+     * нажатие на плеер в шторке поднимало новый экземпляр — приложение будто перезапускалось, а
+     * главная собиралась заново с другим «Быстрым выбором».
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOpenIntent(intent)
+    }
+
+    private fun handleOpenIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true) {
+            intent.removeExtra(EXTRA_OPEN_PLAYER)
+            com.texfi.w0y.ui.shell.OpenRequests.player.value = true
+        }
     }
 
     /**
@@ -98,5 +118,18 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         playerConnection.refresh()
+    }
+
+    companion object {
+        /** Открыть сразу плеер: так приходит нажатие на уведомление и на обложку виджета. */
+        const val EXTRA_OPEN_PLAYER = "com.texfi.w0y.OPEN_PLAYER"
+
+        /** Интент «вернуться в приложение»: в то же окно, без второго экземпляра. */
+        fun openIntent(context: Context, player: Boolean): Intent =
+            Intent(context, MainActivity::class.java)
+                .setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_OPEN_PLAYER, player)
     }
 }

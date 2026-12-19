@@ -195,6 +195,17 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
     if (settingsOpen) BackHandler { settingsOpen = false }
     if (loginOpen) BackHandler { loginOpen = false }
 
+    // Нажатие на плеер в шторке или на виджет: окно уже открыто — открываем плеер в нём.
+    val openPlayerRequest by OpenRequests.player.collectAsStateWithLifecycle()
+    LaunchedEffect(openPlayerRequest, playerState.song != null) {
+        if (openPlayerRequest && playerState.song != null) {
+            OpenRequests.player.value = false
+            browseStack.clear()
+            settingsOpen = false
+            playerExpanded = true
+        }
+    }
+
     val downloadProgress by viewModel.downloads.progress.collectAsStateWithLifecycle()
     val menuViewModel: SongMenuViewModel = hiltViewModel()
     val menuPlaylists by menuViewModel.playlists.collectAsStateWithLifecycle()

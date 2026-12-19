@@ -73,10 +73,10 @@ class LibraryRepository @Inject constructor(
 
     /**
      * Кандидаты быстрого набора: треки, запущенные не меньше [minPlays]
-     * раз. Выше то, что дослушивают чаще, при равенстве — что свежее.
+     * раз. Выше то, что слушают сейчас: старые прослушивания тают (см. [W0yDao.dialSongs]).
      */
     fun dialCandidates(minPlays: Int): Flow<List<SongItem>> =
-        dao.dialSongs(minPlays = minPlays.coerceAtLeast(1)).map { list -> list.map { it.song.toItem() } }
+        dao.dialSongs(now = System.currentTimeMillis(), minPlays = minPlays.coerceAtLeast(1)).map { list -> list.map { it.song.toItem() } }
 
     val pins: Flow<List<PinEntity>> = dao.pins()
 
@@ -164,6 +164,23 @@ class LibraryRepository @Inject constructor(
             if (base.add(songId)) dao.setSyncBase(playlistId, base.joinToString("\n"))
         }
         remoteId(playlistId)?.let { sync.remove(it, songId) }
+    }
+
+    /**
+     * Убрать трек из плейлиста аккаунта, открытого страницей YouTube (не из «Моё»): прямо в
+     * аккаунте и, если плейлист зеркалится здесь, из зеркала. false — не вышло: плейлист чужой,
+     * трека в нём нет или нет сети.
+     */
+    suspend fun removeFromAccountPlaylist(browseId: String, songId: String): Boolean {
+        val remoteId = browseId.removePrefix("VL")
+        if (!sync.remove(remoteId, songId)) return false
+        dao.remotePlaylists().firstOrNull { it.remoteId?.removePrefix("VL") == remoteId }?.let { playlist ->
+            dao.removeFromPlaylist(playlist.id, songId)
+            val base = playlist.syncBase?.lineSequence()?.filter { it.isNotEmpty() }?.toMutableSet() ?: mutableSetOf()
+            // Убрано и там и тут: в снимке сверки трека тоже нет, иначе сверка сочла бы его чужим.
+            if (base.remove(songId)) dao.setSyncBase(playlist.id, base.joinToString("\n"))
+        }
+        return true
     }
 
     /**

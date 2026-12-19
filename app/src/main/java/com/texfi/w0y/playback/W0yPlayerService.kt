@@ -252,7 +252,8 @@ class W0yPlayerService : MediaSessionService() {
             PendingIntent.getActivity(
                 this,
                 0,
-                Intent(this, MainActivity::class.java),
+                // В уже открытое окно и сразу в плеер: без второго экземпляра приложения.
+                MainActivity.openIntent(this, player = true),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         session =

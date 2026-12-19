@@ -69,12 +69,22 @@ class YtPlaylistSync @Inject constructor(
      * его означало бы хранить чужое состояние и врать, когда плейлист
      * изменили с другого устройства.
      */
-    suspend fun remove(remoteId: String, videoId: String): Boolean =
-        attempt("remove") {
-            val setVideoId = setVideoId(remoteId, videoId) ?: return@attempt false
-            innerTube.removePlaylistSong(YouTubeClient.WEB_REMIX, remoteId, videoId, setVideoId)
+    suspend fun remove(remoteId: String, videoId: String): Boolean {
+        // Место трека ищется по всем страницам: в длинном плейлисте он мог лежать дальше первой,
+        // и удаление молча не срабатывало, а трек возвращался со следующей сверкой.
+        val place =
+            setVideoId(remoteId, videoId)
+                ?: fetch(remoteId, maxPages = REMOVE_PAGES)?.setVideoIds?.get(videoId)
+        if (place == null) {
+            Timber.w("Плейлист %s: у трека %s нет места — не свой плейлист или трека там нет", remoteId, videoId)
+            _failure.value = "not in playlist"
+            return false
+        }
+        return attempt("remove") {
+            innerTube.removePlaylistSong(YouTubeClient.WEB_REMIX, remoteId, videoId, place)
             true
         } ?: false
+    }
 
     suspend fun rename(remoteId: String, name: String): Boolean =
         attempt("rename") {
@@ -263,6 +273,9 @@ class YtPlaylistSync @Inject constructor(
 
     private companion object {
         const val MAX_MOVES = 25
+
+        /** Сколько страниц читать, чтобы найти место трека для удаления (по сотне треков). */
+        const val REMOVE_PAGES = 30
     }
 
     /** Читать плейлист нужно с приставкой «VL», менять — без неё. */

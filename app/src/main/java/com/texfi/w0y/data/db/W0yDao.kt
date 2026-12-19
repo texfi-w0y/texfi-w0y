@@ -489,9 +489,13 @@ interface W0yDao {
 
     /**
      * Кандидаты быстрого набора. Считается каждый запуск, а не только
-     * засчитанное прослушивание: трек появляется в наборе с первого раза,
-     * и порядок сразу учится — сначала по засчитанным, потом по всем
-     * запускам, при равенстве свежее выше.
+     * засчитанное прослушивание: трек появляется в наборе с первого раза.
+     *
+     * Порядок — по весу прослушиваний, который со временем тает: запуск
+     * весит 1, дослушанный — 2, и вес делится на (1 + возраст / [halfMs]).
+     * Неделю назад — половина, месяц — около пятой части, полгода — меньше
+     * двадцатой. Так трек, который крутили сотни раз весной, уступает тому,
+     * что слушают сейчас, и набор меняется вместе со вкусом.
      */
     @Query(
         """
@@ -499,11 +503,12 @@ interface W0yDao {
         JOIN history ON songs.id = history.songId
         GROUP BY songs.id
         HAVING plays >= :minPlays
-        ORDER BY SUM(history.counted) DESC, plays DESC, MAX(history.playedAt) DESC
+        ORDER BY SUM((1 + history.counted) / (1.0 + MAX(0, :now - history.playedAt) * 1.0 / :halfMs)) DESC,
+            MAX(history.playedAt) DESC
         LIMIT :limit
         """,
     )
-    fun dialSongs(minPlays: Int = 1, limit: Int = 60): Flow<List<SongPlays>>
+    fun dialSongs(now: Long, minPlays: Int = 1, halfMs: Long = DIAL_HALF_MS, limit: Int = 60): Flow<List<SongPlays>>
 
     /**
      * Кого слушают чаще всего. По этому списку рекомендации понимают вкус:
@@ -672,3 +677,6 @@ data class PositionedSong(
     @androidx.room.Embedded val song: SongEntity,
     val pos: Int,
 )
+
+/** За сколько прослушивание в быстром наборе теряет половину веса: неделя. */
+const val DIAL_HALF_MS = 7L * 24 * 60 * 60 * 1000

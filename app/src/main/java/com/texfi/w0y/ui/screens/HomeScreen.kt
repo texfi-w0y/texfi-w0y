@@ -148,6 +148,40 @@ fun HomeScreen(
         },
         modifier = Modifier.fillMaxSize(),
     ) {
+    if (island) {
+        HomeFeed(
+            header = { IslandHomeHeader(onOpenSettings) },
+            dial = {
+                if (dial.isEmpty()) {
+                    Column(Modifier.padding(horizontal = Gutter)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+                            repeat(HAIR_COLUMNS) { GhostTile(Modifier.weight(1f)) }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(stringResource(R.string.home_dial_empty), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                    }
+                } else {
+                    IslandDialGrid(dial, onOpen = { item -> openDial(item) }, onLongPress = { menuItem = it }, menuItem = menuItem, columns = HAIR_COLUMNS, rows = HAIR_ROWS, hint = stringResource(R.string.home_dial_hint), showArtist = homePrefs.dialArtist)
+                }
+            },
+            dialSongIds = remember(dial) { dial.mapNotNull { it.song?.id }.toSet() },
+            recent = recent,
+            onPlayRecent = { list, index -> viewModel.play(list, index) },
+            blocks = recBlocks,
+            shelves = shelves,
+            showShelves = showRecommendations,
+            myPlaylists =
+                if (homePrefs.homeMyPlaylists && myPlaylists.isNotEmpty()) {
+                    { MyPlaylistsRow(myPlaylists, playlistCovers, onOpen = onOpenLocalPlaylist, onReorder = viewModel::reorderPlaylists, modifier = Modifier.padding(top = 22.dp)) }
+                } else {
+                    null
+                },
+            onPlay = { list, index -> home.play(list, index) },
+            onOpenCard = { card -> navigator.open(BrowseRoute.Album(card.browseId, card.title, card.thumbnailUrl)) },
+            onOpenArtist = { card -> navigator.open(BrowseRoute.Artist(card.browseId, card.name, card.thumbnailUrl)) },
+            contentPadding = com.texfi.w0y.ui.components.bottomContentPadding(),
+        )
+    } else
     LazyColumn(Modifier.fillMaxSize(), contentPadding = com.texfi.w0y.ui.components.bottomContentPadding()) {
         if (island) {
             item { IslandHomeHeader(onOpenSettings) }

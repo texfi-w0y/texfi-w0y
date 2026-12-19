@@ -80,11 +80,14 @@ class W0yDownloadService : DownloadService(
             )
         }
 
+        private const val REQUEST_OPEN = 3
+
         private fun openApp(context: Context): PendingIntent =
             PendingIntent.getActivity(
                 context,
-                0,
-                Intent(context, MainActivity::class.java),
+                // Свой код запроса: с тем же, что у плеера, FLAG_UPDATE_CURRENT переписал бы его «открыть плеер».
+                REQUEST_OPEN,
+                MainActivity.openIntent(context, player = false),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
 

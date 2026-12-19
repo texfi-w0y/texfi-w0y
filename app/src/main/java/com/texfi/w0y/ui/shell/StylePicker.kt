@@ -69,7 +69,7 @@ fun StyleSample() {
             Spacer(Modifier.size(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("w0y", style = MaterialTheme.typography.bodyMedium, color = colors.text)
-                Text("TexFi", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                Text("almost", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
             }
             PixelSprite(Sprites.heart, colors.accent, Modifier.size(20.dp))
             Spacer(Modifier.size(12.dp))

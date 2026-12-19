@@ -204,7 +204,7 @@
     <string name="settings_startup_value_ms">%1$d мс</string>
     <string name="settings_theme_desc">OLED — полностью чёрный фон, экономит батарею на AMOLED.</string>
     <string name="settings_accent_title">Цветовая схема</string>
-    <string name="settings_accent_desc">Акцент кнопок, прогресса и выделений. Синий — цвет семьи TexFi, остальное на ваш вкус.</string>
+    <string name="settings_accent_desc">Акцент кнопок, прогресса и выделений. Синий — цвет семьи almost, остальное на ваш вкус.</string>
     <string name="accent_blue">СИНЯЯ</string>
     <string name="accent_pink">РОЗОВАЯ</string>
     <string name="accent_violet">ФИОЛЕТ</string>
@@ -277,14 +277,14 @@
     <string name="about_source_title">Исходники на GitHub</string>
     <string name="about_license_title">Лицензия GNU AGPL v3</string>
     <string name="about_license_text">Кто выпустит изменённую версию — обязан открыть свои правки.</string>
-    <string name="about_ecosystem_title">Вся экосистема TexFi</string>
+    <string name="about_ecosystem_title">Всё от almost</string>
     <string name="about_fokus_text">Привычки с сериями, фокус-сессии и игровой слой.</string>
     <string name="about_money_text">Личные финансы, которые никуда не уходят с телефона.</string>
     <string name="about_files_text">Отправить себе текст или файл и забрать с другого устройства.</string>
     <string name="about_donate_title">Закинуть на кофе</string>
-    <string name="about_donate_text">TexFi делает один человек, и все приложения бесплатны. Платных функций нет и не будет.</string>
+    <string name="about_donate_text">almost делает один человек, и все приложения бесплатны. Платных функций нет и не будет.</string>
     <string name="settings_about_title">О приложении</string>
-    <string name="settings_about_desc">Версия %1$s, лицензия, исходники и остальной TexFi.</string>
+    <string name="settings_about_desc">Версия %1$s, лицензия, исходники и остальное от almost.</string>
     <string name="settings_about_button">ОТКРЫТЬ</string>
 
     <!-- разделы настроек -->
@@ -384,7 +384,7 @@
     <string name="queue_play_next">СЛЕДУЮЩИМ</string>
     <string name="queue_enqueue">В КОНЕЦ</string>
     <string name="share_card_version">Твоя версия этого трека</string>
-    <string name="share_card_source">texfi-hub.vercel.app</string>
+    <string name="share_card_source">almost-apps.vercel.app</string>
     <!-- Отзыв первого тестера -->
     <string name="login_picking">Выбираю аккаунт с телефона…</string>
     <string name="login_account_hint">Аккаунт %1$s уже подставлен — Google спросит только пароль или подтверждение на телефоне.</string>
@@ -491,7 +491,7 @@
     <string name="style_pick_done">Готово</string>
     <string name="style_sample_label">Сейчас играет</string>
     <string name="settings_style_title">Стиль</string>
-    <string name="settings_style_desc">Pixel — пиксельный шрифт TexFi, спрайты и жёсткие тени. Smooth — скругления, обычный шрифт, плавное движение. Музыка при смене не прерывается.</string>
+    <string name="settings_style_desc">Pixel — пиксельный шрифт, спрайты и жёсткие тени. Smooth — скругления, обычный шрифт, плавное движение. Музыка при смене не прерывается.</string>
     <string name="common_cancel">Отмена</string>
     <string name="settings_section_downloads">Загрузки</string>
     <string name="settings_section_downloads_sum">Качество, очередь, папка на телефоне, место</string>
@@ -542,7 +542,7 @@
     <string name="export_warning_text">Сохранённые на телефон файлы — для своего прослушивания. Раздавать или публиковать их может нарушать авторские права и условия YouTube — за это отвечаешь ты.</string>
     <string name="export_warning_ok">Понятно</string>
     <string name="settings_dial_min_title">Порог быстрого набора</string>
-    <string name="settings_dial_min_desc">Трек попадает в быстрый набор после стольких запусков. Что дослушиваешь чаще — встаёт выше. Закреплённые плитки остаются первыми.</string>
+    <string name="settings_dial_min_desc">Трек попадает в быстрый набор после стольких запусков. Выше то, что слушаешь в последнее время: старые прослушивания с каждой неделей весят меньше. Закреплённые плитки остаются первыми.</string>
     <string name="settings_dial_min_value">%1$d×</string>
     <string name="downloads_selected">Выбрано: %1$d</string>
     <string name="downloads_select_all">Все</string>
@@ -1186,4 +1186,9 @@
     <string name="playlist_already_in">Уже есть в</string>
     <string name="playlist_add_to_more">Добавить ещё в</string>
     <string name="update_mb">МБ</string>
+    <string name="browse_remove">Убрать из плейлиста</string>
+    <string name="browse_removed">Убрано из плейлиста</string>
+    <string name="browse_remove_failed">YouTube не дал убрать трек. Править можно только свои плейлисты.</string>
+    <string name="home_t_dial">Быстрый набор</string>
+    <string name="home_t_continue">Продолжить</string>
 </resources>

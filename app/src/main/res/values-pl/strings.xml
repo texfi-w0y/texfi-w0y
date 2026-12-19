@@ -204,7 +204,7 @@
     <string name="settings_startup_value_ms">%1$d ms</string>
     <string name="settings_theme_desc">OLED — całkowicie czarne tło, oszczędza baterię na AMOLED.</string>
     <string name="settings_accent_title">Schemat kolorów</string>
-    <string name="settings_accent_desc">Akcent przycisków, postępu i wyróżnień. Niebieski to kolor rodziny TexFi, reszta według uznania.</string>
+    <string name="settings_accent_desc">Akcent przycisków, postępu i wyróżnień. Niebieski to kolor rodziny almost, reszta według uznania.</string>
     <string name="accent_blue">NIEBIESKI</string>
     <string name="accent_pink">RÓŻOWY</string>
     <string name="accent_violet">FIOLET</string>
@@ -277,14 +277,14 @@
     <string name="about_source_title">Źródła na GitHubie</string>
     <string name="about_license_title">Licencja GNU AGPL v3</string>
     <string name="about_license_text">Kto wyda zmienioną wersję — musi otworzyć swoje zmiany.</string>
-    <string name="about_ecosystem_title">Cały ekosystem TexFi</string>
+    <string name="about_ecosystem_title">Wszystko od almost</string>
     <string name="about_fokus_text">Nawyki z seriami, sesje skupienia i warstwa gry.</string>
     <string name="about_money_text">Finanse osobiste, które nie opuszczają telefonu.</string>
     <string name="about_files_text">Wyślij sobie tekst albo plik i odbierz na innym urządzeniu.</string>
     <string name="about_donate_title">Postaw kawę</string>
-    <string name="about_donate_text">TexFi robi jedna osoba, a wszystkie aplikacje są darmowe. Płatnych funkcji nie ma i nie będzie.</string>
+    <string name="about_donate_text">almost robi jedna osoba, a wszystkie aplikacje są darmowe. Płatnych funkcji nie ma i nie będzie.</string>
     <string name="settings_about_title">O aplikacji</string>
-    <string name="settings_about_desc">Wersja %1$s, licencja, źródła i reszta TexFi.</string>
+    <string name="settings_about_desc">Wersja %1$s, licencja, źródła i reszta almost.</string>
     <string name="settings_about_button">OTWÓRZ</string>
 
     <!-- sekcje ustawień -->
@@ -384,7 +384,7 @@
     <string name="queue_play_next">JAKO NASTĘPNY</string>
     <string name="queue_enqueue">NA KONIEC</string>
     <string name="share_card_version">Twoja wersja tego utworu</string>
-    <string name="share_card_source">texfi-hub.vercel.app</string>
+    <string name="share_card_source">almost-apps.vercel.app</string>
     <!-- Отзыв первого тестера -->
     <string name="login_picking">Wybieram konto z telefonu…</string>
     <string name="login_account_hint">Konto %1$s jest już wpisane — Google zapyta tylko o hasło albo potwierdzenie na telefonie.</string>
@@ -491,7 +491,7 @@
     <string name="style_pick_done">Gotowe</string>
     <string name="style_sample_label">Teraz gra</string>
     <string name="settings_style_title">Styl</string>
-    <string name="settings_style_desc">Pixel — pikselowa czcionka TexFi, sprite’y i ostre cienie. Smooth — zaokrąglenia, zwykła czcionka, płynny ruch. Muzyka gra dalej przy zmianie.</string>
+    <string name="settings_style_desc">Pixel — pikselowa czcionka, sprite’y i ostre cienie. Smooth — zaokrąglenia, zwykła czcionka, płynny ruch. Muzyka gra dalej przy zmianie.</string>
     <string name="common_cancel">Anuluj</string>
     <string name="settings_section_downloads">Pobieranie</string>
     <string name="settings_section_downloads_sum">Jakość, kolejka, folder w telefonie, miejsce</string>
@@ -542,7 +542,7 @@
     <string name="export_warning_text">Pliki zapisane w telefonie są do własnego słuchania. Udostępnianie lub publikowanie ich może naruszać prawa autorskie i warunki YouTube — odpowiadasz za to ty.</string>
     <string name="export_warning_ok">Rozumiem</string>
     <string name="settings_dial_min_title">Próg szybkiego wybierania</string>
-    <string name="settings_dial_min_desc">Utwór trafia do szybkiego wybierania po tylu odtworzeniach. Te, których słuchasz do końca częściej, są wyżej. Przypięte kafelki zostają na początku.</string>
+    <string name="settings_dial_min_desc">Utwór trafia do szybkiego wybierania po tylu odtworzeniach. Wyżej jest to, czego słuchasz ostatnio: stare odtworzenia z każdym tygodniem ważą mniej. Przypięte kafelki zostają na początku.</string>
     <string name="settings_dial_min_value">%1$d×</string>
     <string name="downloads_selected">Zaznaczono: %1$d</string>
     <string name="downloads_select_all">Wszystkie</string>
@@ -1186,4 +1186,9 @@
     <string name="playlist_already_in">Już jest w</string>
     <string name="playlist_add_to_more">Dodaj też do</string>
     <string name="update_mb">MB</string>
+    <string name="browse_remove">Usuń z playlisty</string>
+    <string name="browse_removed">Usunięto z playlisty</string>
+    <string name="browse_remove_failed">YouTube nie pozwolił usunąć utworu. Edytować można tylko własne playlisty.</string>
+    <string name="home_t_dial">Szybkie wybieranie</string>
+    <string name="home_t_continue">Kontynuuj</string>
 </resources>

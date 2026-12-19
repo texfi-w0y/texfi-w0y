@@ -65,7 +65,9 @@ class HomeViewModel @Inject constructor(
     val blocks: StateFlow<com.texfi.w0y.recs.HomeBlocks> = _blocks.asStateFlow()
 
     init {
-        refresh()
+        // Новый экран главной (например, приложение подняли из уведомления плеера) не пересобирает
+        // подборки: «Быстрый выбор» остаётся тем же, пока его не обновят жестом вниз.
+        loadShelves()
         loadBlocks(force = false)
     }
 
@@ -93,6 +95,11 @@ class HomeViewModel @Inject constructor(
     fun refresh() {
         if (_loading.value) return
         loadBlocks(force = true)
+        loadShelves()
+    }
+
+    private fun loadShelves() {
+        if (_loading.value) return
         viewModelScope.launch {
             _loading.value = true
             _failed.value = false

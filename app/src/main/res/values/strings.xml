@@ -204,7 +204,7 @@
     <string name="settings_startup_value_ms">%1$d ms</string>
     <string name="settings_theme_desc">OLED — a fully black background, saves battery on AMOLED.</string>
     <string name="settings_accent_title">Colour scheme</string>
-    <string name="settings_accent_desc">The accent colour of buttons, progress and highlights. Blue is the TexFi family colour; the rest are yours to pick.</string>
+    <string name="settings_accent_desc">The accent colour of buttons, progress and highlights. Blue is the almost family colour; the rest are yours to pick.</string>
     <string name="accent_blue">BLUE</string>
     <string name="accent_pink">PINK</string>
     <string name="accent_violet">VIOLET</string>
@@ -277,14 +277,14 @@
     <string name="about_source_title">Sources on GitHub</string>
     <string name="about_license_title">GNU AGPL v3 licence</string>
     <string name="about_license_text">Whoever ships a changed version must open their changes.</string>
-    <string name="about_ecosystem_title">The whole TexFi ecosystem</string>
+    <string name="about_ecosystem_title">Everything from almost</string>
     <string name="about_fokus_text">Habits with streaks, focus sessions and the game layer.</string>
     <string name="about_money_text">Personal finances that never leave the phone.</string>
     <string name="about_files_text">Send yourself text or a file, pick it up on another device.</string>
     <string name="about_donate_title">Buy a coffee</string>
-    <string name="about_donate_text">TexFi is made by one person, and every app is free. There are no paid features and there never will be.</string>
+    <string name="about_donate_text">almost is made by one person, and every app is free. There are no paid features and there never will be.</string>
     <string name="settings_about_title">About the app</string>
-    <string name="settings_about_desc">Version %1$s, licence, sources and the rest of TexFi.</string>
+    <string name="settings_about_desc">Version %1$s, licence, sources and the rest of almost.</string>
     <string name="settings_about_button">OPEN</string>
 
     <!-- settings sections -->
@@ -384,7 +384,7 @@
     <string name="queue_play_next">PLAY NEXT</string>
     <string name="queue_enqueue">TO THE END</string>
     <string name="share_card_version">Your version of this track</string>
-    <string name="share_card_source">texfi-hub.vercel.app</string>
+    <string name="share_card_source">almost-apps.vercel.app</string>
     <!-- Отзыв первого тестера -->
     <string name="login_picking">Pick an account from the phone…</string>
     <string name="login_account_hint">Account %1$s is already filled in — Google will only ask for the password or a confirmation on your phone.</string>
@@ -491,7 +491,7 @@
     <string name="style_pick_done">Done</string>
     <string name="style_sample_label">Now playing</string>
     <string name="settings_style_title">Style</string>
-    <string name="settings_style_desc">Pixel — TexFi pixel font, sprites and hard shadows. Smooth — rounded shapes, regular font, smooth motion. Switching keeps the music playing.</string>
+    <string name="settings_style_desc">Pixel — pixel font, sprites and hard shadows. Smooth — rounded shapes, regular font, smooth motion. Switching keeps the music playing.</string>
     <string name="common_cancel">Cancel</string>
     <string name="settings_section_downloads">Downloads</string>
     <string name="settings_section_downloads_sum">Quality, queue, folder on the phone, storage</string>
@@ -542,7 +542,7 @@
     <string name="export_warning_text">Files saved to the phone are for your own listening. Sharing or publishing them may break copyright and YouTube terms — that responsibility is yours.</string>
     <string name="export_warning_ok">Understood</string>
     <string name="settings_dial_min_title">Speed dial threshold</string>
-    <string name="settings_dial_min_desc">A track appears on the speed dial after this many plays. Tracks you finish more often move up. Pinned tiles stay first.</string>
+    <string name="settings_dial_min_desc">A track appears on the speed dial after this many plays. Higher up is what you play these days: old plays count for less each week. Pinned tiles stay first.</string>
     <string name="settings_dial_min_value">%1$d×</string>
     <string name="downloads_selected">Selected: %1$d</string>
     <string name="downloads_select_all">All</string>
@@ -1187,4 +1187,9 @@
     <string name="playlist_already_in">Already in</string>
     <string name="playlist_add_to_more">Add to another</string>
     <string name="update_mb">MB</string>
+    <string name="browse_remove">Remove from playlist</string>
+    <string name="browse_removed">Removed from the playlist</string>
+    <string name="browse_remove_failed">YouTube wouldn\'t remove the track. Only your own playlists can be edited.</string>
+    <string name="home_t_dial">Speed dial</string>
+    <string name="home_t_continue">Continue</string>
 </resources>

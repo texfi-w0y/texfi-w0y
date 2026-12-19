@@ -68,9 +68,10 @@ internal fun IslandHomeHeader(onOpenSettings: () -> Unit, modifier: Modifier = M
     val tone = Contrast.ensure(colors.accent, colors.background)
     val interaction = remember { MutableInteractionSource() }
     val settingsLabel = stringResource(R.string.settings_title)
-    Row(modifier.fillMaxWidth().padding(start = Gutter, end = Gutter - 4.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("w0y", style = MaterialTheme.typography.titleLarge.copy(fontFamily = GeologicaFamily, fontWeight = FontWeight.Bold, fontSize = 27.sp, letterSpacing = (-0.8).sp), color = colors.text)
-        Box(Modifier.padding(start = 3.dp, top = 9.dp).size(5.dp).background(tone))
+    // Крупно, как заголовок страницы у Apple Music: главная начинается с имени, а не с полосы.
+    Row(modifier.fillMaxWidth().padding(start = Gutter, end = Gutter - 4.dp, top = 14.dp, bottom = 0.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("w0y", style = MaterialTheme.typography.titleLarge.copy(fontFamily = GeologicaFamily, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp, letterSpacing = (-1.1).sp), color = colors.text)
+        Box(Modifier.padding(start = 3.dp, top = 13.dp).size(6.dp).background(tone))
         Spacer(Modifier.weight(1f))
         Box(
             Modifier

@@ -241,7 +241,7 @@ class LyricsRepository @Inject constructor(
     }
 
     private fun get(url: String, headers: Map<String, String> = emptyMap()): String? {
-        val request = Request.Builder().url(url).header("User-Agent", "TexFi-w0y").apply { headers.forEach { (k, v) -> header(k, v) } }.build()
+        val request = Request.Builder().url(url).header("User-Agent", "almost-w0y").apply { headers.forEach { (k, v) -> header(k, v) } }.build()
         okHttp.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return null
             return response.body?.string()

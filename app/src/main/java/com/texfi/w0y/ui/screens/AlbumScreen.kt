@@ -66,6 +66,17 @@ fun AlbumScreen(
     val title = page?.title?.takeIf { it.isNotBlank() } ?: route.title
     val cover = page?.thumbnailUrl ?: route.thumbnailUrl
     val isPinned = PinEntity.key(PinEntity.KIND_ALBUM, route.browseId) in pinned
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
+    LaunchedEffect(notice) {
+        notice?.let {
+            android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show()
+            viewModel.clearNotice()
+        }
+    }
+    // Свой плейлист аккаунта правится отсюда: трек убирается долгим нажатием.
+    val editable = isEditablePlaylist(route.browseId)
+    val removeLabel = stringResource(R.string.browse_remove)
 
     LazyColumn(
         Modifier
@@ -192,6 +203,12 @@ fun AlbumScreen(
                     song = song,
                     modifier = Modifier.weight(1f),
                     onClick = { viewModel.playCollection(songs, index) },
+                    rowActions =
+                        if (editable) {
+                            listOf(com.texfi.w0y.ui.components.RowAction(label = removeLabel, danger = true, run = { viewModel.removeFromPlaylist(route.browseId, song) }))
+                        } else {
+                            emptyList()
+                        },
                     actions = { DownloadButton(song.id, onDownload = { viewModel.download(song) }) },
                 )
             }
@@ -199,4 +216,14 @@ fun AlbumScreen(
 
         item { Spacer(Modifier.height(28.dp)) }
     }
+}
+
+/**
+ * Плейлист, который можно править в аккаунте: обычный «VL…/PL…». Альбомы (MPRE…), миксы
+ * (RD…), «Понравившиеся» (LM) и автоальбомы (OLAK…) так не правятся.
+ */
+private fun isEditablePlaylist(browseId: String): Boolean {
+    val id = browseId.removePrefix("VL")
+    if (browseId.startsWith("MPRE") || id.startsWith("RD") || id == "LM" || id.startsWith("OLAK")) return false
+    return browseId.startsWith("VL") || id.startsWith("PL")
 }

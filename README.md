@@ -10,7 +10,7 @@ An open client for YouTube Music. It starts tracks quickly, has a lot of
 settings, shows no ads of its own and sends no telemetry anywhere. You can sign
 in to your own account to get your library, playlists and likes.
 
-Part of the [TexFi](https://texfi-hub.vercel.app) family. The newest look is
+Part of the [almost](https://almost-apps.vercel.app) family. The newest look is
 **Hairline New**: frosted islands over a dotted backdrop, and a poster player
 whose background flows with the colours of the cover. Hairline, Pixel and
 Smooth are still in Settings → Look.
