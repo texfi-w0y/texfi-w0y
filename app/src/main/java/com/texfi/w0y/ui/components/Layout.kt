@@ -128,7 +128,7 @@ private fun IslandLargeTitle(
     actions: @Composable () -> Unit,
 ) {
     val colors = LocalW0yColors.current
-    val accent = com.texfi.w0y.ui.theme.Contrast.ensure(colors.accent, colors.background)
+    val accent = colors.text
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val backLabel = androidx.compose.ui.res.stringResource(com.texfi.w0y.R.string.common_back)
     Column(

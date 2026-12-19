@@ -175,9 +175,9 @@
     <string name="settings_preload_desc">Link następnego utworu pobierany jest z wyprzedzeniem — przejście bez pauzy.</string>
     <string name="settings_preload_title">Przygotuj następny utwór</string>
     <string name="settings_quality_mobile_desc">Osobno od Wi-Fi: oszczędza dane i przyspiesza start.</string>
-    <string name="settings_quality_mobile_title">Jakość strumienia · sieć komórkowa</string>
+    <string name="settings_quality_mobile_title">Jakość w sieci komórkowej</string>
     <string name="settings_quality_wifi_desc">O jaki strumień prosić, gdy telefon jest w Wi-Fi.</string>
-    <string name="settings_quality_wifi_title">Jakość strumienia · Wi-Fi</string>
+    <string name="settings_quality_wifi_title">Jakość przez Wi-Fi</string>
     <string name="settings_queue_desc">Po kolei — lista, z której włączono utwór. Wymieszaj — ta sama lista w losowej kolejności. Rekomendacje (beta) — podobne gatunkiem i brzmieniem, na podstawie tego, czego słuchałeś i szukałeś.</string>
     <string name="settings_queue_title">Co leci dalej</string>
     <string name="settings_resume_headphones_desc">Włożyłeś słuchawki — odtwarzanie wznowi się samo.</string>

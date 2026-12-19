@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.sp
@@ -155,9 +156,6 @@ fun SettingsScreen(
     var tabName by rememberSaveable { mutableStateOf(SettingsTabMemory.last) }
     var query by rememberSaveable { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
-    // Hairline New: кружок поиска перетекает в строку — общий ход анимации и место кружка.
-    val searchMorph = remember { androidx.compose.animation.core.Animatable(if (searchOpen) 1f else 0f) }
-    var searchAnchor by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var tasteOpen by rememberSaveable { mutableStateOf(false) }
     // Куда прокрутить и что подсветить после перехода из поиска или избранного.
@@ -298,19 +296,17 @@ fun SettingsScreen(
             .statusBarsPadding(),
     ) {
         val section = if (island) islandSection?.let { name -> SettingsCategory.entries.firstOrNull { it.name == name } } else null
+        // almost: пока ищешь, крупный заголовок складывается вверх, и строка поиска встаёт на его место.
+        androidx.compose.animation.AnimatedVisibility(
+            visible = !(island && section == null && (searchOpen || query.isNotEmpty())),
+            enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(SEARCH_MS, easing = com.texfi.w0y.ui.theme.HairTokens.EaseOut)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(SEARCH_MS)),
+            exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(SEARCH_MS, easing = com.texfi.w0y.ui.theme.HairTokens.EaseOut)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(SEARCH_MS / 2)),
+        ) {
         ScreenTitle(
             title = section?.let { sentenceCase(stringResource(it.titleRes())) } ?: stringResource(R.string.settings_title),
             onBack = if (section != null) ({ islandSection = null }) else onClose,
             actions = {
-                if (island) {
-                    // Hairline New: поиск — кружок в углу; нажатие раскрывает поиск на весь экран.
-                    IslandSearchCircle(
-                        label = stringResource(R.string.settings_search_placeholder),
-                        morph = { searchMorph.value },
-                        onPlaced = { searchAnchor = it },
-                    ) { searchOpen = true }
-                    return@ScreenTitle
-                }
+                if (island) return@ScreenTitle
                 val searchCd = stringResource(R.string.settings_search_placeholder)
                 Box(
                     Modifier
@@ -331,6 +327,19 @@ fun SettingsScreen(
                 }
             },
         )
+        }
+        if (island && section == null) {
+            AlmostSearchLine(
+                query = query,
+                onQuery = { query = it },
+                active = searchOpen,
+                onActive = { searchOpen = it },
+                onCancel = {
+                    query = ""
+                    searchOpen = false
+                },
+            )
+        }
         message?.let {
             Text(
                 text = it,
@@ -356,6 +365,7 @@ fun SettingsScreen(
 
         when {
             query.isNotBlank() && !island -> SearchResults(rows, query, onOpen = openRow)
+            island && section == null && query.isNotBlank() -> SearchResults(rows, query, onOpen = openRow)
             island -> {
                 // Раздел въезжает справа, список разделов — обратно слева; коротко, без ожидания.
                 val moves = com.texfi.w0y.ui.theme.hairLook.motion.moves
@@ -379,7 +389,7 @@ fun SettingsScreen(
                     label = "settingsSection",
                 ) { shown ->
                     if (shown == null) {
-                        IslandSettingsRoot(onOpen = {
+                        IslandSettingsRoot(rows = rows, onOpen = {
                             tabName = it.name
                             SettingsTabMemory.last = it.name
                             islandSection = it.name
@@ -398,19 +408,6 @@ fun SettingsScreen(
     var lastChoice by remember { mutableStateOf<SettingRow?>(null) }
     if (choiceRow != null) lastChoice = choiceRow
     ChoiceSheet(visible = choiceRow != null, row = lastChoice, onDismiss = { choiceId = null })
-    if (island) {
-        IslandSettingsSearch(
-            visible = searchOpen,
-            morph = searchMorph,
-            anchor = searchAnchor,
-            query = query,
-            onQuery = { query = it },
-            onClose = {
-                query = ""
-                searchOpen = false
-            },
-        ) { SearchResults(rows, query, onOpen = openRow) }
-    }
     }
 
     detailsId?.let { id ->
@@ -429,54 +426,113 @@ fun SettingsScreen(
 }
 
 /**
- * Hairline New: корень настроек — разделы карточками-группами, как в настройках iOS: значок,
- * название обычным регистром, стрелка. Без вкладок и без капса: раздел открывается целиком.
+ * Корень настроек в манере almost: без карточек и подложек, как оглавление на бумаге. Раздел —
+ * крупное слово чернилами, под ним серым, что внутри; разделы делят тонкие линии во всю ширину.
  */
 @Composable
-private fun IslandSettingsRoot(onOpen: (SettingsCategory) -> Unit) {
+private fun IslandSettingsRoot(rows: List<SettingRow>, onOpen: (SettingsCategory) -> Unit) {
     val colors = LocalW0yColors.current
-    val groups =
+    val order =
         listOf(
-            listOf(SettingsCategory.ACCOUNT),
-            listOf(SettingsCategory.PLAYBACK, SettingsCategory.SOUND, SettingsCategory.STAND),
-            listOf(SettingsCategory.LOOK, SettingsCategory.SEARCH_FEEDS),
-            listOf(SettingsCategory.STORAGE, SettingsCategory.DATA),
+            SettingsCategory.PLAYBACK, SettingsCategory.SOUND, SettingsCategory.LOOK, SettingsCategory.SEARCH_FEEDS,
+            SettingsCategory.STORAGE, SettingsCategory.STAND, SettingsCategory.ACCOUNT, SettingsCategory.DATA,
         )
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = com.texfi.w0y.ui.components.bottomContentPadding(top = 4.dp)) {
-        itemsIndexed(groups) { index, group ->
-            Column(
-                Modifier
-                    // Группы проявляются ступенью сверху вниз, как блоки плеера.
-                    .hairEnter(index)
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 14.dp)
-                    .fillMaxWidth()
-                    .matte(RoundedCornerShape(18.dp), alpha = 0.6f),
-            ) {
-                group.forEachIndexed { i, category ->
-                    if (i > 0) Box(Modifier.padding(start = 56.dp).fillMaxWidth().height(1.dp).background(colors.text.copy(alpha = 0.07f)))
-                    val title = sentenceCase(stringResource(category.titleRes()))
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .testTag("settings-section-${category.name}")
-                            .semantics { role = Role.Button }
-                            .clickable { onOpen(category) }
-                            .heightIn(min = 56.dp)
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        com.texfi.w0y.ui.icons.HairIcon(category.glyph(), colors.text, Modifier.size(22.dp))
-                        Spacer(Modifier.width(18.dp))
-                        Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.text, modifier = Modifier.weight(1f))
-                        com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.CHEVRON_RIGHT, colors.textMuted, Modifier.size(16.dp))
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = com.texfi.w0y.ui.components.bottomContentPadding(start = 18.dp, end = 18.dp, top = 4.dp)) {
+        itemsIndexed(order) { index, category ->
+            val title = sentenceCase(stringResource(category.titleRes()))
+            val inside = rows.filter { it.category == category }.take(3).joinToString(", ") { it.title }
+            val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            Column(Modifier.hairEnter(index)) {
+                if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.text.copy(alpha = 0.1f)))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("settings-section-${category.name}")
+                        .semantics { role = Role.Button }
+                        .pressScale(interaction, pressed = 0.98f)
+                        .clickable(interactionSource = interaction, indication = null) { onOpen(category) }
+                        .padding(vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 21.sp, lineHeight = 26.sp),
+                            color = colors.text,
+                        )
+                        if (inside.isNotBlank()) {
+                            Text(
+                                inside,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textMuted,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 3.dp),
+                            )
+                        }
                     }
+                    Spacer(Modifier.width(12.dp))
+                    com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.CHEVRON_RIGHT, colors.textMuted, Modifier.size(16.dp))
                 }
             }
         }
     }
 }
 
+/**
+ * Поиск по настройкам в манере almost: плоская строка с тонкой линией снизу, без пилюли и
+ * подложки. Нажал — линия темнеет, справа появляется «Отмена», заголовок над строкой уходит.
+ */
+@Composable
+private fun AlmostSearchLine(query: String, onQuery: (String) -> Unit, active: Boolean, onActive: (Boolean) -> Unit, onCancel: () -> Unit) {
+    val colors = LocalW0yColors.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val line by androidx.compose.animation.animateColorAsState(if (active) colors.text else colors.text.copy(alpha = 0.18f), androidx.compose.animation.core.tween(SEARCH_MS), label = "searchLine")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp)
+            .padding(top = if (active) 10.dp else 0.dp, bottom = 8.dp)
+            .drawBehind { drawLine(line, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), 1.dp.toPx()) }
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.SEARCH, colors.textMuted, Modifier.size(18.dp))
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            BasicTextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.text),
+                cursorBrush = SolidColor(colors.text),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                modifier = Modifier.fillMaxWidth().testTag("settings-search").onFocusChanged { if (it.isFocused) onActive(true) },
+            )
+            if (query.isEmpty()) Text(stringResource(R.string.settings_search_placeholder), style = MaterialTheme.typography.bodyLarge, color = colors.textMuted, maxLines = 1)
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = active || query.isNotEmpty(),
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(SEARCH_MS)) + androidx.compose.animation.expandHorizontally(androidx.compose.animation.core.tween(SEARCH_MS)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(SEARCH_MS / 2)) + androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.tween(SEARCH_MS)),
+        ) {
+            Text(
+                stringResource(R.string.common_cancel),
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.text,
+                modifier =
+                    Modifier
+                        .padding(start = 14.dp)
+                        .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
+                            focusManager.clearFocus()
+                            onCancel()
+                        },
+            )
+        }
+    }
+}
+
+private const val SEARCH_MS = 160
 private const val SECTION_IN_MS = 180
 private const val SECTION_OUT_MS = 120
 
@@ -638,38 +694,27 @@ private fun CategoryList(
         state = state,
         contentPadding = com.texfi.w0y.ui.components.bottomContentPadding(start = 18.dp, end = 18.dp),
     ) {
-        if (category == SettingsCategory.LOOK) {
+        if (category == SettingsCategory.LOOK && !island) {
             item(key = "look-preview") { HairLookPreview(settings) }
         }
         itemsIndexed(entries, key = { _, it -> it.first }) { i, (key, row) ->
             if (row == null) {
                 val g = SettingsGroup.entries.first { "g-" + it.name == key }
                 if (island) {
-                    com.texfi.w0y.ui.components.SectionHeader(
-                        label = stringResource(g.title),
-                        index = groups.indexOf(g) + 1,
-                        modifier = Modifier.padding(top = if (i == 0) 10.dp else 26.dp, bottom = 12.dp),
+                    // almost: заголовок группы — слово чернилами, без номера и линии.
+                    Text(
+                        sentenceCase(stringResource(g.title)),
+                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 17.sp),
+                        color = colors.text,
+                        modifier = Modifier.padding(top = if (i == 0) 8.dp else 30.dp, bottom = 4.dp),
                     )
                 } else MonoHeader(stringResource(g.title))
             } else if (island) {
-                // Hairline New: группа — один матовый блок; строки внутри делят тонкие линии.
-                val first = i == 0 || entries[i - 1].second == null
+                // almost: строки прямо на бумаге, без подложек; делят их тонкие линии во всю ширину.
                 val last = i == entries.lastIndex || entries[i + 1].second == null
-                val r = 16.dp
-                val shape = androidx.compose.foundation.shape.RoundedCornerShape(
-                    topStart = if (first) r else 0.dp, topEnd = if (first) r else 0.dp,
-                    bottomStart = if (last) r else 0.dp, bottomEnd = if (last) r else 0.dp,
-                )
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(colors.surface.copy(alpha = 0.62f), shape)
-                        .clip(shape)
-                        .drawBehind { drawGrain(0.9f) }
-                        .padding(horizontal = 14.dp),
-                ) {
+                Column(Modifier.fillMaxWidth()) {
                     SettingRowItem(row, ctx, highlighted = highlighted == row.id)
-                    if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.text.copy(alpha = 0.07f)))
+                    if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.text.copy(alpha = 0.1f)))
                 }
             } else {
                 SettingRowItem(row, ctx, highlighted = highlighted == row.id)
@@ -713,12 +758,20 @@ private fun SearchResults(rows: List<SettingRow>, query: String, onOpen: (Settin
                         .clickable { onOpen(row) }
                         .padding(vertical = 10.dp),
                 ) {
-                    Text(
-                        titles.getValue(row.category).asLabel(),
-                        style = com.texfi.w0y.ui.theme.HairLabelStyle,
-                        color = Contrast.ensure(colors.accent, colors.background),
-                    )
-                    Text(row.title, style = MaterialTheme.typography.bodyLarge, color = colors.text, maxLines = 2)
+                    if (com.texfi.w0y.ui.theme.isIsland) {
+                        // almost: раздел — тихой подписью после названия, без моно-капса сверху.
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(row.title, style = MaterialTheme.typography.bodyLarge, color = colors.text, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
+                            Text(sentenceCase(titles.getValue(row.category)), style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 1, modifier = Modifier.padding(start = 8.dp, bottom = 2.dp))
+                        }
+                    } else {
+                        Text(
+                            titles.getValue(row.category).asLabel(),
+                            style = com.texfi.w0y.ui.theme.HairLabelStyle,
+                            color = Contrast.ensure(colors.accent, colors.background),
+                        )
+                        Text(row.title, style = MaterialTheme.typography.bodyLarge, color = colors.text, maxLines = 2)
+                    }
                     Text(row.description, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 RowDivider()
@@ -741,16 +794,41 @@ private fun ChoiceSheet(visible: Boolean, row: SettingRow?, onDismiss: () -> Uni
         ) {
             Text(row.title, style = MaterialTheme.typography.titleMedium, color = colors.text)
             Text(row.description, style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
-            MenuChips(
-                title = stringResource(R.string.settings_choose),
-                hint = null,
-                options = typed.options.map { typed.label(it) },
-                selected = typed.options.indexOf(typed.selected),
-                onSelect = {
-                    typed.onSelect(typed.options[it])
-                    onDismiss()
-                },
-            )
+            if (com.texfi.w0y.ui.theme.isIsland) {
+                // almost: варианты строками, у выбранного — галочка; без пилюль.
+                Column(Modifier.fillMaxWidth()) {
+                    typed.options.forEachIndexed { k, option ->
+                        if (k > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.text.copy(alpha = 0.1f)))
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 52.dp)
+                                .semantics { role = Role.Button }
+                                .clickable {
+                                    typed.onSelect(option)
+                                    onDismiss()
+                                }.padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(typed.label(option), style = MaterialTheme.typography.bodyLarge, color = colors.text, modifier = Modifier.weight(1f))
+                            if (option == typed.selected) {
+                                com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.CHECK, Contrast.ensure(colors.accent, colors.surface), Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            } else {
+                MenuChips(
+                    title = stringResource(R.string.settings_choose),
+                    hint = null,
+                    options = typed.options.map { typed.label(it) },
+                    selected = typed.options.indexOf(typed.selected),
+                    onSelect = {
+                        typed.onSelect(typed.options[it])
+                        onDismiss()
+                    },
+                )
+            }
         }
     }
 }
@@ -873,8 +951,8 @@ private fun SettingRowItem(row: SettingRow, ctx: RowContext, highlighted: Boolea
                     val value = valueText(row).orEmpty().let { v -> if (v == v.uppercase()) v.lowercase().replaceFirstChar { it.titlecase() } else v }
                     Text(
                         value,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Contrast.ensure(colors.accent, colors.surface),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                        color = colors.text,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 6.dp),
@@ -901,10 +979,31 @@ private fun SettingRowItem(row: SettingRow, ctx: RowContext, highlighted: Boolea
                     }
                 }
 
-                is SettingControl.Action -> PixelButton(text = control.button, onClick = control.onClick, fill = colors.surfaceHigh)
+                is SettingControl.Action ->
+                    if (com.texfi.w0y.ui.theme.isIsland) {
+                        // almost: действие — слово в тонкой рамке, без моно-капса.
+                        Text(
+                            sentenceCase(control.button),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                            color = colors.text,
+                            maxLines = 1,
+                            modifier =
+                                Modifier
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                    .border(1.dp, colors.text.copy(alpha = 0.22f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                    .clickable(onClick = control.onClick)
+                                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                        )
+                    } else {
+                        PixelButton(text = control.button, onClick = control.onClick, fill = colors.surfaceHigh)
+                    }
 
                 is SettingControl.Info ->
-                    Text(control.value.asLabel(), style = com.texfi.w0y.ui.theme.HairLabelStyle, color = Contrast.ensure(colors.accent, colors.background))
+                    if (com.texfi.w0y.ui.theme.isIsland) {
+                        Text(control.value, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted, maxLines = 1)
+                    } else {
+                        Text(control.value.asLabel(), style = com.texfi.w0y.ui.theme.HairLabelStyle, color = Contrast.ensure(colors.accent, colors.background))
+                    }
 
                 is SettingControl.Custom -> Unit
             }
@@ -1197,14 +1296,6 @@ private fun settingsRows(
                         label = { stringResource(R.string.settings_seek_step_value, it) },
                         onSelect = viewModel::setSeekStep,
                     ),
-            ),
-        )
-        add(
-            SettingRow(
-                id = "settings_cover_glow_title",
-                title = stringResource(R.string.settings_cover_glow_title),
-                description = stringResource(R.string.settings_cover_glow_desc),
-                control = SettingControl.Toggle(settings.playerCoverGlow, viewModel::setPlayerCoverGlow),
             ),
         )
         add(
@@ -1990,23 +2081,6 @@ private fun settingsRows(
                 control = SettingControl.Toggle(settings.animatedBackground, viewModel::setAnimatedBackground),
             ),
         )
-        add(
-            SettingRow(
-                id = "settings_compact_title",
-                title = stringResource(R.string.settings_compact_title),
-                description = stringResource(R.string.settings_compact_desc),
-                control = SettingControl.Toggle(settings.compactRows, viewModel::setCompactRows),
-            ),
-        )
-        add(
-            SettingRow(
-                id = "settings_haptics_title",
-                title = stringResource(R.string.settings_haptics_title),
-                description = stringResource(R.string.settings_haptics_desc),
-                keywords = "vibration",
-                control = SettingControl.Toggle(settings.haptics, viewModel::setHaptics),
-            ),
-        )
         // Новинки beta-4, от которых можно отказаться: те же строки, что в окне после обновления.
         add(
             SettingRow(
@@ -2601,176 +2675,3 @@ private fun SettingsTabStrip(tabs: List<Pair<String, String>>, selected: String,
     Spacer(Modifier.height(8.dp))
 }
 
-/** Кружок поиска в шапке настроек Hairline New. Пока открыт поиск, его место занимает строка. */
-@Composable
-private fun IslandSearchCircle(
-    label: String,
-    morph: () -> Float,
-    onPlaced: (androidx.compose.ui.geometry.Rect) -> Unit,
-    onClick: () -> Unit,
-) {
-    val colors = LocalW0yColors.current
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Box(
-        Modifier
-            .size(48.dp)
-            .onGloballyPositioned { onPlaced(it.boundsInWindow()) }
-            .graphicsLayer { alpha = if (morph() > 0f) 0f else 1f }
-            .pressScale(interaction, pressed = 0.9f)
-            .matte(androidx.compose.foundation.shape.CircleShape)
-            .testTag("settings-search")
-            .semantics { contentDescription = label; role = Role.Button }
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.SEARCH, colors.text, Modifier.size(20.dp))
-    }
-}
-
-/**
- * Поиск по настройкам в Hairline New. Кружок в углу вытягивается влево в строку поиска,
- * лупа едет впереди края; когда строка встала, поле получает фокус и выезжает клавиатура.
- * Закрытие — наоборот: клавиатура уходит, строка сворачивается обратно в кружок.
- */
-@Composable
-private fun IslandSettingsSearch(
-    visible: Boolean,
-    morph: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
-    anchor: androidx.compose.ui.geometry.Rect?,
-    query: String,
-    onQuery: (String) -> Unit,
-    onClose: () -> Unit,
-    results: @Composable () -> Unit,
-) {
-    val colors = LocalW0yColors.current
-    val moves = com.texfi.w0y.ui.theme.hairLook.motion.moves
-    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-    LaunchedEffect(visible) {
-        if (visible) {
-            if (moves) morph.animateTo(1f, androidx.compose.animation.core.tween(SEARCH_OPEN_MS, easing = com.texfi.w0y.ui.theme.HairTokens.EaseOut)) else morph.snapTo(1f)
-            runCatching { focus.requestFocus() }
-            keyboard?.show()
-        } else {
-            keyboard?.hide()
-            focusManager.clearFocus()
-            if (moves && morph.value > 0f) {
-                morph.animateTo(0f, androidx.compose.animation.core.tween(SEARCH_CLOSE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-            } else {
-                morph.snapTo(0f)
-            }
-        }
-    }
-    if (!visible && morph.value <= 0f) return
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-    var width by remember { mutableStateOf(0) }
-    val p = { morph.value }
-    // Доля «открытости» для содержимого строки: текст проявляется, когда строка почти встала.
-    val inner = { ((morph.value - 0.55f) / 0.45f).coerceIn(0f, 1f) }
-    with(density) {
-        val side = 48.dp.toPx()
-        val startPad = 18.dp.toPx()
-        val circleLeft = anchor?.left?.minus(origin.x) ?: (width - side - 14.dp.toPx())
-        val circleTop = anchor?.top?.minus(origin.y) ?: (androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density) + 8.dp.toPx())
-        val right = circleLeft + side
-        Box(
-            Modifier
-                .fillMaxSize()
-                .onGloballyPositioned {
-                    origin = it.positionInWindow()
-                    width = it.size.width
-                },
-        ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = p() }
-                    .background(colors.background)
-                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {},
-            )
-            // Строка: правый край стоит на месте кружка, левый уезжает к краю экрана.
-            Box(
-                Modifier
-                    .layout { measurable, _ ->
-                        val left = circleLeft + (startPad - circleLeft) * p()
-                        val w = (right - left).toInt().coerceAtLeast(side.toInt())
-                        val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, side.toInt()))
-                        layout(w, side.toInt()) { placeable.place(0, 0) }
-                    }.offset { androidx.compose.ui.unit.IntOffset((circleLeft + (startPad - circleLeft) * p()).toInt(), circleTop.toInt()) }
-                    .matte(androidx.compose.foundation.shape.RoundedCornerShape(50)),
-            ) {
-                // Лупа идёт впереди: из центра кружка к началу строки.
-                com.texfi.w0y.ui.icons.HairIcon(
-                    com.texfi.w0y.ui.icons.HairGlyph.SEARCH,
-                    colors.text,
-                    Modifier
-                        .size(20.dp)
-                        .offset { androidx.compose.ui.unit.IntOffset(((side / 2 - 10.dp.toPx()) + (16.dp.toPx() - (side / 2 - 10.dp.toPx())) * p()).toInt(), (side / 2 - 10.dp.toPx()).toInt()) },
-                )
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(start = 46.dp, end = 44.dp)
-                        .graphicsLayer { alpha = inner() },
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    BasicTextField(
-                        value = query,
-                        onValueChange = onQuery,
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.text),
-                        cursorBrush = SolidColor(colors.accent),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                    )
-                    if (query.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.settings_search_placeholder),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.textMuted,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                val closeLabel = stringResource(R.string.sheet_close_cd)
-                Box(
-                    Modifier
-                        .align(Alignment.CenterEnd)
-                        .size(44.dp)
-                        .graphicsLayer { alpha = inner() }
-                        .semantics { contentDescription = closeLabel; role = Role.Button }
-                        .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClose),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.CLOSE, colors.textMuted, Modifier.size(16.dp))
-                }
-            }
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(top = (circleTop + side).toDp() + 10.dp)
-                    .imePadding()
-                    .graphicsLayer {
-                        alpha = inner()
-                        translationY = (1f - p()) * 24.dp.toPx()
-                    },
-            ) {
-                if (query.isBlank()) {
-                    Text(
-                        stringResource(R.string.settings_search_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textMuted,
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp),
-                    )
-                } else {
-                    results()
-                }
-            }
-        }
-    }
-}
-
-private const val SEARCH_OPEN_MS = 240
-private const val SEARCH_CLOSE_MS = 180

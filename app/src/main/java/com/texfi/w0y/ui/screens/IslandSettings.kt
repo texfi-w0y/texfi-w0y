@@ -41,7 +41,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun IslandStepRuler(count: Int, selected: Int, startLabel: String, endLabel: String, description: String, onSelect: (Int) -> Unit) {
     val colors = LocalW0yColors.current
-    val tone = Contrast.ensure(colors.accent, colors.surface)
+    val tone = colors.text
     val tap = rememberTapHaptic()
     val select = rememberUpdatedState(onSelect)
     val current = rememberUpdatedState(selected)

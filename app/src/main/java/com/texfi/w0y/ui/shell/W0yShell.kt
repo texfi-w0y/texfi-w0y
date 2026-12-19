@@ -253,7 +253,7 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
         com.texfi.w0y.ui.screens.LocalModalDim provides modalDim,
         LocalDownloadProgress provides downloadProgress,
         LocalBrowseNavigator provides navigator,
-        LocalCompactRows provides (compactRows || com.texfi.w0y.ui.theme.hairLook.compact),
+        LocalCompactRows provides com.texfi.w0y.ui.theme.hairLook.compact,
         LocalHaptics provides haptics,
         com.texfi.w0y.ui.components.LocalLyricsDelayMs provides lyricsDelayMs,
         com.texfi.w0y.ui.components.LocalHapticLevel provides hapticLevel,

@@ -354,7 +354,7 @@ fun PlayerScreen(
     val layout = com.texfi.w0y.ui.theme.hairLook.layout
     val tint by rememberCoverTint(song.thumbnailUrl, colors.accent)
     val glow by animateColorAsState(
-        targetValue = if (settings.playerCoverGlow) tint else Color.Transparent,
+        targetValue = Color.Transparent,
         animationSpec = tween(420),
         label = "coverGlow",
     )

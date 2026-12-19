@@ -175,9 +175,9 @@
     <string name="settings_preload_desc">The next track\'s link is fetched ahead of time — the switch has no gap.</string>
     <string name="settings_preload_title">Prepare the next track</string>
     <string name="settings_quality_mobile_desc">Separate from Wi-Fi: saves data and starts faster.</string>
-    <string name="settings_quality_mobile_title">Stream quality · mobile data</string>
+    <string name="settings_quality_mobile_title">Quality on mobile data</string>
     <string name="settings_quality_wifi_desc">Which stream to ask for while the phone is on Wi-Fi.</string>
-    <string name="settings_quality_wifi_title">Stream quality · Wi-Fi</string>
+    <string name="settings_quality_wifi_title">Quality on Wi-Fi</string>
     <string name="settings_queue_desc">In order — the list you started the track from. Shuffle — the same list in random order. Recommendations (beta) — something close in genre and sound, based on what you\'ve listened to and searched for.</string>
     <string name="settings_queue_title">What plays next</string>
     <string name="settings_resume_headphones_desc">Plug the headphones back in and playback resumes on its own.</string>

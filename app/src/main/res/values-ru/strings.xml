@@ -175,9 +175,9 @@
     <string name="settings_preload_desc">Ссылка следующего трека берётся заранее — переход без паузы.</string>
     <string name="settings_preload_title">Готовить следующий трек</string>
     <string name="settings_quality_mobile_desc">Отдельно от Wi-Fi: экономит трафик и ускоряет старт.</string>
-    <string name="settings_quality_mobile_title">Качество потока · мобильная сеть</string>
+    <string name="settings_quality_mobile_title">Качество в мобильной сети</string>
     <string name="settings_quality_wifi_desc">Какой поток просить, когда телефон в Wi-Fi.</string>
-    <string name="settings_quality_wifi_title">Качество потока · Wi-Fi</string>
+    <string name="settings_quality_wifi_title">Качество по Wi-Fi</string>
     <string name="settings_queue_desc">По очереди — список, из которого включили трек. Перемешать — тот же список вразнобой. Рекомендации (бета) — похожее по жанру и звучанию, с учётом того, что ты слушал и искал.</string>
     <string name="settings_queue_title">Что играет дальше</string>
     <string name="settings_resume_headphones_desc">Вставил наушники — воспроизведение возобновится само.</string>

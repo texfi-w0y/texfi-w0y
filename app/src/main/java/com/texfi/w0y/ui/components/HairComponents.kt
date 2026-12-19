@@ -178,14 +178,14 @@ internal fun HairSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, ha
     val colors = LocalW0yColors.current
     val on by animateFloatAsState(if (checked) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "hairSwitch")
     val island = com.texfi.w0y.ui.theme.isIsland
-    val tone = Contrast.ensure(colors.accent, colors.background)
+    // almost: в острове включённый — чернила с бумажным бегунком, без цветного акцента.
+    val tone = if (island) colors.text else Contrast.ensure(colors.accent, colors.background)
     val shape = RoundedCornerShape(50)
     Box(
         Modifier
             .size(width = 46.dp, height = 28.dp)
             .testTag("hair-switch")
             .clip(shape)
-            // Hairline New: включённый — сплошная капсула акцента с белым бегунком.
             .background(if (island) tone.copy(alpha = on) else tone.copy(alpha = 0.16f * on))
             .border(hairLook.line, if (island) lerp(colors.text.copy(alpha = 0.18f), tone, on) else lerp(colors.outline, tone, on), shape)
             .clickable(role = androidx.compose.ui.semantics.Role.Switch) {
@@ -203,7 +203,7 @@ internal fun HairSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, ha
                 .size(18.dp)
                 .testTag("hair-switch-thumb")
                 .clip(CircleShape)
-                .background(if (island) lerp(colors.textMuted, Color.White, on) else lerp(colors.textMuted, tone, on)),
+                .background(if (island) lerp(colors.textMuted, colors.background, on) else lerp(colors.textMuted, tone, on)),
         )
     }
 }
