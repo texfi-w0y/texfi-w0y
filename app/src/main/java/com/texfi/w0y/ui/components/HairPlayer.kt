@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import kotlinx.coroutines.flow.first
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.expandHorizontally
@@ -532,6 +533,23 @@ fun HairMiniPlayer(
         }
         val duration = state.durationMs
         val progress = { if (duration > 0) (position.toFloat() / duration) else 0f }
+        val pick = LocalCoverFlight.current
+        // Новый трек: название и исполнитель проявляются и чуть поднимаются, когда обложка
+        // долетела с главной (или сразу, если трек сменился иначе).
+        val reveal = remember { androidx.compose.animation.core.Animatable(1f) }
+        LaunchedEffect(song.id) {
+            if (!look.motion.moves) return@LaunchedEffect
+            reveal.snapTo(0f)
+            if (pick != null) androidx.compose.runtime.snapshotFlow { pick.picking }.first { !it }
+            reveal.animateTo(1f, tween(HairTokens.MID_MS, easing = HairTokens.EaseOut))
+        }
+        // Обложка села — мини-плеер отвечает лёгким толчком.
+        val bump = remember { androidx.compose.animation.core.Animatable(1f) }
+        LaunchedEffect(pick?.landed) {
+            if (pick == null || pick.landed == 0) return@LaunchedEffect
+            bump.snapTo(0.9f)
+            bump.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 700f))
+        }
         var offset by remember { mutableFloatStateOf(0f) }
         var heightPx by remember { mutableIntStateOf(0) }
         val scope = rememberCoroutineScope()
@@ -621,13 +639,27 @@ fun HairMiniPlayer(
                         CoverImage(
                             url = song.thumbnailUrl,
                             px = Thumbnails.ROW,
-                            modifier = Modifier.size(44.dp).coverFlightMini(LocalCoverFlight.current, 44.dp).clickable(onClick = onExpand),
+                            modifier =
+                                Modifier
+                                    .size(44.dp)
+                                    .graphicsLayer {
+                                        scaleX = bump.value
+                                        scaleY = bump.value
+                                    }.coverFlightMini(LocalCoverFlight.current, 44.dp)
+                                    .clickable(onClick = onExpand),
                         )
                     } else {
                         HairMiniDisc(song.thumbnailUrl, progress, onExpand)
                     }
                     Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f).clickable(onClick = onExpand)) {
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .graphicsLayer {
+                                alpha = reveal.value
+                                translationY = (1f - reveal.value) * 6.dp.toPx()
+                            }.clickable(onClick = onExpand),
+                    ) {
                         Text(
                             text = song.title,
                             style = MaterialTheme.typography.bodyMedium,

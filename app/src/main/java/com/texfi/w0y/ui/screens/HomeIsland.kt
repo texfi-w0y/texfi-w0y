@@ -47,6 +47,7 @@ import com.texfi.w0y.data.db.PinEntity
 import com.texfi.w0y.ui.components.CoverImage
 import com.texfi.w0y.ui.components.Gutter
 import com.texfi.w0y.ui.components.hairSpec
+import com.texfi.w0y.ui.components.pickSource
 import com.texfi.w0y.ui.components.pressScale
 import com.texfi.w0y.ui.icons.HairGlyph
 import com.texfi.w0y.ui.icons.HairIcon
@@ -207,10 +208,21 @@ private fun IslandDialCell(item: DialItem, lifted: Boolean, showArtist: Boolean,
                 else -> R.string.island_kind_song
             },
         )
+    val source = com.texfi.w0y.ui.components.rememberPickSource()
+    val launch = com.texfi.w0y.ui.components.rememberPickLauncher()
     Column(
         Modifier
             .fillMaxWidth()
-            .combinedClickable(interactionSource = interaction, indication = null, onClick = onOpen, onLongClick = onLongPress),
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = {
+                    // Трек полетит в мини-плеер; альбом, плейлист и артист открывают страницу.
+                    if (item.kind == PinEntity.KIND_SONG) launch(item.thumbnailUrl, source, 44.dp)
+                    onOpen()
+                },
+                onLongClick = onLongPress,
+            ),
     ) {
         CoverImage(
             url = item.thumbnailUrl,
@@ -219,6 +231,7 @@ private fun IslandDialCell(item: DialItem, lifted: Boolean, showArtist: Boolean,
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
+                    .pickSource(source)
                     .graphicsLayer {
                         // Нажатие и меню — обложка чуть отступает внутрь ячейки, ячейка стоит.
                         val k = 1f - 0.05f * press

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -102,6 +103,41 @@ class CoverFlight {
         return Rect(cx - r.width / 2f * sc, cy - r.height / 2f * sc, cx + r.width / 2f * sc, cy + r.height / 2f * sc)
     }
 
+    // ── Полёт с главной: нажал на трек — его обложка летит в мини-плеер. ──
+
+    /** Обложка, которая сейчас летит с главной; null — полёта нет. */
+    var pickUrl by mutableStateOf<String?>(null)
+        internal set
+    internal var pickFrom: Rect? = null
+    internal var pickFromRadius = 0f
+
+    /** Растёт на каждый запуск полёта: слой ловит его и запускает анимацию. */
+    var pickToken by mutableIntStateOf(0)
+        internal set
+
+    /** 0..1 — где сейчас летящая обложка. */
+    var pickProgress by mutableFloatStateOf(0f)
+        internal set
+
+    /** Обложка уже в воздухе или ждёт, пока появится мини-плеер: настоящая в мини-плеере прозрачна. */
+    var picking by mutableStateOf(false)
+        internal set
+
+    /** Растёт, когда обложка села: мини-плеер отвечает лёгким толчком. */
+    var landed by mutableIntStateOf(0)
+        internal set
+
+    /** Запустить полёт с места [source] (в координатах окна). */
+    fun launchPick(url: String?, source: Rect?, radiusPx: Float) {
+        if (url == null || source == null || source.width < 1f) return
+        pickUrl = url
+        pickFrom = source
+        pickFromRadius = radiusPx
+        pickProgress = 0f
+        picking = true
+        pickToken++
+    }
+
     internal fun miniRect(): Rect? {
         val c = miniCoords?.takeIf { it.isAttached } ?: return null
         val p = c.positionInRoot()
@@ -141,8 +177,138 @@ fun Modifier.coverFlightMini(flight: CoverFlight?, sizeDp: Dp): Modifier {
             flight.miniRadiusPx = radius
             flight.miniReady = true
         }
-        .graphicsLayer { alpha = if (flight.flying) 0f else 1f }
+        .graphicsLayer { alpha = if (flight.flying || flight.picking) 0f else 1f }
 }
+
+/** Где на экране стоит обложка, с которой может начаться полёт в мини-плеер. */
+class PickSource {
+    internal var coords: LayoutCoordinates? = null
+
+    fun rect(): Rect? {
+        val c = coords?.takeIf { it.isAttached } ?: return null
+        val p = c.positionInRoot()
+        return Rect(p.x, p.y, p.x + c.size.width, p.y + c.size.height)
+    }
+}
+
+@Composable
+fun rememberPickSource(): PickSource = remember { PickSource() }
+
+fun Modifier.pickSource(source: PickSource): Modifier = onGloballyPositioned { source.coords = it }
+
+/**
+ * Касание трека с полётом: обложка с [source] летит в мини-плеер, следом включается трек.
+ * Скругление берётся по виду обложек, как у мини-плеера; [circle] — круглая (артист).
+ */
+@Composable
+fun rememberPickLauncher(): (url: String?, source: PickSource, sideDp: Dp) -> Unit {
+    val flight = LocalCoverFlight.current
+    val density = LocalDensity.current.density
+    val look = hairLook
+    return remember(flight, density, look) {
+        { url, source, sideDp ->
+            if (flight != null && look.motion.moves) {
+                val side = sideDp.value * density
+                val radius =
+                    when (look.coverShape) {
+                        CoverShape.DISC -> side / 2f
+                        CoverShape.ROUNDED -> coverRadiusPx(side, density)
+                        CoverShape.SQUARE -> 0f
+                    }
+                flight.launchPick(url, source.rect(), radius)
+            }
+        }
+    }
+}
+
+/**
+ * Рисует обложку, летящую с главной в мини-плеер. Летит дугой: вбок она уходит сразу, вниз —
+ * с разгоном, поэтому путь изгибается, а не тянется по линейке; по дороге обложка чуть
+ * приподнимается (растёт) и к посадке сжимается до размера мини-плеера. Если мини-плеера ещё нет
+ * (ничего не играло), полёт ждёт, пока он выедет, и садится в него на ходу.
+ */
+@Composable
+fun PickFlightLayer(flight: CoverFlight) {
+    androidx.compose.runtime.LaunchedEffect(flight.pickToken) {
+        val token = flight.pickToken
+        if (token == 0) return@LaunchedEffect
+        try {
+            var frames = 0
+            while (flight.miniRect() == null && frames < PICK_WAIT_FRAMES) {
+                androidx.compose.runtime.withFrameNanos { }
+                frames++
+            }
+            if (flight.miniRect() == null) return@LaunchedEffect
+            val start = androidx.compose.runtime.withFrameNanos { it }
+            while (true) {
+                val now = androidx.compose.runtime.withFrameNanos { it }
+                val t = ((now - start) / 1_000_000f / PICK_MS).coerceIn(0f, 1f)
+                flight.pickProgress = t
+                if (t >= 1f) break
+            }
+            flight.landed++
+        } finally {
+            // Новый полёт уже начался (нажали другой трек) — его не трогаем.
+            if (flight.pickToken == token) {
+                flight.picking = false
+                flight.pickUrl = null
+            }
+        }
+    }
+    val url = flight.pickUrl ?: return
+    if (!flight.picking) return
+    val context = LocalContext.current
+    val request = remember(url) { ImageRequest.Builder(context).data(Thumbnails.sized(url, Thumbnails.TILE)).build() }
+    Box(Modifier.fillMaxSize()) {
+        AsyncImage(
+            model = request,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .layout { measurable, constraints ->
+                        val rect = pickRect(flight)
+                        val w = rect?.width?.roundToInt()?.coerceAtLeast(1) ?: 1
+                        val h = rect?.height?.roundToInt()?.coerceAtLeast(1) ?: 1
+                        val placeable = measurable.measure(Constraints.fixed(w, h))
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            if (rect != null) placeable.place(rect.left.roundToInt(), rect.top.roundToInt())
+                        }
+                    }
+                    .graphicsLayer {
+                        val t = PICK_EASE.transform(flight.pickProgress)
+                        val radius = lerp(flight.pickFromRadius, flight.miniRadiusPx, t)
+                        shape = RoundedCornerShape(radius.coerceAtLeast(0f).coerceAtMost(minOf(size.width, size.height) / 2f))
+                        clip = true
+                        // Ещё не взлетела — не видна: пока ждём мини-плеер, на месте стоит сама обложка.
+                        alpha = if (pickRect(flight) == null) 0f else 1f
+                    },
+        )
+    }
+}
+
+private fun pickRect(flight: CoverFlight): Rect? {
+    val from = flight.pickFrom ?: return null
+    val to = flight.miniRect() ?: return null
+    val p = flight.pickProgress
+    // Вбок — сразу и с торможением, вниз — с разгоном: путь выгибается дугой.
+    val tx = PICK_EASE.transform(p)
+    val ty = PICK_DROP.transform(p)
+    val ts = PICK_EASE.transform(p)
+    val lift = 1f + PICK_LIFT * kotlin.math.sin(Math.PI.toFloat() * p)
+    val cx = lerp(from.center.x, to.center.x, tx)
+    val cy = lerp(from.center.y, to.center.y, ty)
+    val w = lerp(from.width, to.width, ts) * lift
+    val h = lerp(from.height, to.height, ts) * lift
+    return Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
+}
+
+private const val PICK_MS = 380f
+private const val PICK_WAIT_FRAMES = 40
+private const val PICK_LIFT = 0.08f
+private val PICK_EASE = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val PICK_DROP = androidx.compose.animation.core.CubicBezierEasing(0.55f, 0f, 0.35f, 1f)
 
 /**
  * Обложка в плеере: сообщает место (без «дыхания» и входной анимации, которые идут слоями ниже по

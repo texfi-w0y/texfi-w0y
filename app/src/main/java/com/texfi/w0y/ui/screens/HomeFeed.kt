@@ -54,6 +54,7 @@ import com.texfi.w0y.ui.components.HairIconButton
 import com.texfi.w0y.ui.components.HairPlayingMark
 import com.texfi.w0y.ui.components.LocalPlayingSongId
 import com.texfi.w0y.ui.components.LocalSongActions
+import com.texfi.w0y.ui.components.pickSource
 import com.texfi.w0y.ui.components.pressScale
 import com.texfi.w0y.ui.icons.HairGlyph
 import com.texfi.w0y.ui.theme.Contrast
@@ -264,13 +265,19 @@ private fun BigCover(
     val colors = LocalW0yColors.current
     val interaction = remember { MutableInteractionSource() }
     val playing = playingId != null && playingId == LocalPlayingSongId.current
+    val source = com.texfi.w0y.ui.components.rememberPickSource()
+    val launch = com.texfi.w0y.ui.components.rememberPickLauncher()
     Column(
         Modifier
             .width(width)
             .pressScale(interaction, pressed = 0.97f)
-            .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick),
+            .combinedClickable(interactionSource = interaction, indication = null) {
+                // Трек — обложка летит в мини-плеер; альбом и артист открывают страницу.
+                if (playingId != null) launch(url, source, 44.dp)
+                onClick()
+            },
     ) {
-        Box(Modifier.size(width)) {
+        Box(Modifier.size(width).pickSource(source)) {
             CoverImage(url = url, px = Thumbnails.TILE, circle = circle, modifier = Modifier.size(width))
             if (playing) HairPlayingMark(Modifier.size(width), rect = false)
         }
@@ -361,15 +368,25 @@ private fun ListRow(song: SongItem, divider: Boolean, onClick: () -> Unit, onMen
     val colors = LocalW0yColors.current
     val interaction = remember { MutableInteractionSource() }
     val playing = song.id == LocalPlayingSongId.current
+    val source = com.texfi.w0y.ui.components.rememberPickSource()
+    val launch = com.texfi.w0y.ui.components.rememberPickLauncher()
     Row(
         modifier
             .fillMaxWidth()
             .height(ROW_HEIGHT)
             .pressScale(interaction, pressed = 0.98f)
-            .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick, onLongClick = onMenu),
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = {
+                    launch(song.thumbnailUrl, source, 44.dp)
+                    onClick()
+                },
+                onLongClick = onMenu,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(52.dp)) {
+        Box(Modifier.size(52.dp).pickSource(source)) {
             CoverImage(url = song.thumbnailUrl, px = Thumbnails.ROW, modifier = Modifier.size(52.dp))
             if (playing) HairPlayingMark(Modifier.size(52.dp), rect = false)
         }
