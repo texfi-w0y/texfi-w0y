@@ -1147,4 +1147,9 @@
     <string name="home_t_dial">Szybkie wybieranie</string>
     <string name="home_t_continue">Kontynuuj</string>
     <string name="backdrop_paper">Papier</string>
+    <string name="island_kind_collection">Kolekcja</string>
+    <string name="history_today_count">Dzisiaj: %1$d</string>
+    <string name="dial_open">Otwórz</string>
+    <string name="stats_hours_note">To około %1$d godz.</string>
+    <string name="stats_plays_count">Odtworzeń: %1$d</string>
 </resources>

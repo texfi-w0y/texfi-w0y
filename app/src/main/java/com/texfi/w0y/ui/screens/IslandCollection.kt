@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.getValue
@@ -78,12 +79,18 @@ internal fun IslandCollectionHero(
     onBack: () -> Unit,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
-    onDownload: () -> Unit,
+    onDownload: (() -> Unit)?,
     onCustomize: (() -> Unit)? = null,
+    /** Своя обложка-значок для подборок «Моё» (лайки, история, скачанное, файлы) вместо картинки. */
+    coverGlyph: HairGlyph? = null,
+    /** Кнопки справа вверху, рядом с «назад»: очистить историю, добавить файл. */
+    topActions: @Composable () -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalW0yColors.current
     val tiles = songs.mapNotNull { it.thumbnailUrl }.distinct().take(4)
     val flowUrl = coverUrl ?: tiles.firstOrNull()
+    val glyphCover = coverGlyph != null
     val seconds = songs.sumOf { StatsRepository.durationSeconds(it.durationText) }
     val meta =
         listOfNotNull(
@@ -91,7 +98,7 @@ internal fun IslandCollectionHero(
             stringResource(R.string.collection_meta_tracks, songs.size),
             seconds.takeIf { it > 0 }?.let(::formatLength),
         ).joinToString("  ·  ")
-    Box(Modifier.fillMaxWidth()) {
+    Box(modifier.fillMaxWidth()) {
         // Цвет обложки только за верхней частью. Края тают в прозрачное, а не в цвет фона: под
         // шапкой может лежать фото или точки, и полоса цвета фона легла бы на них прямоугольником.
         // До самого верха экрана, под строку состояния: сверху не тает, иначе там снова тёмная полоса.
@@ -109,10 +116,11 @@ internal fun IslandCollectionHero(
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 HeroCircle(HairGlyph.CHEVRON_LEFT, stringResource(R.string.common_back), onBack)
                 Spacer(Modifier.weight(1f))
+                topActions()
                 if (onCustomize != null) HeroCircle(HairGlyph.SLIDERS, stringResource(R.string.pl_customize), onCustomize)
             }
             Spacer(Modifier.height(10.dp))
-            HeroCover(coverUrl, tiles, Modifier.hairEnter(0))
+            if (glyphCover) GlyphCover(coverGlyph!!, Modifier.hairEnter(0)) else HeroCover(coverUrl, tiles, Modifier.hairEnter(0))
             Spacer(Modifier.height(22.dp))
             Column(Modifier.hairEnter(1), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(meta.asLabel(), style = HairLabelStyle, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -153,7 +161,9 @@ internal fun IslandCollectionHero(
                 val enabled = songs.isNotEmpty()
                 HairIconButton(HairGlyph.SHUFFLE, stringResource(R.string.player_cd_shuffle), { if (enabled) onShuffle() }, tint = if (enabled) colors.text else colors.textMuted)
                 HairPlayButton(playing = false, onClick = { if (enabled) onPlay() }, size = 60.dp)
-                HairIconButton(HairGlyph.DOWNLOAD, stringResource(R.string.collection_download_all), { if (enabled) onDownload() }, tint = if (enabled) colors.text else colors.textMuted)
+                if (onDownload != null) {
+                    HairIconButton(HairGlyph.DOWNLOAD, stringResource(R.string.collection_download_all), { if (enabled) onDownload() }, tint = if (enabled) colors.text else colors.textMuted)
+                }
             }
             Spacer(Modifier.height(22.dp))
             // Начало списка: тонкая линия на всю ширину, как граница острова.
@@ -180,6 +190,37 @@ internal fun HeroCircle(glyph: HairGlyph, label: String, onClick: () -> Unit, ba
         HairIcon(glyph, colors.text, Modifier.size(18.dp))
     }
 }
+
+/**
+ * Обложка подборки «Моё»: плоская плитка цвета акцента и крупный тонкий значок по центру —
+ * как у «Любимых песен» в Apple Music, только без градиента и свечения.
+ */
+@Composable
+private fun GlyphCover(glyph: HairGlyph, modifier: Modifier) {
+    val colors = LocalW0yColors.current
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        modifier
+            .size(HERO_COVER)
+            .clip(shape)
+            .background(colors.accent),
+        contentAlignment = Alignment.Center,
+    ) {
+        HairIcon(glyph, Color.White, Modifier.size(92.dp))
+    }
+}
+
+/**
+ * Выход за поля родителя на [by] с каждой стороны: шапка с цветом обложки ложится во всю
+ * ширину экрана, хотя список под ней идёт с отступами.
+ */
+internal fun Modifier.bleed(by: androidx.compose.ui.unit.Dp): Modifier =
+    layout { measurable, constraints ->
+        val px = by.roundToPx()
+        val wide = constraints.copy(minWidth = constraints.minWidth + px * 2, maxWidth = constraints.maxWidth + px * 2)
+        val placeable = measurable.measure(wide)
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-px, 0) }
+    }
 
 /** Обложка крупно: своя картинка или мозаика 2×2 из первых обложек, если своей нет. */
 @Composable

@@ -197,7 +197,9 @@ private fun IslandDialCell(item: DialItem, lifted: Boolean, showArtist: Boolean,
     val tone = Contrast.ensure(colors.accent, colors.surface)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val press by animateFloatAsState(if (pressed || lifted) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "dialCellPress")
+    val press by animateFloatAsState(if (pressed && !lifted) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "dialCellPress")
+    // Открыто меню — плитка приподнимается пружиной, как у Apple, пока панель на экране.
+    val lift by animateFloatAsState(if (lifted) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 600f), label = "dialCellLift")
     val round = item.kind == PinEntity.KIND_ARTIST
     val kind =
         stringResource(
@@ -234,9 +236,10 @@ private fun IslandDialCell(item: DialItem, lifted: Boolean, showArtist: Boolean,
                     .pickSource(source)
                     .graphicsLayer {
                         // Нажатие и меню — обложка чуть отступает внутрь ячейки, ячейка стоит.
-                        val k = 1f - 0.05f * press
+                        val k = 1f - 0.05f * press + 0.07f * lift
                         scaleX = k
                         scaleY = k
+                        translationY = -6.dp.toPx() * lift
                     },
             circle = round,
         )

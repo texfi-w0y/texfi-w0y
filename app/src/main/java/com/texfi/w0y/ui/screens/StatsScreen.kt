@@ -123,6 +123,10 @@ fun StatsScreen(
 
         // Пока считается — не пишем «пусто»: это был ложный пустой экран на первом кадре.
         if (!stats.loaded) return
+        if (stats.isEmpty && com.texfi.w0y.ui.theme.isIsland) {
+            Text(stringResource(R.string.stats_empty_text), style = MaterialTheme.typography.bodyMedium, color = colors.textMuted, modifier = Modifier.padding(horizontal = Gutter, vertical = 12.dp))
+            return
+        }
         if (stats.isEmpty) {
             EmptyState(
                 sprite = Sprites.stats,
@@ -146,6 +150,19 @@ fun StatsScreen(
             )
         }
 
+        if (com.texfi.w0y.ui.theme.isIsland) {
+            LazyColumn(Modifier.padding(horizontal = Gutter), contentPadding = com.texfi.w0y.ui.components.bottomContentPadding()) {
+                islandStats(
+                    stats,
+                    onRecap = {
+                        viewModel.loadRecap()
+                        recapOpen = true
+                    },
+                    onReset = { confirmReset = true },
+                )
+            }
+            return
+        }
         LazyColumn(
             Modifier.padding(horizontal = Gutter),
             contentPadding = com.texfi.w0y.ui.components.bottomContentPadding(),

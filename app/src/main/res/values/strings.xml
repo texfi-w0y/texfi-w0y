@@ -1147,4 +1147,9 @@
     <string name="home_t_dial">Speed dial</string>
     <string name="home_t_continue">Continue</string>
     <string name="backdrop_paper">Paper</string>
+    <string name="island_kind_collection">Collection</string>
+    <string name="history_today_count">Today: %1$d</string>
+    <string name="dial_open">Open</string>
+    <string name="stats_hours_note">That\'s about %1$d h</string>
+    <string name="stats_plays_count">%1$d plays</string>
 </resources>

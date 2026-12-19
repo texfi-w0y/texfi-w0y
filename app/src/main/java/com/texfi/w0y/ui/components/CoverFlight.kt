@@ -232,9 +232,13 @@ fun rememberPickLauncher(): (songId: String, url: String?, source: PickSource, s
     val flight = LocalCoverFlight.current
     val density = LocalDensity.current.density
     val look = hairLook
-    return remember(flight, density, look) {
+    val context = LocalContext.current
+    return remember(flight, density, look, context) {
         { songId, url, source, sideDp ->
             if (flight != null && look.motion.moves) {
+                // Картинку для полёта грузим сразу при касании: пока трек заводится, она уже в памяти,
+                // и обложка видна с первого кадра, а не проявляется к концу пути.
+                if (url != null) coil3.SingletonImageLoader.get(context).enqueue(pickRequest(context, url))
                 val side = sideDp.value * density
                 val radius =
                     when (look.coverShape) {
@@ -256,6 +260,7 @@ fun rememberPickLauncher(): (songId: String, url: String?, source: PickSource, s
  */
 @Composable
 fun PickFlightLayer(flight: CoverFlight) {
+    val appContext = LocalContext.current
     androidx.compose.runtime.LaunchedEffect(flight.pickToken) {
         val token = flight.pickToken
         if (token == 0) return@LaunchedEffect
@@ -266,6 +271,22 @@ fun PickFlightLayer(flight: CoverFlight) {
                 frames++
             }
             if (flight.miniRect() == null) return@LaunchedEffect
+            // Мини-плеер только что выехал (ничего не играло) — даём ему встать на место, иначе
+            // полёт садился в уезжающую цель и обрывался.
+            var last = flight.miniRect()
+            var still = 0
+            frames = 0
+            while (still < 2 && frames < PICK_WAIT_FRAMES) {
+                androidx.compose.runtime.withFrameNanos { }
+                val now = flight.miniRect()
+                still = if (now != null && last != null && (now.top - last.top).let { kotlin.math.abs(it) } < 0.5f) still + 1 else 0
+                last = now
+                frames++
+            }
+            // Картинка ещё не в памяти — ждём её чуть-чуть, чтобы обложка летела видимой с начала.
+            flight.pickUrl?.let { url ->
+                kotlinx.coroutines.withTimeoutOrNull(PICK_IMAGE_WAIT_MS) { coil3.SingletonImageLoader.get(appContext).execute(pickRequest(appContext, url)) }
+            }
             val start = androidx.compose.runtime.withFrameNanos { it }
             while (true) {
                 val now = androidx.compose.runtime.withFrameNanos { it }
@@ -285,7 +306,7 @@ fun PickFlightLayer(flight: CoverFlight) {
     val url = flight.pickUrl ?: return
     if (!flight.picking) return
     val context = LocalContext.current
-    val request = remember(url) { ImageRequest.Builder(context).data(Thumbnails.sized(url, Thumbnails.TILE)).build() }
+    val request = remember(url) { pickRequest(context, url) }
     Box(Modifier.fillMaxSize()) {
         AsyncImage(
             model = request,
@@ -331,6 +352,11 @@ private fun pickRect(flight: CoverFlight): Rect? {
     return Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
 }
 
+/** Один и тот же запрос при касании, перед стартом и в полёте — чтобы попадать в кэш памяти. */
+private fun pickRequest(context: android.content.Context, url: String): ImageRequest =
+    ImageRequest.Builder(context).data(Thumbnails.sized(url, Thumbnails.TILE)).build()
+
+private const val PICK_IMAGE_WAIT_MS = 350L
 private const val PICK_MS = 380f
 private const val PICK_WAIT_FRAMES = 40
 private const val PICK_LIFT = 0.08f

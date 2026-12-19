@@ -1147,4 +1147,9 @@
     <string name="home_t_dial">Швидкий набір</string>
     <string name="home_t_continue">Продовжити</string>
     <string name="backdrop_paper">Папір</string>
+    <string name="island_kind_collection">Добірка</string>
+    <string name="history_today_count">Сьогодні: %1$d</string>
+    <string name="dial_open">Відкрити</string>
+    <string name="stats_hours_note">Це приблизно %1$d год</string>
+    <string name="stats_plays_count">Прослуховувань: %1$d</string>
 </resources>

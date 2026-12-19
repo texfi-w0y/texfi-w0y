@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,37 +59,66 @@ internal fun HairHistory(viewModel: LibraryViewModel) {
     val labelYesterday = stringResource(R.string.day_yesterday)
     val labelEarlier = stringResource(R.string.day_earlier)
 
+    val hero = heroPages(viewModel)
+    var askClear by remember { mutableStateOf(false) }
+    if (askClear) {
+        ConfirmDialog(
+            title = stringResource(R.string.rm_clear_history_title),
+            text = stringResource(R.string.rm_clear_history_text, songs.size),
+            confirm = stringResource(R.string.rm_clear_button),
+            dismiss = stringResource(R.string.library_cancel),
+            onConfirm = { askClear = false; viewModel.clearHistory() },
+            onDismiss = { askClear = false },
+        )
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        ScreenTitle(title = stringResource(R.string.library_history).lowercase(), onBack = viewModel::back, horizontalPadding = 0.dp) {
-            if (songs.isNotEmpty()) {
-                val tint = com.texfi.w0y.ui.theme.Contrast.ensure(colors.accent, colors.background)
-                com.texfi.w0y.ui.components.HairIconButton(com.texfi.w0y.ui.icons.HairGlyph.DOWNLOAD, stringResource(R.string.downloads_title), { viewModel.downloadAll(songs) }, tint = tint)
-                var askClear by remember { mutableStateOf(false) }
-                com.texfi.w0y.ui.components.HairIconButton(com.texfi.w0y.ui.icons.HairGlyph.TRASH, stringResource(R.string.rm_clear_button), { askClear = true }, tint = tint)
-                if (askClear) {
-                    ConfirmDialog(
-                        title = stringResource(R.string.rm_clear_history_title),
-                        text = stringResource(R.string.rm_clear_history_text, songs.size),
-                        confirm = stringResource(R.string.rm_clear_button),
-                        dismiss = stringResource(R.string.library_cancel),
-                        onConfirm = { askClear = false; viewModel.clearHistory() },
-                        onDismiss = { askClear = false },
-                    )
+        if (!hero) {
+            ScreenTitle(title = stringResource(R.string.library_history).lowercase(), onBack = viewModel::back, horizontalPadding = 0.dp) {
+                if (songs.isNotEmpty()) {
+                    val tint = com.texfi.w0y.ui.theme.Contrast.ensure(colors.accent, colors.background)
+                    com.texfi.w0y.ui.components.HairIconButton(com.texfi.w0y.ui.icons.HairGlyph.DOWNLOAD, stringResource(R.string.downloads_title), { viewModel.downloadAll(songs) }, tint = tint)
+                    com.texfi.w0y.ui.components.HairIconButton(com.texfi.w0y.ui.icons.HairGlyph.TRASH, stringResource(R.string.rm_clear_button), { askClear = true }, tint = tint)
                 }
             }
-        }
-        if (songs.isEmpty()) {
-            EmptyState(
-                sprite = Sprites.library,
-                title = stringResource(R.string.library_empty_title),
-                text = stringResource(R.string.library_empty_text),
-            )
-            return
+            if (songs.isEmpty()) {
+                EmptyState(
+                    sprite = Sprites.library,
+                    title = stringResource(R.string.library_empty_title),
+                    text = stringResource(R.string.library_empty_text),
+                )
+                return
+            }
         }
         val todayCount = days.firstOrNull { it.day == today }?.songs?.size ?: 0
         val tracksLabel = stringResource(R.string.stat_tracks)
-        LazyColumn {
-            item(key = "history-play") {
+        val list = androidx.compose.foundation.lazy.rememberLazyListState()
+        LazyColumn(state = list, modifier = Modifier.statusScrim(list, hero), contentPadding = com.texfi.w0y.ui.components.bottomContentPadding()) {
+            if (hero) {
+                item(key = "hero") {
+                    IslandCollectionHero(
+                        title = stringResource(R.string.library_history),
+                        kind = stringResource(R.string.island_kind_collection),
+                        owner = stringResource(R.string.history_today_count, todayCount),
+                        note = null,
+                        coverUrl = null,
+                        songs = songs,
+                        onBack = viewModel::back,
+                        onPlay = { viewModel.play(songs, 0) },
+                        onShuffle = { viewModel.play(songs.shuffled(), 0) },
+                        onDownload = { viewModel.downloadAll(songs) },
+                        coverGlyph = com.texfi.w0y.ui.icons.HairGlyph.TIMER,
+                        topActions = {
+                            if (songs.isNotEmpty()) {
+                                HeroCircle(com.texfi.w0y.ui.icons.HairGlyph.TRASH, stringResource(R.string.rm_clear_button), { askClear = true })
+                            }
+                        },
+                        modifier = Modifier.bleed(18.dp),
+                    )
+                }
+                if (songs.isEmpty()) {
+                    item(key = "empty") { Text(stringResource(R.string.library_empty_text), style = MaterialTheme.typography.bodyMedium, color = colors.textMuted, modifier = Modifier.padding(vertical = 12.dp)) }
+                }
+            } else item(key = "history-play") {
                 com.texfi.w0y.ui.components.PlayShuffleButtons(
                     onPlay = { viewModel.play(songs, 0) },
                     onShuffle = { viewModel.play(songs.shuffled(), 0) },
@@ -96,7 +126,7 @@ internal fun HairHistory(viewModel: LibraryViewModel) {
                 )
             }
             // Числа уезжают вместе со списком — не держат место над ним.
-            item(key = "history-stats") {
+            if (!hero) item(key = "history-stats") {
                 HairStatStrip(listOf(HairStat(songs.size, tracksLabel), HairStat(todayCount, labelToday)), Modifier.padding(bottom = 4.dp))
             }
             var row = 0

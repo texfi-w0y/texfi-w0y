@@ -92,7 +92,12 @@ fun LibraryScreen(
     val route by viewModel.route.collectAsStateWithLifecycle()
     val libPrefs by viewModel.prefs.collectAsStateWithLifecycle()
     // Плейлист в Hairline New: шапка с обложкой идёт под строку состояния до самого верха, отступ у неё свой.
-    val fullBleed = com.texfi.w0y.ui.theme.isIsland && libPrefs.playlistHero && (route is LibraryRoute.Local || route is LibraryRoute.Remote)
+    val fullBleed =
+        com.texfi.w0y.ui.theme.isIsland && libPrefs.playlistHero &&
+            (
+                route is LibraryRoute.Local || route is LibraryRoute.Remote || route == LibraryRoute.Liked ||
+                    route == LibraryRoute.History || route == LibraryRoute.Downloads || route == LibraryRoute.Files
+            )
     Box(Modifier.fillMaxSize().then(if (fullBleed) Modifier else Modifier.statusBarsPadding())) {
     LibraryLayer(route, onOpenLogin, viewModel)
     }
@@ -104,7 +109,7 @@ private fun LibraryLayer(route: LibraryRoute, onOpenLogin: () -> Unit, viewModel
         LibraryRoute.Root -> if (com.texfi.w0y.ui.theme.isHair) HairLibraryRoot(viewModel, onOpenLogin) else LibraryRoot(viewModel, onOpenLogin)
         is LibraryRoute.Local -> LocalPlaylist(current.playlistId, viewModel)
         is LibraryRoute.Remote -> RemotePlaylist(current, viewModel)
-        LibraryRoute.Liked -> SongList(stringResource(R.string.library_likes), viewModel.liked.collectAsStateWithLifecycle().value, viewModel, collection = true)
+        LibraryRoute.Liked -> SongList(stringResource(R.string.library_likes), viewModel.liked.collectAsStateWithLifecycle().value, viewModel, collection = true, glyph = com.texfi.w0y.ui.icons.HairGlyph.HEART)
         LibraryRoute.History ->
             if (com.texfi.w0y.ui.theme.isHair) HairHistory(viewModel)
             else SongList(stringResource(R.string.library_history), viewModel.recent.collectAsStateWithLifecycle().value, viewModel, onClear = viewModel::clearHistory)
@@ -458,8 +463,50 @@ private fun SongList(
     onClear: (() -> Unit)? = null,
     /** Список играется как подборка — без рекомендаций в очереди. */
     collection: Boolean = false,
+    /** Значок обложки подборки: в Hairline New страница с большой шапкой, как у плейлиста. */
+    glyph: com.texfi.w0y.ui.icons.HairGlyph? = null,
 ) {
     val colors = LocalW0yColors.current
+    if (glyph != null && heroPages(viewModel)) {
+        val list = androidx.compose.foundation.lazy.rememberLazyListState()
+        val play: (Int) -> Unit = { i -> if (collection) viewModel.playCollection(songs, i) else viewModel.play(songs, i) }
+        LazyColumn(
+            state = list,
+            modifier = Modifier.fillMaxSize().statusScrim(list, true).padding(horizontal = IslandListGutter),
+            contentPadding = com.texfi.w0y.ui.components.bottomContentPadding(),
+        ) {
+            item(key = "hero") {
+                IslandCollectionHero(
+                    title = title,
+                    kind = stringResource(R.string.island_kind_collection),
+                    owner = null,
+                    note = null,
+                    coverUrl = null,
+                    songs = songs,
+                    onBack = viewModel::back,
+                    onPlay = { play(0) },
+                    onShuffle = { if (collection) viewModel.playCollection(songs.shuffled(), 0) else viewModel.play(songs.shuffled(), 0) },
+                    onDownload = { viewModel.downloadAll(songs) },
+                    coverGlyph = glyph,
+                    modifier = Modifier.bleed(IslandListGutter),
+                )
+            }
+            if (songs.isEmpty()) {
+                item(key = "empty") {
+                    Text(stringResource(R.string.library_empty_text), style = MaterialTheme.typography.bodyMedium, color = colors.textMuted, modifier = Modifier.padding(vertical = 12.dp))
+                }
+            }
+            itemsIndexed(songs, key = { _, s -> s.id }) { i, song ->
+                SongRow(
+                    song = song,
+                    onClick = { play(i) },
+                    modifier = Modifier.animateItem(),
+                    actions = { DownloadButton(song.id, onDownload = { viewModel.download(song) }) },
+                )
+            }
+        }
+        return
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -553,13 +600,33 @@ private fun DownloadsList(viewModel: LibraryViewModel) {
     if (selecting) BackHandler { selecting = false; selected = emptySet() }
 
     val hair = com.texfi.w0y.ui.theme.isHair
+    val hero = heroPages(viewModel)
     // Шапка (числа, папка, кнопки) прокручивается вместе со списком: раньше она стояла
     // на месте и съедала половину экрана, а треки ютились внизу.
     val header: @Composable () -> Unit = {
         Column {
-            ScreenTitle(title = stringResource(R.string.downloads_title), onBack = viewModel::back, horizontalPadding = 0.dp)
             val usedMb = remember(songs.size, pending.size) { (viewModel.downloads.usedBytes() / 1024 / 1024).toInt() }
-            if (hair) {
+            if (hero) {
+                IslandCollectionHero(
+                    title = stringResource(R.string.downloads_title),
+                    kind = stringResource(R.string.island_kind_collection),
+                    owner = "$usedMb " + stringResource(R.string.stat_mb) + if (pending.isNotEmpty()) ", " + stringResource(R.string.stat_queue) + " " + pending.size else "",
+                    note = null,
+                    coverUrl = null,
+                    songs = songs,
+                    onBack = viewModel::back,
+                    onPlay = { viewModel.playCollection(songs, 0) },
+                    onShuffle = { viewModel.playCollection(songs.shuffled(), 0) },
+                    onDownload = null,
+                    coverGlyph = com.texfi.w0y.ui.icons.HairGlyph.DOWNLOAD,
+                    modifier = Modifier.bleed(18.dp),
+                )
+            } else {
+                ScreenTitle(title = stringResource(R.string.downloads_title), onBack = viewModel::back, horizontalPadding = 0.dp)
+            }
+            if (hero) {
+                Unit
+            } else if (hair) {
                 // Hairline: вместо абзаца — три числа, строка папки и справка, раскрывающаяся по нажатию.
                 com.texfi.w0y.ui.components.HairStatStrip(
                     listOf(
@@ -655,7 +722,7 @@ private fun DownloadsList(viewModel: LibraryViewModel) {
                     PixelButton(stringResource(R.string.dl_clear_button), onClick = { viewModel.deleteDownloads(selected); selecting = false; selected = emptySet() }, enabled = selected.isNotEmpty(), fill = colors.surfaceHigh)
                 }
             } else if (songs.isNotEmpty()) {
-                if (com.texfi.w0y.ui.theme.isIsland) {
+                if (com.texfi.w0y.ui.theme.isIsland && !hero) {
                     com.texfi.w0y.ui.components.PlayShuffleButtons(
                         onPlay = { viewModel.playCollection(songs, 0) },
                         onShuffle = { viewModel.playCollection(songs.shuffled(), 0) },
@@ -696,14 +763,19 @@ private fun DownloadsList(viewModel: LibraryViewModel) {
     ) {
         if (songs.isEmpty() && pending.isEmpty() && failed.isEmpty()) {
             header()
-            EmptyState(
-                sprite = Sprites.download,
-                title = stringResource(R.string.downloads_empty_title),
-                text = stringResource(R.string.downloads_empty_text),
-            )
+            if (hero) {
+                Text(stringResource(R.string.downloads_empty_text), style = MaterialTheme.typography.bodyMedium, color = colors.textMuted, modifier = Modifier.padding(vertical = 12.dp))
+            } else {
+                EmptyState(
+                    sprite = Sprites.download,
+                    title = stringResource(R.string.downloads_empty_title),
+                    text = stringResource(R.string.downloads_empty_text),
+                )
+            }
             return
         }
-        LazyColumn {
+        val dlList = androidx.compose.foundation.lazy.rememberLazyListState()
+        LazyColumn(state = dlList, modifier = Modifier.statusScrim(dlList, hero), contentPadding = com.texfi.w0y.ui.components.bottomContentPadding()) {
             item(key = "dl-header") { header() }
             if (failed.isNotEmpty()) {
                 item(key = "failed-header") {
@@ -1180,3 +1252,10 @@ private fun folderName(tree: String): String? {
 
 /** Плейлистов в ряду сетки Hairline. */
 private const val HAIR_PLAYLIST_COLUMNS = 3
+
+/** Страницы «Моё» с большой шапкой — в Hairline New, пока включена шапка плейлиста. */
+@Composable
+internal fun heroPages(viewModel: LibraryViewModel): Boolean {
+    val prefs by viewModel.prefs.collectAsStateWithLifecycle()
+    return com.texfi.w0y.ui.theme.isIsland && prefs.playlistHero
+}

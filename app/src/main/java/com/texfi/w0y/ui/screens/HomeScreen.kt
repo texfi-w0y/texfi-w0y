@@ -421,7 +421,31 @@ fun HomeScreen(
     }
     }
 
-    menuItem?.let { item ->
+    if (hair) {
+        // Меню плитки — нижняя панель: вылетает из пальца, держит обложку и действия строками.
+        var lastMenu by remember { mutableStateOf<DialItem?>(null) }
+        menuItem?.let { lastMenu = it }
+        lastMenu?.let { item ->
+            DialSheet(
+                visible = menuItem != null,
+                item = item,
+                onOpen = {
+                    menuItem = null
+                    openDial(item)
+                },
+                onPin = {
+                    viewModel.togglePin(item)
+                    menuItem = null
+                },
+                onHide = {
+                    viewModel.hideDial(item)
+                    undoItem = item
+                    menuItem = null
+                },
+                onDismiss = { menuItem = null },
+            )
+        }
+    } else menuItem?.let { item ->
         DialMenu(
             item = item,
             onPin = {
@@ -437,7 +461,27 @@ fun HomeScreen(
         )
     }
 
-    undoItem?.let { item ->
+    if (hair) {
+        var lastUndo by remember { mutableStateOf<DialItem?>(null) }
+        undoItem?.let { lastUndo = it }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = undoItem != null,
+            enter =
+                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 620f)) { it } +
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)),
+            exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(160)) { it / 2 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = com.texfi.w0y.ui.components.LocalBottomInset.current + 12.dp),
+        ) {
+            com.texfi.w0y.ui.components.HairSnack(
+                message = stringResource(R.string.dial_hidden_toast),
+                action = stringResource(R.string.dial_undo),
+                onAction = {
+                    lastUndo?.let(viewModel::undoHideDial)
+                    undoItem = null
+                },
+            )
+        }
+    } else undoItem?.let { item ->
         UndoBar(
             onUndo = {
                 viewModel.undoHideDial(item)
@@ -487,6 +531,68 @@ private fun DialMenu(
             }
         }
     }
+}
+
+/**
+ * Меню плитки быстрого набора в Hairline: обложка и название сверху, ниже действия одной
+ * сгруппированной карточкой — включить или открыть, закрепить, убрать на время.
+ */
+@Composable
+private fun DialSheet(
+    visible: Boolean,
+    item: DialItem,
+    onOpen: () -> Unit,
+    onPin: () -> Unit,
+    onHide: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = LocalW0yColors.current
+    val accent = com.texfi.w0y.ui.theme.Contrast.ensure(colors.accent, colors.surface)
+    fun phrase(t: String) = if (t == t.uppercase()) t.lowercase().replaceFirstChar { it.uppercaseChar() } else t
+    HairSheetFrame(visible = visible, onDismiss = onDismiss, heightFraction = null) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 18.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.texfi.w0y.ui.components.CoverImage(
+                    url = item.thumbnailUrl,
+                    px = com.texfi.w0y.data.Thumbnails.ROW,
+                    circle = item.kind == com.texfi.w0y.data.db.PinEntity.KIND_ARTIST,
+                    modifier = Modifier.size(56.dp),
+                )
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(item.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = colors.text, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    item.subtitle?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(colors.text.copy(alpha = 0.06f))) {
+                val song = item.kind == com.texfi.w0y.data.db.PinEntity.KIND_SONG
+                DialSheetRow(if (song) com.texfi.w0y.ui.icons.HairGlyph.PLAY else com.texfi.w0y.ui.icons.HairGlyph.CHEVRON_RIGHT, stringResource(if (song) R.string.album_play else R.string.dial_open), accent, onOpen)
+                DialSheetDivider()
+                DialSheetRow(com.texfi.w0y.ui.icons.HairGlyph.PIN, phrase(stringResource(if (item.pinned) R.string.dial_unpin else R.string.dial_pin)), colors.text, onPin)
+                DialSheetDivider()
+                DialSheetRow(com.texfi.w0y.ui.icons.HairGlyph.CLOSE, phrase(stringResource(R.string.dial_hide)), androidx.compose.ui.graphics.Color(0xFFFF6B6B), onHide)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialSheetRow(glyph: com.texfi.w0y.ui.icons.HairGlyph, label: String, tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.texfi.w0y.ui.icons.HairIcon(glyph, tint, Modifier.size(20.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = tint, maxLines = 1)
+    }
+}
+
+@Composable
+private fun DialSheetDivider() {
+    Box(Modifier.padding(start = 50.dp).fillMaxWidth().height(1.dp).background(LocalW0yColors.current.text.copy(alpha = 0.07f)))
 }
 
 /** Плашка после «убрать на время»: можно сразу вернуть. */
