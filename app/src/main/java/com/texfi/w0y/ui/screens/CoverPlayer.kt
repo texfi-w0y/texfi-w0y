@@ -88,6 +88,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -271,16 +272,26 @@ internal fun Modifier.hairEnter(index: Int): Modifier {
 /**
  * Тяга вниз по любому месту страницы сворачивает плеер, как в остальных раскладках: страница не
  * прокручивается, поэтому сама отдаёт жест шторке через вложенную прокрутку.
+ *
+ * Палец считается в координатах экрана, а не страницы: страница едет вниз вместе со шторкой,
+ * и в своих координатах палец «проходил» вдвое меньше — шторка отставала, как на магните,
+ * а скорость броска занижалась.
  */
 @Composable
 private fun Modifier.dragToCollapse(): Modifier {
     val dispatcher = remember { NestedScrollDispatcher() }
     val scope = rememberCoroutineScope()
     val noop = remember { object : NestedScrollConnection {} }
-    return nestedScroll(noop, dispatcher).pointerInput(Unit) {
+    val coords = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val last = remember { floatArrayOf(0f) }
+    fun rootY(p: Offset): Float = coords[0]?.takeIf { it.isAttached }?.localToRoot(p)?.y ?: p.y
+    return onGloballyPositioned { coords[0] = it }.nestedScroll(noop, dispatcher).pointerInput(Unit) {
         val tracker = VelocityTracker()
         detectVerticalDragGestures(
-            onDragStart = { tracker.resetTracking() },
+            onDragStart = { start ->
+                tracker.resetTracking()
+                last[0] = rootY(start)
+            },
             onDragEnd = {
                 val v = Velocity(0f, tracker.calculateVelocity().y)
                 scope.launch {
@@ -289,9 +300,12 @@ private fun Modifier.dragToCollapse(): Modifier {
                 }
             },
             onDragCancel = { scope.launch { dispatcher.dispatchPostFling(Velocity.Zero, Velocity.Zero) } },
-        ) { change, dy ->
+        ) { change, _ ->
             change.consume()
-            tracker.addPosition(change.uptimeMillis, change.position)
+            val y = rootY(change.position)
+            val dy = y - last[0]
+            last[0] = y
+            tracker.addPosition(change.uptimeMillis, Offset(0f, y))
             val delta = Offset(0f, dy)
             val pre = dispatcher.dispatchPreScroll(delta, NestedScrollSource.UserInput)
             dispatcher.dispatchPostScroll(Offset.Zero, delta - pre, NestedScrollSource.UserInput)
