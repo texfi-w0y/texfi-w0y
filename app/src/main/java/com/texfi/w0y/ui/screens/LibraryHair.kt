@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,7 +95,17 @@ internal fun HairLibraryRoot(viewModel: LibraryViewModel, onOpenLogin: () -> Uni
     var accountOpen by remember { mutableStateOf(false) }
     // Hairline New: «создать» и аккаунт — нижние панели.
     var createOpen by remember { mutableStateOf(false) }
+    var createKind by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var accountSheet by remember { mutableStateOf(false) }
+    // Плейлист, который сейчас удаляется: его строка складывается, потом он пропадает из списка.
+    val deleting by viewModel.deleting.collectAsStateWithLifecycle()
+    // Что уже было на экране: новое (только что созданное) появляется заметно, старое — как обычно.
+    val seenIds = remember { HashSet<String>() }
+    var seenReady by remember { mutableStateOf(false) }
+    LaunchedEffect(playlists.isNotEmpty() || folders.isNotEmpty()) {
+        kotlinx.coroutines.delay(400)
+        seenReady = true
+    }
     val accountPrefs by viewModel.accountPrefs.collectAsStateWithLifecycle()
 
     var prompt by remember { mutableStateOf<Prompt?>(null) }
@@ -263,11 +274,31 @@ internal fun HairLibraryRoot(viewModel: LibraryViewModel, onOpenLogin: () -> Uni
             if (!island || folders.isNotEmpty()) item(key = "folders-header") {
                 SectionHeader(
                     label = stringResource(R.string.folders_title),
-                    index = if (island) 1 else 2,
-                    action = { HairIconButton(HairGlyph.PLUS, stringResource(R.string.folder_new), { prompt = Prompt.NewFolder(null) }, size = 18.dp) },
+                    index = if (island) null else 2,
+                    line = !island,
+                    action = {
+                        if (island) {
+                            HairIconButton(HairGlyph.PLUS, stringResource(R.string.folder_new), { createKind = 1; createOpen = true }, size = 20.dp, tint = com.texfi.w0y.ui.theme.Contrast.ensure(colors.accent, colors.background))
+                        } else {
+                            HairIconButton(HairGlyph.PLUS, stringResource(R.string.folder_new), { prompt = Prompt.NewFolder(null) }, size = 18.dp)
+                        }
+                    },
                 )
             }
-            if (folders.isNotEmpty()) {
+            if (island && folders.isNotEmpty()) {
+                item(key = "folders-group") {
+                    // Папки одной сгруппированной карточкой, как списки в iOS: значок, имя, число, шеврон.
+                    IslandFolderGroup(
+                        folders = folders,
+                        count = { id -> playlists.count { it.folderId == id } },
+                        fresh = { id -> seenReady && "f-$id" !in seenIds },
+                        onSeen = { id -> seenIds += "f-$id" },
+                        onOpen = { openFolderId = it.id },
+                        onMenu = { folderMenu = it },
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                }
+            } else if (folders.isNotEmpty()) {
                 items(folders, key = { "f-" + it.id }) { folder ->
                     val count = playlists.count { it.folderId == folder.id }
                     Column(
@@ -285,9 +316,12 @@ internal fun HairLibraryRoot(viewModel: LibraryViewModel, onOpenLogin: () -> Uni
         item(key = "pl-header") {
             SectionHeader(
                 label = stringResource(R.string.library_playlists),
-                index = if (openFolder != null) null else if (island) (if (folders.isNotEmpty()) 2 else 1) else 3,
+                index = if (openFolder != null || island) null else 3,
+                line = !island,
                 action = {
-                    if (island) IslandPlusCircle(stringResource(R.string.library_create)) { createOpen = true }
+                    if (island) {
+                        HairIconButton(HairGlyph.PLUS, stringResource(R.string.library_create), { createKind = 0; createOpen = true }, size = 20.dp, tint = com.texfi.w0y.ui.theme.Contrast.ensure(colors.accent, colors.background))
+                    }
                     else HairIconButton(HairGlyph.PLUS, stringResource(R.string.library_create), { prompt = Prompt.NewPlaylist }, size = 18.dp)
                 },
             )
@@ -327,8 +361,20 @@ internal fun HairLibraryRoot(viewModel: LibraryViewModel, onOpenLogin: () -> Uni
             items(shown, key = { "ip-" + it.id }, contentType = { com.texfi.w0y.ui.components.ReorderState.REORDER_TYPE }) { playlist ->
                 val own = stringResource(R.string.library_tile_own)
                 val key = "ip-" + playlist.id
-                IslandPlaylistRow(
+                val fresh = remember(key) { seenReady && key !in seenIds }
+                androidx.compose.runtime.SideEffect { seenIds += key }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = deleting != playlist.id,
+                    // Удаление: строка уменьшается и складывается, соседи подтягиваются.
+                    exit =
+                        androidx.compose.animation.scaleOut(tween(220), targetScale = 0.9f) +
+                            androidx.compose.animation.fadeOut(tween(200)) +
+                            androidx.compose.animation.shrinkVertically(tween(260, delayMillis = 80)),
+                    enter = androidx.compose.animation.EnterTransition.None,
                     modifier = with(reorder) { if (reorder.dragging == key) Modifier.reorderable(key) else Modifier.animateItem() },
+                ) {
+                IslandPlaylistRow(
+                    modifier = Modifier.freshAppear(fresh),
                     hold =
                         Modifier.holdToReorder(reorder, key, onHold = { moving = playlist }) {
                             dragOrder?.let(viewModel::reorderPlaylists)
@@ -337,8 +383,8 @@ internal fun HairLibraryRoot(viewModel: LibraryViewModel, onOpenLogin: () -> Uni
                     name = playlist.name,
                     subtitle =
                         when {
-                            playlist.remoteId != null && !playlist.remoteEditable -> stringResource(R.string.island_saved) + " · " + stringResource(R.string.library_tile_saved)
-                            playlist.remoteId != null -> own + " · " + stringResource(R.string.library_tile_mirrored)
+                            playlist.remoteId != null && !playlist.remoteEditable -> stringResource(R.string.island_saved) + ", " + stringResource(R.string.library_tile_saved)
+                            playlist.remoteId != null -> own + ", " + stringResource(R.string.library_tile_mirrored)
                             else -> own
                         },
                     tint = playlist.accent?.let { androidx.compose.ui.graphics.Color(it) },
@@ -346,6 +392,7 @@ internal fun HairLibraryRoot(viewModel: LibraryViewModel, onOpenLogin: () -> Uni
                     onClick = { viewModel.open(LibraryRoute.Local(playlist.id)) },
                     onLongClick = { moving = playlist },
                 )
+                }
             }
         } else {
             items(shown.chunked(COLUMNS), key = { row -> "hp-" + row.first().id }) { row ->
@@ -410,7 +457,7 @@ internal fun HairLibraryRoot(viewModel: LibraryViewModel, onOpenLogin: () -> Uni
         if (openFolder == null && accountAlbums.isNotEmpty() && (!island || accountPrefs.third)) {
             item(key = "albums-header") {
                 Spacer(Modifier.height(10.dp))
-                SectionHeader(stringResource(R.string.library_albums), index = if (island) (if (folders.isNotEmpty()) 3 else 2) else 4)
+                SectionHeader(stringResource(R.string.library_albums), index = if (island) null else 4, line = !island)
                 Spacer(Modifier.height(10.dp))
             }
             items(accountAlbums, key = { "a-" + it.browseId }) { card ->
@@ -433,6 +480,7 @@ internal fun HairLibraryRoot(viewModel: LibraryViewModel, onOpenLogin: () -> Uni
             onDismiss = { createOpen = false },
             onPlaylist = { name, toAccount -> viewModel.createPlaylist(name, toAccount) },
             onFolder = { name -> viewModel.createFolder(name) },
+            initialKind = createKind,
         )
         IslandAccountSheet(
             visible = accountSheet,
@@ -456,6 +504,46 @@ internal fun HairLibraryRoot(viewModel: LibraryViewModel, onOpenLogin: () -> Uni
     }
     }
 
+    if (island) {
+        // Hairline New: меню плейлиста и папки — нижние панели (вылетают из пальца), а не окошки.
+        var lastMoving by remember { mutableStateOf<PlaylistEntity?>(null) }
+        moving?.let { lastMoving = it }
+        lastMoving?.let { playlist ->
+            IslandMoveSheet(
+                visible = moving != null,
+                playlist = playlist,
+                folders = folders,
+                onMove = { folderId ->
+                    viewModel.movePlaylist(playlist.id, folderId)
+                    moving = null
+                },
+                onNewFolder = { name ->
+                    viewModel.createFolder(name, playlist.id)
+                    moving = null
+                },
+                onDismiss = { moving = null },
+            )
+        }
+        var lastFolder by remember { mutableStateOf<FolderEntity?>(null) }
+        folderMenu?.let { lastFolder = it }
+        lastFolder?.let { folder ->
+            IslandFolderSheet(
+                visible = folderMenu != null,
+                folder = folder,
+                onRename = { name ->
+                    viewModel.renameFolder(folder.id, name)
+                    folderMenu = null
+                },
+                onDelete = {
+                    if (openFolderId == folder.id) openFolderId = null
+                    viewModel.deleteFolder(folder.id)
+                    folderMenu = null
+                },
+                onDismiss = { folderMenu = null },
+            )
+        }
+        return
+    }
     moving?.let { playlist ->
         MoveDialog(
             playlist = playlist,

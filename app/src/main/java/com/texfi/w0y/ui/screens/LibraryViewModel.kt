@@ -407,9 +407,21 @@ class LibraryViewModel @Inject constructor(
 
     fun setShowAccountAlbums(value: Boolean) = viewModelScope.launch { settings.setShowAccountAlbums(value) }
 
-    fun deletePlaylist(id: Long) = viewModelScope.launch {
-        library.deletePlaylist(id)
+    private val _deleting = MutableStateFlow<Long?>(null)
+
+    /** Плейлист, который удаляется прямо сейчас: «Моё» складывает его строку, прежде чем он пропадёт. */
+    val deleting: StateFlow<Long?> = _deleting.asStateFlow()
+
+    /** Сначала назад в «Моё», чтобы было видно, как строка уходит; удаление — когда она сложилась. */
+    fun deletePlaylist(id: Long) {
         back()
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(DELETE_LEAD_MS)
+            _deleting.value = id
+            kotlinx.coroutines.delay(DELETE_FOLD_MS)
+            library.deletePlaylist(id)
+            _deleting.value = null
+        }
     }
 
     /** Сохраняет настройки плейлиста; выбранная картинка копируется в приложение и ужимается. */
@@ -615,3 +627,9 @@ private const val SPEED_DIAL_SPARE = 40
 
 /** Папка для «сохранить в музыку»: пустой [tree] — Музыка/w0y music. */
 data class ExportFolder(val tree: String, val asked: Boolean)
+
+/** Пауза перед складыванием строки: «Моё» успевает показаться после возврата. */
+private const val DELETE_LEAD_MS = 260L
+
+/** Сколько складывается строка удаляемого плейлиста. */
+private const val DELETE_FOLD_MS = 360L

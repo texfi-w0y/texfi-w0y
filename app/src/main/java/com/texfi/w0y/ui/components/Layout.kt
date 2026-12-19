@@ -220,13 +220,15 @@ fun SectionHeader(
     hint: String? = null,
     /** Номер раздела — та же нумерация, что на сайте TexFi. */
     index: Int? = null,
+    /** Линия до края; в «Моё» Hairline New её нет — заголовок как у Apple, только слово и действие. */
+    line: Boolean = true,
     action: @Composable () -> Unit = {},
 ) {
     val colors = LocalW0yColors.current
     val smooth = isSmooth
     val hair = com.texfi.w0y.ui.theme.isHair
     if (com.texfi.w0y.ui.theme.isIsland) {
-        IslandSectionHeader(label, modifier, hint, index, action)
+        IslandSectionHeader(label, modifier, hint, index, line, action)
         return
     }
     Column(modifier.fillMaxWidth()) {
@@ -282,6 +284,7 @@ private fun IslandSectionHeader(
     modifier: Modifier,
     hint: String?,
     index: Int?,
+    line: Boolean,
     action: @Composable () -> Unit,
 ) {
     val colors = LocalW0yColors.current
@@ -313,7 +316,11 @@ private fun IslandSectionHeader(
                 if (draw.value < 1f) draw.animateTo(1f, androidx.compose.animation.core.tween(com.texfi.w0y.ui.theme.HairTokens.LONG_MS, easing = com.texfi.w0y.ui.theme.HairTokens.EaseOut))
             }
             val ink = colors.border
-            Box(Modifier.weight(1f).height(1.dp).drawBehind { drawLine(ink, androidx.compose.ui.geometry.Offset(0f, size.height / 2f), androidx.compose.ui.geometry.Offset(size.width * draw.value, size.height / 2f), size.height) })
+            if (line) {
+                Box(Modifier.weight(1f).height(1.dp).drawBehind { drawLine(ink, androidx.compose.ui.geometry.Offset(0f, size.height / 2f), androidx.compose.ui.geometry.Offset(size.width * draw.value, size.height / 2f), size.height) })
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
             Spacer(Modifier.width(10.dp))
             action()
         }

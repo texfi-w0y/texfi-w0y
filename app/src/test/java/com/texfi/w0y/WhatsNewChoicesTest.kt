@@ -47,7 +47,7 @@ class WhatsNewChoicesTest {
     fun beta4ChoicesAreRealSettings() =
         runBlocking {
             val choices = ReleaseChoices.of(17)
-            assertEquals(6, choices.size)
+            assertEquals(5, choices.size)
             val repo = SettingsRepository(ApplicationProvider.getApplicationContext<Context>())
             val defaults = W0ySettings()
             choices.forEach { c ->

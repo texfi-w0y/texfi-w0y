@@ -447,25 +447,35 @@ internal fun HairDialTile(
 @Composable
 fun HairSnack(message: String, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalW0yColors.current
-    val look = hairLook
-    val shape = RoundedCornerShape(50)
     val tone = Contrast.ensure(colors.accent, colors.surface)
+    // Плашка как у Apple: широкая карточка со скруглением, обычный текст фразой, действие справа
+    // акцентом. Строки в словаре записаны заглавными — здесь они звучат как фраза.
+    fun phrase(t: String) = if (t.any { it.isLetter() } && t == t.uppercase()) t.lowercase().replaceFirstChar { it.uppercaseChar() } else t
     Row(
         modifier
-            .clip(shape)
-            .background(colors.surface)
-            .border(look.line, colors.outline, shape)
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.surfaceHigh)
             .padding(start = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(message.asLabel(), style = PixelSectionLabel, color = colors.textMuted)
-        Text(" · ", style = PixelSectionLabel, color = colors.textMuted)
+        Text(
+            phrase(message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.text,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
         Box(
             Modifier
-                .heightIn(min = HairTokens.TOUCH)
+                .heightIn(min = 52.dp)
                 .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onAction)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 18.dp),
             contentAlignment = Alignment.Center,
-        ) { Text(action.asLabel(), style = PixelSectionLabel, color = tone) }
+        ) {
+            Text(phrase(action), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = tone)
+        }
     }
 }

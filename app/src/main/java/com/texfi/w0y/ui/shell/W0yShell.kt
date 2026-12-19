@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.texfi.w0y.ui.components.trackTouchOrigin
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
@@ -503,11 +504,17 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
             )
         }
 
+        val snackEnter =
+            androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 620f, visibilityThreshold = androidx.compose.ui.unit.IntOffset.VisibilityThreshold)) { it } +
+                androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 620f), initialScale = 0.92f) +
+                fadeIn(tween(120))
+        val snackExit = androidx.compose.animation.slideOutVertically(tween(160)) { it / 2 } + fadeOut(tween(140))
         // «Остановлено · Отменить» — четыре секунды после того, как плеер убрали жестом.
         AnimatedVisibility(
             visible = undoVisible,
-            enter = fadeIn(tween(W0yMotion.FAST_MS)),
-            exit = fadeOut(tween(W0yMotion.FAST_MS)),
+            // Плашка выезжает снизу пружиной и чуть подрастает, уходит вниз быстрее.
+            enter = snackEnter,
+            exit = snackExit,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = barsHeight + 12.dp),
         ) {
             com.texfi.w0y.ui.components.HairSnack(
@@ -523,8 +530,9 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
         // «Убрано · Вернуть» после лёгкого удаления: над островом, ~6 секунд.
         AnimatedVisibility(
             visible = generalUndo != null,
-            enter = fadeIn(tween(W0yMotion.FAST_MS)),
-            exit = fadeOut(tween(W0yMotion.FAST_MS)),
+            // Плашка выезжает снизу пружиной и чуть подрастает, уходит вниз быстрее.
+            enter = snackEnter,
+            exit = snackExit,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = barsHeight + 12.dp + if (undoVisible) 56.dp else 0.dp),
         ) {
             val item = generalUndo

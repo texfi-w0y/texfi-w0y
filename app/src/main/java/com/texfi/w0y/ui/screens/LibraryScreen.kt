@@ -11,6 +11,7 @@ import com.texfi.w0y.ui.components.rememberReorderState
 import com.texfi.w0y.ui.components.ReorderState
 import com.texfi.w0y.ui.components.ReorderHandle
 import com.texfi.w0y.ui.components.CollectionHeader
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.texfi.w0y.playback.DownloadFailure
@@ -811,6 +812,50 @@ private fun formatEta(ms: Long): String {
 
 @Composable
 private fun LocalPlaylist(playlistId: Long, viewModel: LibraryViewModel) {
+    val playlist by viewModel.playlists.collectAsStateWithLifecycle()
+    val entry = playlist.firstOrNull { it.id == playlistId }
+    val editable = entry == null || entry.remoteId == null || entry.remoteEditable
+    val hair = com.texfi.w0y.ui.theme.isHair
+    var customizing by remember(playlistId) { mutableStateOf(false) }
+    val covers by viewModel.playlistCovers.collectAsStateWithLifecycle()
+    if (customizing) androidx.activity.compose.BackHandler { customizing = false }
+    // Плейлист ↔ его настройки — переход сдвигом, как в iOS: настройки въезжают справа,
+    // плейлист отъезжает влево на треть и гаснет; назад — наоборот.
+    androidx.compose.animation.AnimatedContent(
+        targetState = hair && customizing && entry != null,
+        transitionSpec = {
+            val spec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(280, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+            val fade = androidx.compose.animation.core.tween<Float>(220)
+            if (targetState) {
+                (androidx.compose.animation.slideInHorizontally(spec) { it } + androidx.compose.animation.fadeIn(fade))
+                    .togetherWith(androidx.compose.animation.slideOutHorizontally(spec) { -it / 3 } + androidx.compose.animation.fadeOut(fade))
+            } else {
+                (androidx.compose.animation.slideInHorizontally(spec) { -it / 3 } + androidx.compose.animation.fadeIn(fade))
+                    .togetherWith(androidx.compose.animation.slideOutHorizontally(spec) { it } + androidx.compose.animation.fadeOut(fade))
+            }
+        },
+        label = "playlistEditor",
+    ) { editor ->
+        if (editor && entry != null) {
+            com.texfi.w0y.ui.screens.PlaylistEditor(
+                entry = entry,
+                canRename = editable,
+                cover = covers[playlistId],
+                onSave = { newName, note, accent, glyph, picked, clear ->
+                    viewModel.customizePlaylist(entry, newName, note, accent, glyph, picked, clear)
+                    customizing = false
+                },
+                onDelete = { viewModel.deletePlaylist(playlistId) },
+                onClose = { customizing = false },
+            )
+        } else {
+            LocalPlaylistPage(playlistId, viewModel, onCustomize = { customizing = true })
+        }
+    }
+}
+
+@Composable
+private fun LocalPlaylistPage(playlistId: Long, viewModel: LibraryViewModel, onCustomize: () -> Unit) {
     val colors = LocalW0yColors.current
     val songs by viewModel.currentPlaylistSongs.collectAsStateWithLifecycle()
     val playlist by viewModel.playlists.collectAsStateWithLifecycle()
@@ -822,22 +867,7 @@ private fun LocalPlaylist(playlistId: Long, viewModel: LibraryViewModel) {
     val editable = entry == null || entry.remoteId == null || entry.remoteEditable
     var renaming by remember { mutableStateOf<String?>(null) }
     val hair = com.texfi.w0y.ui.theme.isHair
-    var customizing by remember(playlistId) { mutableStateOf(false) }
     val covers by viewModel.playlistCovers.collectAsStateWithLifecycle()
-    if (hair && customizing && entry != null) {
-        com.texfi.w0y.ui.screens.PlaylistEditor(
-            entry = entry,
-            canRename = editable,
-            cover = covers[playlistId],
-            onSave = { newName, note, accent, glyph, picked, clear ->
-                viewModel.customizePlaylist(entry, newName, note, accent, glyph, picked, clear)
-                customizing = false
-            },
-            onDelete = { viewModel.deletePlaylist(playlistId) },
-            onClose = { customizing = false },
-        )
-        return
-    }
     // Hairline New: шапка во всю ширину с цветом обложки, поля — у строк списка. Её можно
     // выключить в настройках — тогда прежняя шапка.
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
@@ -853,7 +883,7 @@ private fun LocalPlaylist(playlistId: Long, viewModel: LibraryViewModel) {
                 com.texfi.w0y.ui.components.HairIconButton(
                     com.texfi.w0y.ui.icons.HairGlyph.SLIDERS,
                     stringResource(R.string.pl_customize),
-                    { customizing = true },
+                    onCustomize,
                     tint = colors.text,
                 )
             } else {
@@ -961,7 +991,7 @@ private fun LocalPlaylist(playlistId: Long, viewModel: LibraryViewModel) {
                         onPlay = { viewModel.playCollection(order, 0) },
                         onShuffle = { viewModel.playCollection(order.shuffled(), 0) },
                         onDownload = { viewModel.downloadAll(order) },
-                        onCustomize = if (entry != null) ({ customizing = true }) else null,
+                        onCustomize = if (entry != null) onCustomize else null,
                     )
                 } else {
                     CollectionHeader(

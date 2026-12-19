@@ -46,6 +46,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.composed
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.res.stringResource
@@ -233,7 +236,7 @@ internal fun IslandPlaylistRow(
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(3.dp))
-                Text(subtitle.asLabel(), style = HairLabelStyle.copy(fontSize = 10.sp), color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             HairIcon(HairGlyph.CHEVRON_RIGHT, colors.textMuted, Modifier.size(16.dp))
         }
@@ -271,9 +274,12 @@ internal fun IslandCreateSheet(
     onDismiss: () -> Unit,
     onPlaylist: (String, Boolean) -> Unit,
     onFolder: (String) -> Unit,
+    /** 0 — плейлист, 1 — папка: «+» у папок открывает панель сразу на папке. */
+    initialKind: Int = 0,
 ) {
     val colors = LocalW0yColors.current
-    var kind by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var kind by remember { androidx.compose.runtime.mutableIntStateOf(initialKind) }
+    androidx.compose.runtime.LaunchedEffect(visible, initialKind) { if (visible) kind = initialKind }
     var name by remember { androidx.compose.runtime.mutableStateOf("") }
     var toAccount by remember(toAccountByDefault) { androidx.compose.runtime.mutableStateOf(toAccountByDefault) }
     androidx.compose.runtime.LaunchedEffect(visible) { if (visible) name = "" }
@@ -499,5 +505,270 @@ private fun AccountToggle(title: String, text: String, checked: Boolean, onChang
         }
         Spacer(Modifier.width(12.dp))
         com.texfi.w0y.ui.components.PixelSwitch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/**
+ * Только что созданное появляется заметно: выезжает сверху, подрастает и проявляется на
+ * пружине. Остальное стоит на месте с первого кадра.
+ */
+internal fun Modifier.freshAppear(fresh: Boolean): Modifier =
+    composed {
+        val k = remember { Animatable(if (fresh) 0f else 1f) }
+        LaunchedEffect(Unit) {
+            if (k.value < 1f) k.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 520f))
+        }
+        graphicsLayer {
+            val v = k.value
+            alpha = v.coerceIn(0f, 1f)
+            val s = 0.86f + 0.14f * v
+            scaleX = s
+            scaleY = s
+            translationY = (1f - v) * -18.dp.toPx()
+        }
+    }
+
+/** Папки одной карточкой с тонкими разделителями внутри, как список в настройках iOS. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun IslandFolderGroup(
+    folders: List<com.texfi.w0y.data.db.FolderEntity>,
+    count: (Long) -> Int,
+    fresh: (Long) -> Boolean,
+    onSeen: (Long) -> Unit,
+    onOpen: (com.texfi.w0y.data.db.FolderEntity) -> Unit,
+    onMenu: (com.texfi.w0y.data.db.FolderEntity) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalW0yColors.current
+    val accent = Contrast.ensure(colors.accent, colors.background)
+    val fallback = stringResource(R.string.folder_new)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.text.copy(alpha = 0.06f))
+            .animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 600f)),
+    ) {
+        folders.forEachIndexed { i, folder ->
+            androidx.compose.runtime.key(folder.id) {
+                val isFresh = remember { fresh(folder.id) }
+                androidx.compose.runtime.SideEffect { onSeen(folder.id) }
+                if (i > 0) Box(Modifier.padding(start = 54.dp).fillMaxWidth().height(1.dp).background(colors.text.copy(alpha = 0.07f)))
+                val interaction = remember { MutableInteractionSource() }
+                val pressed by interaction.collectIsPressedAsState()
+                val press by animateFloatAsState(if (pressed) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "folderPress")
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .freshAppear(isFresh)
+                        .background(colors.text.copy(alpha = 0.06f * press))
+                        .combinedClickable(interactionSource = interaction, indication = null, onClick = { onOpen(folder) }, onLongClick = { onMenu(folder) })
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    HairIcon(HairGlyph.FOLDER, accent, Modifier.size(22.dp))
+                    Spacer(Modifier.width(16.dp))
+                    Text(
+                        folder.name.ifBlank { fallback },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(count(folder.id).toString(), style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
+                    Spacer(Modifier.width(8.dp))
+                    HairIcon(HairGlyph.CHEVRON_RIGHT, colors.textMuted, Modifier.size(15.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Строка сгруппированной карточки в панели: текст, справа галочка или ничего. */
+@Composable
+private fun SheetGroupRow(text: String, onClick: () -> Unit, checked: Boolean = false, color: Color? = null, glyph: HairGlyph? = null) {
+    val colors = LocalW0yColors.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (glyph != null) {
+            HairIcon(glyph, color ?: colors.text, Modifier.size(20.dp))
+            Spacer(Modifier.width(14.dp))
+        }
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = color ?: colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (checked) HairIcon(HairGlyph.CHECK, Contrast.ensure(colors.accent, colors.surface), Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun SheetGroup(content: @Composable () -> Unit) {
+    val colors = LocalW0yColors.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.text.copy(alpha = 0.06f))
+            .animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 600f)),
+    ) { content() }
+}
+
+@Composable
+private fun SheetDivider(start: androidx.compose.ui.unit.Dp = 16.dp) {
+    Box(Modifier.padding(start = start).fillMaxWidth().height(1.dp).background(LocalW0yColors.current.text.copy(alpha = 0.07f)))
+}
+
+/** Поле имени в панели: плоское, со скруглением, плейсхолдер серым. */
+@Composable
+private fun SheetNameField(value: String, onChange: (String) -> Unit, hint: String, onDone: () -> Unit) {
+    val colors = LocalW0yColors.current
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(200)
+        runCatching { focus.requestFocus() }
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.text.copy(alpha = 0.06f))
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        androidx.compose.foundation.text.BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.text),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.accent),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        )
+        if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = colors.textMuted)
+    }
+}
+
+/** Заголовок панели: крупно по центру, под ним мелко имя, к чему относится меню. */
+@Composable
+private fun SheetTitle(title: String, subtitle: String?) {
+    val colors = LocalW0yColors.current
+    Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/** «Переместить в папку»: без папки, папки с галочкой у текущей, новая папка с полем прямо в панели. */
+@Composable
+internal fun IslandMoveSheet(
+    visible: Boolean,
+    playlist: com.texfi.w0y.data.db.PlaylistEntity,
+    folders: List<com.texfi.w0y.data.db.FolderEntity>,
+    onMove: (Long?) -> Unit,
+    onNewFolder: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = LocalW0yColors.current
+    val accent = Contrast.ensure(colors.accent, colors.surface)
+    var creating by remember(visible) { androidx.compose.runtime.mutableStateOf(false) }
+    var name by remember(visible) { androidx.compose.runtime.mutableStateOf("") }
+    val fallback = stringResource(R.string.folder_new)
+    HairSheetFrame(visible = visible, onDismiss = onDismiss, heightFraction = null) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                .imePadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 18.dp),
+        ) {
+            SheetTitle(stringResource(R.string.folder_move), playlist.name)
+            SheetGroup {
+                SheetGroupRow(stringResource(R.string.folder_none), { onMove(null) }, checked = playlist.folderId == null)
+                folders.forEach { f ->
+                    SheetDivider(50.dp)
+                    SheetGroupRow(f.name.ifBlank { fallback }, { onMove(f.id) }, checked = playlist.folderId == f.id, glyph = HairGlyph.FOLDER)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            androidx.compose.animation.AnimatedContent(
+                targetState = creating,
+                transitionSpec = {
+                    (androidx.compose.animation.fadeIn(tween(HairTokens.MID_MS)) + androidx.compose.animation.scaleIn(tween(HairTokens.MID_MS), initialScale = 0.96f))
+                        .togetherWith(androidx.compose.animation.fadeOut(tween(HairTokens.SHORT_MS)))
+                },
+                label = "moveNew",
+            ) { open ->
+                if (open) {
+                    Column {
+                        SheetNameField(name, { name = it }, stringResource(R.string.folder_name)) { if (name.isNotBlank()) onNewFolder(name.trim()) }
+                        Spacer(Modifier.height(12.dp))
+                        PixelButton(stringResource(R.string.folder_create), onClick = { onNewFolder(name.trim()) }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth())
+                    }
+                } else {
+                    SheetGroup { SheetGroupRow(stringResource(R.string.folder_new), { creating = true }, color = accent, glyph = HairGlyph.PLUS) }
+                }
+            }
+        }
+    }
+}
+
+/** Меню папки: переименовать полем прямо в панели, удалить — со вторым нажатием. */
+@Composable
+internal fun IslandFolderSheet(
+    visible: Boolean,
+    folder: com.texfi.w0y.data.db.FolderEntity,
+    onRename: (String) -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = LocalW0yColors.current
+    var renaming by remember(visible) { androidx.compose.runtime.mutableStateOf(false) }
+    var name by remember(visible, folder.id) { androidx.compose.runtime.mutableStateOf(folder.name) }
+    var armed by remember(visible) { androidx.compose.runtime.mutableStateOf(false) }
+    val danger = Color(0xFFFF6B6B)
+    HairSheetFrame(visible = visible, onDismiss = onDismiss, heightFraction = null) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                .imePadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 18.dp),
+        ) {
+            SheetTitle(folder.name.ifBlank { stringResource(R.string.folder_new) }, null)
+            androidx.compose.animation.AnimatedContent(
+                targetState = renaming,
+                transitionSpec = {
+                    (androidx.compose.animation.fadeIn(tween(HairTokens.MID_MS)) + androidx.compose.animation.scaleIn(tween(HairTokens.MID_MS), initialScale = 0.96f))
+                        .togetherWith(androidx.compose.animation.fadeOut(tween(HairTokens.SHORT_MS)))
+                },
+                label = "folderMenu",
+            ) { editing ->
+                if (editing) {
+                    Column {
+                        SheetNameField(name, { name = it }, stringResource(R.string.folder_name)) { if (name.isNotBlank()) onRename(name.trim()) }
+                        Spacer(Modifier.height(12.dp))
+                        PixelButton(stringResource(R.string.folder_rename), onClick = { onRename(name.trim()) }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth())
+                    }
+                } else {
+                    SheetGroup {
+                        SheetGroupRow(stringResource(R.string.folder_rename), { renaming = true }, glyph = HairGlyph.NOTE)
+                        SheetDivider(50.dp)
+                        SheetGroupRow(
+                            if (armed) stringResource(R.string.pl_delete_sure) else stringResource(R.string.folder_delete),
+                            { if (armed) onDelete() else armed = true },
+                            color = danger,
+                            glyph = HairGlyph.TRASH,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
