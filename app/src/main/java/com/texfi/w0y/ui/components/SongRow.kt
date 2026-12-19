@@ -122,7 +122,7 @@ fun SongRow(
                     indication = null,
                     onClick = {
                         // Если касание включит трек, его обложка полетит в мини-плеер.
-                        notePick(song.id, song.thumbnailUrl, pickSource, cover)
+                        notePick(song.id, song.thumbnailUrl, pickSource, cover, Thumbnails.ROW)
                         onClick()
                     },
                     onLongClick = longClick,

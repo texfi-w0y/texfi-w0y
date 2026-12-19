@@ -128,7 +128,7 @@ private fun QuickPickRow(
                 interactionSource = interaction,
                 indication = null,
                 onClick = {
-                    notePick(song.id, song.thumbnailUrl, pickSource, 52.dp)
+                    notePick(song.id, song.thumbnailUrl, pickSource, 52.dp, Thumbnails.ROW)
                     onClick()
                 },
                 onLongClick = onMenu,

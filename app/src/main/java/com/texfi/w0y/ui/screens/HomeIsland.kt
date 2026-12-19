@@ -220,7 +220,7 @@ private fun IslandDialCell(item: DialItem, lifted: Boolean, showArtist: Boolean,
                 indication = null,
                 onClick = {
                     // Трек полетит в мини-плеер; альбом, плейлист и артист открывают страницу.
-                    if (item.kind == PinEntity.KIND_SONG) launch(item.id, item.thumbnailUrl, source, 44.dp)
+                    if (item.kind == PinEntity.KIND_SONG) launch(item.id, item.thumbnailUrl, source, 44.dp, com.texfi.w0y.data.Thumbnails.TILE)
                     onOpen()
                 },
                 onLongClick = onLongPress,

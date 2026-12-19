@@ -131,14 +131,19 @@ class CoverFlight {
     private var tapUrl: String? = null
     private var tapRect: Rect? = null
     private var tapRadius = 0f
+    private var tapPx = Thumbnails.ROW
     private var tapAt = 0L
+
+    /** Размер картинки, которую показывает источник: полёт берёт ту же — она уже в памяти. */
+    internal var pickPx = Thumbnails.ROW
 
     /**
      * Нажали на трек где угодно: запомнить, откуда лететь. Сам полёт начнётся, когда этот трек
      * заиграет ([onSongChanged]) — так обложка не летит, если касание ничего не включило.
      */
-    fun noteTap(songId: String, url: String?, source: Rect?, radiusPx: Float) {
+    fun noteTap(songId: String, url: String?, source: Rect?, radiusPx: Float, px: Int = Thumbnails.ROW) {
         tapId = songId
+        tapPx = px
         tapUrl = url
         tapRect = source
         tapRadius = radiusPx
@@ -148,12 +153,13 @@ class CoverFlight {
     /** Сменился играющий трек: если это только что нажатый — его обложка летит в мини-плеер. */
     fun onSongChanged(songId: String?) {
         val id = tapId ?: return
-        if (songId == id && android.os.SystemClock.uptimeMillis() - tapAt < TAP_TTL_MS) launchPick(tapUrl, tapRect, tapRadius)
+        if (songId == id && android.os.SystemClock.uptimeMillis() - tapAt < TAP_TTL_MS) launchPick(tapUrl, tapRect, tapRadius, tapPx)
         if (songId == id) tapId = null
     }
 
     /** Запустить полёт с места [source] (в координатах окна). */
-    fun launchPick(url: String?, source: Rect?, radiusPx: Float) {
+    fun launchPick(url: String?, source: Rect?, radiusPx: Float, px: Int = Thumbnails.ROW) {
+        pickPx = px
         if (url == null || source == null || source.width < 1f) return
         pickUrl = url
         pickFrom = source
@@ -228,17 +234,17 @@ fun Modifier.pickSource(source: PickSource): Modifier = onGloballyPositioned { s
  * Скругление берётся по виду обложек, как у мини-плеера.
  */
 @Composable
-fun rememberPickLauncher(): (songId: String, url: String?, source: PickSource, sideDp: Dp) -> Unit {
+fun rememberPickLauncher(): (songId: String, url: String?, source: PickSource, sideDp: Dp, px: Int) -> Unit {
     val flight = LocalCoverFlight.current
     val density = LocalDensity.current.density
     val look = hairLook
     val context = LocalContext.current
     return remember(flight, density, look, context) {
-        { songId, url, source, sideDp ->
+        { songId, url, source, sideDp, px ->
             if (flight != null && look.motion.moves) {
                 // Картинку для полёта грузим сразу при касании: пока трек заводится, она уже в памяти,
                 // и обложка видна с первого кадра, а не проявляется к концу пути.
-                if (url != null) coil3.SingletonImageLoader.get(context).enqueue(pickRequest(context, url))
+                if (url != null) coil3.SingletonImageLoader.get(context).enqueue(pickRequest(context, url, px))
                 val side = sideDp.value * density
                 val radius =
                     when (look.coverShape) {
@@ -246,7 +252,7 @@ fun rememberPickLauncher(): (songId: String, url: String?, source: PickSource, s
                         CoverShape.ROUNDED -> coverRadiusPx(side, density)
                         CoverShape.SQUARE -> 0f
                     }
-                flight.noteTap(songId, url, source.rect(), radius)
+                flight.noteTap(songId, url, source.rect(), radius, px)
             }
         }
     }
@@ -285,7 +291,7 @@ fun PickFlightLayer(flight: CoverFlight) {
             }
             // Картинка ещё не в памяти — ждём её чуть-чуть, чтобы обложка летела видимой с начала.
             flight.pickUrl?.let { url ->
-                kotlinx.coroutines.withTimeoutOrNull(PICK_IMAGE_WAIT_MS) { coil3.SingletonImageLoader.get(appContext).execute(pickRequest(appContext, url)) }
+                kotlinx.coroutines.withTimeoutOrNull(PICK_IMAGE_WAIT_MS) { coil3.SingletonImageLoader.get(appContext).execute(pickRequest(appContext, url, flight.pickPx)) }
             }
             val start = androidx.compose.runtime.withFrameNanos { it }
             while (true) {
@@ -306,7 +312,7 @@ fun PickFlightLayer(flight: CoverFlight) {
     val url = flight.pickUrl ?: return
     if (!flight.picking) return
     val context = LocalContext.current
-    val request = remember(url) { pickRequest(context, url) }
+    val request = remember(url, flight.pickPx) { pickRequest(context, url, flight.pickPx) }
     Box(Modifier.fillMaxSize()) {
         AsyncImage(
             model = request,
@@ -352,9 +358,13 @@ private fun pickRect(flight: CoverFlight): Rect? {
     return Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
 }
 
-/** Один и тот же запрос при касании, перед стартом и в полёте — чтобы попадать в кэш памяти. */
-private fun pickRequest(context: android.content.Context, url: String): ImageRequest =
-    ImageRequest.Builder(context).data(Thumbnails.sized(url, Thumbnails.TILE)).build()
+/**
+ * Запрос той же картинки, что уже показывает источник (тот же адрес — тот же ключ в памяти Coil):
+ * обложка видна с первого кадра полёта. Раньше полёт просил другой размер, картинка шла из сети
+ * и проявлялась к концу пути — «обрывалась».
+ */
+private fun pickRequest(context: android.content.Context, url: String, px: Int): ImageRequest =
+    ImageRequest.Builder(context).data(Thumbnails.sized(url, px)).build()
 
 private const val PICK_IMAGE_WAIT_MS = 350L
 private const val PICK_MS = 380f

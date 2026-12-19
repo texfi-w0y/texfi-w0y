@@ -224,7 +224,7 @@ fun SongTile(song: SongItem, onClick: () -> Unit) {
             .width(132.dp)
             .pressScale(interaction, pressed = 0.95f)
             .clickable(interactionSource = interaction, indication = null) {
-                notePick(song.id, song.thumbnailUrl, pickSource, 132.dp)
+                notePick(song.id, song.thumbnailUrl, pickSource, 132.dp, Thumbnails.TILE)
                 onClick()
             },
     ) {

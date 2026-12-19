@@ -273,7 +273,7 @@ private fun BigCover(
             .pressScale(interaction, pressed = 0.97f)
             .combinedClickable(interactionSource = interaction, indication = null) {
                 // Трек — обложка летит в мини-плеер; альбом и артист открывают страницу.
-                if (playingId != null) launch(playingId, url, source, 44.dp)
+                if (playingId != null) launch(playingId, url, source, 44.dp, com.texfi.w0y.data.Thumbnails.TILE)
                 onClick()
             },
     ) {
@@ -379,7 +379,7 @@ private fun ListRow(song: SongItem, divider: Boolean, onClick: () -> Unit, onMen
                 interactionSource = interaction,
                 indication = null,
                 onClick = {
-                    launch(song.id, song.thumbnailUrl, source, 44.dp)
+                    launch(song.id, song.thumbnailUrl, source, 44.dp, com.texfi.w0y.data.Thumbnails.ROW)
                     onClick()
                 },
                 onLongClick = onMenu,
