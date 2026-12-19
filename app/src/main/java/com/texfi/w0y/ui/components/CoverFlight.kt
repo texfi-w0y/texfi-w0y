@@ -127,6 +127,31 @@ class CoverFlight {
     var landed by mutableIntStateOf(0)
         internal set
 
+    private var tapId: String? = null
+    private var tapUrl: String? = null
+    private var tapRect: Rect? = null
+    private var tapRadius = 0f
+    private var tapAt = 0L
+
+    /**
+     * Нажали на трек где угодно: запомнить, откуда лететь. Сам полёт начнётся, когда этот трек
+     * заиграет ([onSongChanged]) — так обложка не летит, если касание ничего не включило.
+     */
+    fun noteTap(songId: String, url: String?, source: Rect?, radiusPx: Float) {
+        tapId = songId
+        tapUrl = url
+        tapRect = source
+        tapRadius = radiusPx
+        tapAt = android.os.SystemClock.uptimeMillis()
+    }
+
+    /** Сменился играющий трек: если это только что нажатый — его обложка летит в мини-плеер. */
+    fun onSongChanged(songId: String?) {
+        val id = tapId ?: return
+        if (songId == id && android.os.SystemClock.uptimeMillis() - tapAt < TAP_TTL_MS) launchPick(tapUrl, tapRect, tapRadius)
+        if (songId == id) tapId = null
+    }
+
     /** Запустить полёт с места [source] (в координатах окна). */
     fun launchPick(url: String?, source: Rect?, radiusPx: Float) {
         if (url == null || source == null || source.width < 1f) return
@@ -145,6 +170,8 @@ class CoverFlight {
     }
 
     private companion object {
+        /** Сколько ждать, пока нажатый трек заиграет: дольше — полёт уже не к месту. */
+        const val TAP_TTL_MS = 2_500L
         const val OPEN_EDGE_LOW = 0.001f
         const val OPEN_EDGE_HIGH = 0.999f
     }
@@ -197,16 +224,16 @@ fun rememberPickSource(): PickSource = remember { PickSource() }
 fun Modifier.pickSource(source: PickSource): Modifier = onGloballyPositioned { source.coords = it }
 
 /**
- * Касание трека с полётом: обложка с [source] летит в мини-плеер, следом включается трек.
- * Скругление берётся по виду обложек, как у мини-плеера; [circle] — круглая (артист).
+ * Касание трека: запоминает обложку [source]; когда трек заиграет, она полетит в мини-плеер.
+ * Скругление берётся по виду обложек, как у мини-плеера.
  */
 @Composable
-fun rememberPickLauncher(): (url: String?, source: PickSource, sideDp: Dp) -> Unit {
+fun rememberPickLauncher(): (songId: String, url: String?, source: PickSource, sideDp: Dp) -> Unit {
     val flight = LocalCoverFlight.current
     val density = LocalDensity.current.density
     val look = hairLook
     return remember(flight, density, look) {
-        { url, source, sideDp ->
+        { songId, url, source, sideDp ->
             if (flight != null && look.motion.moves) {
                 val side = sideDp.value * density
                 val radius =
@@ -215,7 +242,7 @@ fun rememberPickLauncher(): (url: String?, source: PickSource, sideDp: Dp) -> Un
                         CoverShape.ROUNDED -> coverRadiusPx(side, density)
                         CoverShape.SQUARE -> 0f
                     }
-                flight.launchPick(url, source.rect(), radius)
+                flight.noteTap(songId, url, source.rect(), radius)
             }
         }
     }

@@ -91,6 +91,8 @@ fun SongRow(
     val cover = if (compact) 40.dp else 48.dp
     val rowInteraction = remember { MutableInteractionSource() }
     val actionsHost = LocalSongActions.current
+    val pickSource = rememberPickSource()
+    val notePick = rememberPickLauncher()
     // Свой обработчик сильнее общего меню: экран, которому нужно другое
     // действие по долгому нажатию, по-прежнему может его задать.
     var rowMenuOpen by remember { mutableStateOf(false) }
@@ -123,12 +125,16 @@ fun SongRow(
                 .combinedClickable(
                     interactionSource = rowInteraction,
                     indication = null,
-                    onClick = onClick,
+                    onClick = {
+                        // Если касание включит трек, его обложка полетит в мини-плеер.
+                        notePick(song.id, song.thumbnailUrl, pickSource, cover)
+                        onClick()
+                    },
                     onLongClick = longClick,
                 ).padding(vertical = if (compact) 5.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(if (wideCover) cover * 16 / 9 else cover, cover)) {
+            Box(Modifier.size(if (wideCover) cover * 16 / 9 else cover, cover).pickSource(pickSource)) {
                 CoverImage(
                     url = song.thumbnailUrl,
                     px = Thumbnails.ROW,

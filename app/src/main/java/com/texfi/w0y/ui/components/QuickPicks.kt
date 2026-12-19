@@ -118,15 +118,25 @@ private fun QuickPickRow(
     val colors = LocalW0yColors.current
     val interaction = remember { MutableInteractionSource() }
     val playing = song.id == LocalPlayingSongId.current
+    val pickSource = rememberPickSource()
+    val notePick = rememberPickLauncher()
     Row(
         modifier
             .fillMaxWidth()
             .pressScale(interaction, pressed = 0.975f)
-            .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick, onLongClick = onMenu)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = {
+                    notePick(song.id, song.thumbnailUrl, pickSource, 52.dp)
+                    onClick()
+                },
+                onLongClick = onMenu,
+            )
             .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(52.dp)) {
+        Box(Modifier.size(52.dp).pickSource(pickSource)) {
             CoverImage(url = song.thumbnailUrl, px = Thumbnails.ROW, modifier = Modifier.size(52.dp))
             if (playing && com.texfi.w0y.ui.theme.isHair) HairPlayingMark(Modifier.size(52.dp), rect = false)
         }

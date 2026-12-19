@@ -217,11 +217,16 @@ fun ReleaseTile(card: PlaylistCard, onClick: () -> Unit) {
 fun SongTile(song: SongItem, onClick: () -> Unit) {
     val colors = LocalW0yColors.current
     val interaction = remember { MutableInteractionSource() }
+    val pickSource = rememberPickSource()
+    val notePick = rememberPickLauncher()
     Column(
         Modifier
             .width(132.dp)
             .pressScale(interaction, pressed = 0.95f)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null) {
+                notePick(song.id, song.thumbnailUrl, pickSource, 132.dp)
+                onClick()
+            },
     ) {
         CoverImage(
             url = song.thumbnailUrl,
@@ -230,6 +235,7 @@ fun SongTile(song: SongItem, onClick: () -> Unit) {
             modifier =
                 Modifier
                     .size(132.dp)
+                    .pickSource(pickSource)
                     .styledBorder(6),
         )
         Spacer(Modifier.height(8.dp))

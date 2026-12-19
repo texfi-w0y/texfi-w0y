@@ -528,7 +528,8 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
         }
         // Обложка перелетает между плеером и мини-плеером, пока шторка едет.
         com.texfi.w0y.ui.components.CoverFlightLayer(coverFlight, playerState.song?.thumbnailUrl)
-        // Нажатый на главной трек: его обложка летит в мини-плеер.
+        // Нажатый трек (где угодно): когда он заиграл, его обложка летит в мини-плеер.
+        LaunchedEffect(playerState.song?.id) { coverFlight.onSongChanged(playerState.song?.id) }
         com.texfi.w0y.ui.components.PickFlightLayer(coverFlight)
 
         menuSong?.let { song ->
