@@ -42,8 +42,8 @@ private val CloseSpring = tween<Float>(W0yMotion.FAST_MS, easing = W0yMotion.Ste
 /** Порог магнита шторки: как у нижних панелей. */
 private val MAGNET_AT = 96.dp
 
-private val HairOpen = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.82f, stiffness = 260f)
-private val HairClose = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.92f, stiffness = 340f)
+private val HairOpen = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.86f, stiffness = 480f)
+private val HairClose = androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = 620f)
 
 /**
  * Полноэкранный плеер как шторка над мини-плеером.
@@ -150,10 +150,13 @@ fun PlayerSheet(
                 override suspend fun onPreFling(available: Velocity): Velocity {
                     val dragged = 1f - openness
                     if (dragged <= 0f) return Velocity.Zero
-                    // С магнитом закрывает рывок за порог, без него — четверть пути; бросок закрывает всегда.
-                    val far = if (magnetOn) pastMagnet[0] else dragged > 0.22f
+                    // Закрыть легко: хватает десятой части пути или короткого рывка вниз. Рывок вверх
+                    // возвращает плеер, даже если протянул далеко.
+                    val far = if (magnetOn) pastMagnet[0] else dragged > CLOSE_AT
                     pastMagnet[0] = false
-                    if (far || available.y > 1600f) {
+                    if (available.y < -CLOSE_FLING) {
+                        settle(1f, available.y)
+                    } else if (far || available.y > CLOSE_FLING) {
                         onCollapse()
                         // Даже если плеер уже «закрыт» по состоянию — шторка садится вниз сама.
                         settle(0f, available.y)
@@ -205,3 +208,9 @@ fun PlayerSheet(
         }
     }
 }
+
+/** Доля пути, после которой отпущенный плеер сворачивается сам. */
+private const val CLOSE_AT = 0.1f
+
+/** Скорость рывка (px/с), которой хватает, чтобы свернуть или вернуть плеер без протяжки. */
+private const val CLOSE_FLING = 650f
