@@ -72,6 +72,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -620,20 +621,73 @@ fun HairMiniPlayer(
                 .then(if (docked) Modifier else Modifier.background(colors.surface)),
         ) {
             if (!docked) HairWaveLine(song.id.hashCode(), progress, state.isPlaying, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp))
-            SwipeRow(
-                onSwipeRight = onPrevious,
-                rightLabel = "<<",
-                onSwipeLeft = onNext,
-                leftLabel = ">>",
-                backdrop = colors.surface,
-                magnet = false,
-            ) {
+            // Смахивание трека: под пальцем едут только обложка и название, кнопки стоят. Отпустил за
+            // порогом — текущий уезжает вбок, следующий въезжает с другой стороны на пружине.
+            // Никакой подложки за строкой: место, откуда уехал трек, просто пустое.
+            val swipeX = remember { androidx.compose.animation.core.Animatable(0f) }
+            val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
+            val swipeHaptic = rememberHaptics()
+            val swipeAt = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.toPx() }
+            var swipeWidth by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+            val next by androidx.compose.runtime.rememberUpdatedState(onNext)
+            val previous by androidx.compose.runtime.rememberUpdatedState(onPrevious)
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .padding(start = if (docked) 16.dp else 12.dp, end = 4.dp, top = if (docked) 12.dp else 2.dp, bottom = if (docked) 10.dp else 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                  Row(
+                    Modifier
+                        .weight(1f)
+                        .clipToBounds()
+                        .onSizeChanged { swipeWidth = it.width.toFloat().coerceAtLeast(1f) }
+                        .pointerInput(Unit) {
+                            var armed = false
+                            val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                            detectHorizontalDragGestures(
+                                onDragStart = {
+                                    armed = false
+                                    tracker.resetTracking()
+                                },
+                                onHorizontalDrag = { change, dx ->
+                                    tracker.addPosition(change.uptimeMillis, change.position)
+                                    change.consume()
+                                    swipeScope.launch {
+                                        val v = swipeX.value + dx
+                                        swipeX.snapTo(v)
+                                        val past = kotlin.math.abs(v) > swipeAt
+                                        if (past != armed) {
+                                            armed = past
+                                            if (past) swipeHaptic(Buzz.SELECT)
+                                        }
+                                    }
+                                },
+                                onDragEnd = {
+                                    val velocity = tracker.calculateVelocity().x
+                                    swipeScope.launch {
+                                        val v = swipeX.value
+                                        val go = kotlin.math.abs(v) > swipeAt || (kotlin.math.abs(velocity) > 1400f && kotlin.math.abs(v) > swipeAt / 3f)
+                                        if (go) {
+                                            val dir = if (v != 0f) kotlin.math.sign(v) else kotlin.math.sign(velocity)
+                                            swipeX.animateTo(dir * swipeWidth, tween(120, easing = HairTokens.EaseOut))
+                                            if (dir < 0) next() else previous()
+                                            swipeX.snapTo(-dir * swipeWidth * 0.5f)
+                                            swipeX.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = 520f))
+                                        } else {
+                                            swipeX.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = 700f))
+                                        }
+                                    }
+                                },
+                                onDragCancel = { swipeScope.launch { swipeX.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = 700f)) } },
+                            )
+                        }
+                        .graphicsLayer {
+                            translationX = swipeX.value
+                            alpha = (1f - kotlin.math.abs(swipeX.value) / swipeWidth * 1.4f).coerceIn(0f, 1f)
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
                     if (docked) {
                         // В панели прогресс рисует её контур — у обложки рамки нет.
                         CoverImage(
@@ -677,10 +731,10 @@ fun HairMiniPlayer(
                             )
                         }
                     }
+                  }
                     HairPlayButton(playing = state.isPlaying, onClick = onToggle, size = 46.dp)
                     HairIconButton(HairGlyph.NEXT, stringResource(R.string.hl_cd_next), onNext, tint = colors.text)
                 }
-            }
             if (docked) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(colors.border.copy(alpha = 0.7f)))
             }
