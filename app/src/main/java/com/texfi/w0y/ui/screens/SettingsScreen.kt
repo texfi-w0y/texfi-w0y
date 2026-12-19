@@ -122,6 +122,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
 import com.texfi.w0y.data.SettingsCatalog
 import com.texfi.w0y.data.SettingsCategory
 import com.texfi.w0y.data.SettingsGroup
@@ -812,7 +813,7 @@ private fun ChoiceSheet(visible: Boolean, row: SettingRow?, onDismiss: () -> Uni
                         ) {
                             Text(typed.label(option), style = MaterialTheme.typography.bodyLarge, color = colors.text, modifier = Modifier.weight(1f))
                             if (option == typed.selected) {
-                                com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.CHECK, Contrast.ensure(colors.accent, colors.surface), Modifier.size(18.dp))
+                                com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.CHECK, colors.text, Modifier.size(18.dp))
                             }
                         }
                     }
@@ -894,6 +895,46 @@ private fun SettingsSearchField(
  * Выбор из вариантов открывает нижнюю панель. [highlighted] рисует контур акцента.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+/** Строка настройки в манере almost: название слева, справа серое значение или точка-переключатель. */
+@Composable
+private fun AlmostRowLine(title: String, control: SettingControl, value: String?) {
+    val colors = LocalW0yColors.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.text, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(16.dp))
+        when (control) {
+            is SettingControl.Toggle -> AlmostDot(control.checked)
+            is SettingControl.Choice<*> -> {
+                val v = value.orEmpty().let { if (it == it.uppercase()) sentenceCase(it) else it }
+                Text(v, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = 170.dp))
+            }
+            is SettingControl.Action ->
+                Text(sentenceCase(control.button), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = colors.text, maxLines = 1)
+            is SettingControl.Info -> Text(control.value, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted, maxLines = 1)
+            is SettingControl.Custom -> Unit
+        }
+    }
+}
+
+/** Переключатель almost — точка: закрашена чернилами, когда включено, пустое кольцо — когда нет. */
+@Composable
+private fun AlmostDot(checked: Boolean) {
+    val colors = LocalW0yColors.current
+    val fill by androidx.compose.animation.core.animateFloatAsState(if (checked) 1f else 0f, androidx.compose.animation.core.tween(120), label = "almostDot")
+    Box(
+        Modifier
+            .size(14.dp)
+            .semantics {
+                role = Role.Switch
+                toggleableState = androidx.compose.ui.state.ToggleableState(checked)
+            }.drawBehind {
+                val r = size.minDimension / 2f
+                drawCircle(colors.text.copy(alpha = 0.55f + 0.45f * fill), r - 0.75.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+                drawCircle(colors.text, r * fill)
+            },
+    )
+}
+
 @Composable
 private fun SettingRowItem(row: SettingRow, ctx: RowContext, highlighted: Boolean) {
     val colors = LocalW0yColors.current
@@ -906,6 +947,7 @@ private fun SettingRowItem(row: SettingRow, ctx: RowContext, highlighted: Boolea
         label = "rowOutline",
     )
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(look.cardRadius.coerceAtMost(12.dp))
+    val line = com.texfi.w0y.ui.theme.isIsland && control !is SettingControl.Custom && !(control is SettingControl.Choice<*> && control.ruler)
     val primary: (() -> Unit)? =
         when (control) {
             is SettingControl.Toggle -> ({ control.onChange(!control.checked) })
@@ -917,15 +959,21 @@ private fun SettingRowItem(row: SettingRow, ctx: RowContext, highlighted: Boolea
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .then(if (outlineAlpha > 0f) Modifier.border(2.dp, Contrast.ensure(colors.accent, colors.background).copy(alpha = outlineAlpha), shape) else Modifier)
+            .then(if (outlineAlpha > 0f) Modifier.border(if (com.texfi.w0y.ui.theme.isIsland) 1.dp else 2.dp, (if (com.texfi.w0y.ui.theme.isIsland) colors.text else Contrast.ensure(colors.accent, colors.background)).copy(alpha = outlineAlpha), shape) else Modifier)
             .combinedClickable(
                 enabled = primary != null || true,
                 onClick = { primary?.invoke() },
                 onLongClick = { ctx.onDetails(row.id) },
             )
-            .padding(horizontal = if (outlineAlpha > 0f) 8.dp else 0.dp, vertical = if (com.texfi.w0y.ui.theme.isIsland) 15.dp else 10.dp)
-            .heightIn(min = 48.dp),
+            .padding(horizontal = if (outlineAlpha > 0f) 8.dp else 0.dp, vertical = if (line) 8.dp else if (com.texfi.w0y.ui.theme.isIsland) 16.dp else 10.dp)
+            .heightIn(min = if (line) 44.dp else 48.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
+        // almost: строка — одно название и значение справа, как оглавление; пояснение — долгим нажатием.
+        if (line) {
+            AlmostRowLine(row.title, control, valueText(row))
+            return@Column
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
