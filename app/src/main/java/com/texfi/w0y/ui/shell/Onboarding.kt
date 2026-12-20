@@ -145,8 +145,8 @@ fun Onboarding(
                 StepScale(step.ordinal, Step.entries.size, Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    stringResource(R.string.welcome_skip).asLabel(),
-                    style = HairLabelStyle,
+                    stringResource(R.string.welcome_skip).lowercase().replaceFirstChar { it.titlecase() },
+                    style = MaterialTheme.typography.bodyLarge,
                     color = colors.textMuted,
                     modifier = Modifier.clickable(onClick = onDone).padding(12.dp),
                 )
@@ -162,7 +162,7 @@ fun Onboarding(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) { s ->
                 when (s) {
-                    Step.HELLO -> Hello(onNext = ::next)
+                    Step.HELLO -> Hello(settingsViewModel.settings.collectAsStateWithLifecycle().value.appIcon, onNext = ::next)
                     Step.ACCOUNT -> Account(signedIn, accountName, onSignIn, onNext = ::next)
                     Step.COLOR -> ColorStep(settingsViewModel, onNext = ::next)
                     Step.BACKDROP -> BackdropStep(settingsViewModel, onNext = ::next)
@@ -176,7 +176,7 @@ fun Onboarding(
 @Composable
 private fun StepScale(current: Int, total: Int, modifier: Modifier) {
     val colors = LocalW0yColors.current
-    val tone = Contrast.ensure(colors.accent, colors.background)
+    val tone = colors.text
     val shown by animateFloatAsState(current.toFloat(), hairSpec(HairTokens.LONG_MS), label = "stepScale")
     Canvas(modifier.height(12.dp)) {
         val gap = 6.dp.toPx()
@@ -218,44 +218,23 @@ private fun StepPage(
 }
 
 /**
- * Привет: знак w0y рисуется одной линией — «W», потом кольцо-ноль, — затем проявляется имя.
- * Знак тот же, что на иконке приложения, только тонкой линией.
+ * Привет: значок приложения входит своей анимацией (у каждого значка она своя), затем
+ * проявляется имя. Это ровно тот значок, что стоит на рабочем столе.
  */
 @Composable
-private fun Hello(onNext: () -> Unit) {
+private fun Hello(icon: com.texfi.w0y.data.AppIcon, onNext: () -> Unit) {
     val colors = LocalW0yColors.current
-    val tone = Contrast.ensure(colors.accent, colors.background)
+    val tone = colors.text
     val moves = hairLook.motion.moves
     val draw = remember { Animatable(if (moves) 0f else 1f) }
     val name = remember { Animatable(if (moves) 0f else 1f) }
     LaunchedEffect(Unit) {
-        draw.animateTo(1f, tween(LOGO_MS, easing = HairTokens.EaseOut))
+        draw.animateTo(1f, tween(LOGO_MS, easing = androidx.compose.animation.core.LinearEasing))
         name.animateTo(1f, tween(HairTokens.LONG_MS, easing = HairTokens.EaseOut))
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
-        Canvas(Modifier.size(168.dp)) {
-            val k = size.minDimension / 108f
-            val w =
-                Path().apply {
-                    moveTo(28f * k, 46f * k)
-                    lineTo(41f * k, 80f * k)
-                    lineTo(54f * k, 56f * k)
-                    lineTo(67f * k, 80f * k)
-                    lineTo(80f * k, 46f * k)
-                }
-            val ring = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(54f * k, 34f * k), 7.5f * k)) }
-            val outer = Path().apply { addOval(androidx.compose.ui.geometry.Rect(center, size.minDimension / 2f - 1.dp.toPx())) }
-            fun part(path: Path, from: Float, to: Float): Path {
-                val t = ((draw.value - from) / (to - from)).coerceIn(0f, 1f)
-                val m = PathMeasure().apply { setPath(path, false) }
-                return Path().also { m.getSegment(0f, m.length * t, it, true) }
-            }
-            val stroke = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawPath(part(outer, 0f, 0.55f), colors.text.copy(alpha = 0.22f), style = Stroke(1.dp.toPx()))
-            drawPath(part(w, 0.15f, 0.8f), colors.text, style = stroke)
-            drawPath(part(ring, 0.7f, 1f), tone, style = Stroke(width = 2.dp.toPx()))
-        }
+        com.texfi.w0y.ui.icons.AlmostAppIcon(icon, draw.value, Modifier.size(132.dp))
         Spacer(Modifier.height(26.dp))
         Text(
             "w0y",
@@ -285,7 +264,7 @@ private fun Hello(onNext: () -> Unit) {
 @Composable
 private fun Account(signedIn: Boolean, accountName: String?, onSignIn: () -> Unit, onNext: () -> Unit) {
     val colors = LocalW0yColors.current
-    val tone = Contrast.ensure(colors.accent, colors.background)
+    val tone = colors.text
     StepPage(
         title = stringResource(R.string.onboard_account_title),
         text = stringResource(R.string.onboard_account_text),
@@ -326,7 +305,7 @@ private fun Account(signedIn: Boolean, accountName: String?, onSignIn: () -> Uni
 private fun Point(glyph: HairGlyph, text: String) {
     val colors = LocalW0yColors.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(36.dp).border(1.dp, colors.text.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).background(colors.text.copy(alpha = 0.07f), CircleShape), contentAlignment = Alignment.Center) {
             HairIcon(glyph, colors.text, Modifier.size(16.dp))
         }
         Spacer(Modifier.width(14.dp))
@@ -365,7 +344,7 @@ private fun ColorStep(vm: SettingsViewModel, onNext: () -> Unit) {
                 }
                 Spacer(Modifier.height(10.dp))
                 AnimatedContent(targetState = settings.accent, label = "accentName", transitionSpec = { fadeIn(tween(HairTokens.MID_MS)) togetherWith fadeOut(tween(HairTokens.SHORT_MS)) }) { a ->
-                    Text(stringResource(a.label).asLabel(), style = HairLabelStyle, color = colors.textMuted)
+                    Text(stringResource(a.label).lowercase().replaceFirstChar { it.titlecase() }, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
                 }
                 if (settings.accent == Accent.CUSTOM) {
                     Spacer(Modifier.height(16.dp))
@@ -433,6 +412,7 @@ private fun HueRuler(argb: Int, onPick: (Int) -> Unit, modifier: Modifier) {
 @Composable
 private fun AccentSample() {
     val colors = LocalW0yColors.current
+    // Образец показывает сам выбранный цвет, поэтому здесь акцент остаётся.
     val tone = Contrast.ensure(colors.accent, colors.background)
     Row(
         Modifier.fillMaxWidth().matte(RoundedCornerShape(18.dp), alpha = 0.55f).padding(16.dp),
@@ -442,7 +422,7 @@ private fun AccentSample() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(5.dp).background(tone, CircleShape))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.onboard_sample_label).asLabel(), style = HairLabelStyle, color = colors.text)
+                Text(stringResource(R.string.onboard_sample_label), style = MaterialTheme.typography.bodyMedium, color = colors.text)
             }
             Spacer(Modifier.height(12.dp))
             Canvas(Modifier.fillMaxWidth().height(4.dp)) {
@@ -530,4 +510,4 @@ private fun BackdropMode.label(): Int =
     }
 
 private val RAINBOW = listOf(Color(0xFFFF5A5A), Color(0xFFFFC24A), Color(0xFF8BE36A), Color(0xFF4AD8E0), Color(0xFF4A7DFB), Color(0xFFB36BFF), Color(0xFFFF5A5A))
-private const val LOGO_MS = 1400
+private const val LOGO_MS = 1100

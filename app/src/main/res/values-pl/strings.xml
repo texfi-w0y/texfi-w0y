@@ -624,11 +624,11 @@
     <string name="hl_icons_filled">Kontur z wypełnieniem</string>
     <string name="hl_icons_dots">Kropki</string>
     <string name="hl_icon_sketch">Szkic</string>
-    <string name="hl_icon_w">W z pierścieniem</string>
-    <string name="hl_icon_leaf">Pióro</string>
-    <string name="hl_icon_bars">Słupki</string>
-    <string name="hl_icon_rings">Pierścienie</string>
-    <string name="hl_icon_leaf_line">Pióro linią</string>
+    <string name="hl_icon_w">Znak</string>
+    <string name="hl_icon_leaf">Papier</string>
+    <string name="hl_icon_bars">Wyspa</string>
+    <string name="hl_icon_rings">Oddech</string>
+    <string name="hl_icon_leaf_line">Kropki</string>
     <string name="theme_system">jak w systemie</string>
     <string name="hl_cd_play">Odtwórz</string>
     <string name="hl_cd_pause">Pauza</string>

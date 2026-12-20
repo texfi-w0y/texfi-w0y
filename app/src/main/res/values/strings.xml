@@ -624,11 +624,11 @@
     <string name="hl_icons_filled">Filled outline</string>
     <string name="hl_icons_dots">Dots</string>
     <string name="hl_icon_sketch">Sketch</string>
-    <string name="hl_icon_w">W ring</string>
-    <string name="hl_icon_leaf">Leaf</string>
-    <string name="hl_icon_bars">Bars</string>
-    <string name="hl_icon_rings">Rings</string>
-    <string name="hl_icon_leaf_line">Leaf line</string>
+    <string name="hl_icon_w">Mark</string>
+    <string name="hl_icon_leaf">Paper</string>
+    <string name="hl_icon_bars">Island</string>
+    <string name="hl_icon_rings">Breath</string>
+    <string name="hl_icon_leaf_line">Dots</string>
     <string name="theme_system">follow system</string>
     <string name="hl_cd_play">Play</string>
     <string name="hl_cd_pause">Pause</string>

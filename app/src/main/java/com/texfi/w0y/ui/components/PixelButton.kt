@@ -1,5 +1,6 @@
 package com.texfi.w0y.ui.components
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -51,6 +52,10 @@ fun PixelButton(
     val sink = if (pressed) 4 else 0
     val body = fill ?: colors.accent
 
+    if (com.texfi.w0y.ui.theme.isIsland) {
+        AlmostButton(text, onClick, modifier, primary = body == colors.accent || body == colors.text, enabled, interaction, pressed, tap)
+        return
+    }
     if (com.texfi.w0y.ui.theme.isHair) {
         HairButton(text, onClick, modifier, body, enabled, interaction, pressed, tap)
         return
@@ -204,3 +209,48 @@ private fun SmoothButton(
     }
 }
 
+/**
+ * Кнопка almost: слово обычным регистром, без моно-капса и без цвета. Главная — чернила с бумажным
+ * текстом, второстепенная — тихая подложка. Нажатие — короткое сжатие.
+ */
+@Composable
+private fun AlmostButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    primary: Boolean,
+    enabled: Boolean,
+    interaction: MutableInteractionSource,
+    pressed: Boolean,
+    tap: () -> Unit,
+) {
+    val colors = LocalW0yColors.current
+    val shape = RoundedCornerShape(16.dp)
+    val k by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.97f else 1f, androidx.compose.animation.core.tween(90), label = "almostButton")
+    val fillColor = when {
+        !enabled -> colors.text.copy(alpha = 0.06f)
+        primary -> colors.text
+        else -> colors.text.copy(alpha = 0.08f)
+    }
+    Box(
+        modifier
+            .heightIn(min = 52.dp)
+            .graphicsLayer {
+                scaleX = k
+                scaleY = k
+            }.clip(shape)
+            .background(fillColor)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled) {
+                tap()
+                onClick()
+            }.padding(horizontal = 22.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = if (text == text.uppercase()) text.lowercase().replaceFirstChar { it.titlecase() } else text,
+            style = androidx.compose.material3.MaterialTheme.typography.bodyLarge.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+            color = if (!enabled) colors.textMuted else if (primary) colors.background else colors.text,
+            maxLines = 1,
+        )
+    }
+}

@@ -1,5 +1,6 @@
 package com.texfi.w0y.ui.screens
 
+import androidx.compose.ui.unit.sp
 import com.texfi.w0y.ui.theme.styledClip
 import com.texfi.w0y.ui.theme.styledBorder
 import android.content.ActivityNotFoundException
@@ -81,6 +82,10 @@ fun AboutScreen(
         }.onFailure { if (it !is ActivityNotFoundException) throw it }
     }
 
+    if (com.texfi.w0y.ui.theme.isIsland) {
+        AlmostAbout(onBack, experiments, onUnlockExperiments, open)
+        return
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -153,6 +158,144 @@ fun AboutScreen(
             item { NumberedSection("04", stringResource(R.string.about_section_support)) }
             item { DonateCard(onClick = { open(DONATE_URL) }) }
 
+        }
+    }
+}
+
+/**
+ * «О приложении» в манере almost: без номеров, линий и карточек. Сверху знак «w0y» с бледной «y»,
+ * под ним версия (семь нажатий открывают эксперименты, как раньше) и одна честная фраза. Три факта
+ * крупными цифрами, ниже ссылки строками со значками чернилами и одна кнопка поддержки. Всё
+ * входит по очереди.
+ */
+@Composable
+private fun AlmostAbout(onBack: () -> Unit, experiments: Boolean, onUnlockExperiments: () -> Unit, open: (String) -> Unit) {
+    val colors = LocalW0yColors.current
+    val haptic = com.texfi.w0y.ui.components.rememberHaptics()
+    val bounce = remember { androidx.compose.animation.core.Animatable(1f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var versionTaps by remember { mutableIntStateOf(0) }
+    var egg by remember { mutableStateOf<Int?>(null) }
+    val title = MaterialTheme.typography.titleLarge.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = (-0.3).sp)
+    Column(Modifier.fillMaxSize().screenBackground().statusBarsPadding()) {
+        com.texfi.w0y.ui.components.ScreenTitle(title = stringResource(R.string.about_title), onBack = onBack)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = com.texfi.w0y.ui.components.bottomContentPadding(start = 22.dp, end = 22.dp)) {
+            item(key = "mark") {
+                Column(Modifier.fillMaxWidth().hairEnter(0).padding(top = 8.dp, bottom = 8.dp)) {
+                    Text(
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            append("w0")
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = colors.text.copy(alpha = 0.4f)))
+                            append("y")
+                            pop()
+                        },
+                        style = MaterialTheme.typography.displayLarge.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = FontWeight.ExtraBold, fontSize = 72.sp, letterSpacing = (-3).sp),
+                        color = colors.text,
+                        modifier =
+                            Modifier.pointerInput(Unit) {
+                                detectTapGestures(onLongPress = {
+                                    haptic(com.texfi.w0y.ui.components.Buzz.EGG)
+                                    egg = R.string.egg_feather
+                                })
+                            },
+                    )
+                    Text(
+                        "v$appVersionLabel",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.textMuted,
+                        modifier =
+                            Modifier
+                                .graphicsLayer {
+                                    scaleX = bounce.value
+                                    scaleY = bounce.value
+                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                                }.clickable(indication = null, interactionSource = null) {
+                                    versionTaps++
+                                    scope.launch {
+                                        bounce.snapTo(0.9f)
+                                        bounce.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.3f, stiffness = 700f))
+                                    }
+                                    if (versionTaps == UNLOCK_TAPS && !experiments) {
+                                        haptic(com.texfi.w0y.ui.components.Buzz.EGG)
+                                        onUnlockExperiments()
+                                    } else if (versionTaps == MANY_TAPS) {
+                                        haptic(com.texfi.w0y.ui.components.Buzz.ERROR)
+                                        egg = R.string.egg_many_taps
+                                    }
+                                },
+                    )
+                    Text(stringResource(R.string.about_build, BuildConfig.VERSION_CODE), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                    val note =
+                        when {
+                            egg != null -> stringResource(egg!!)
+                            experiments && versionTaps > 0 -> stringResource(R.string.about_experiments_on)
+                            !experiments && versionTaps >= UNLOCK_HINT_FROM -> stringResource(R.string.about_experiments_left, UNLOCK_TAPS - versionTaps)
+                            else -> null
+                        }
+                    androidx.compose.animation.AnimatedVisibility(note != null) {
+                        Text(note.orEmpty(), style = MaterialTheme.typography.bodySmall, color = colors.text, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    Text(stringResource(R.string.about_tagline), style = title, color = colors.text, modifier = Modifier.padding(top = 22.dp))
+                    Text(stringResource(R.string.about_blurb), style = MaterialTheme.typography.bodyLarge, color = colors.textMuted, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+            item(key = "facts") {
+                Row(Modifier.fillMaxWidth().hairEnter(1).padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AlmostFact("0", stringResource(R.string.about_fact_ads), Modifier.weight(1f))
+                    AlmostFact("0", stringResource(R.string.about_fact_telemetry), Modifier.weight(1f))
+                    AlmostFact("AGPL", stringResource(R.string.about_fact_license), Modifier.weight(1f))
+                }
+            }
+            item(key = "open") { Text(stringResource(R.string.about_section_open), style = title, color = colors.text, modifier = Modifier.hairEnter(2).padding(top = 34.dp, bottom = 6.dp)) }
+            item(key = "src") { AlmostLink(com.texfi.w0y.ui.icons.HairGlyph.CODE, stringResource(R.string.about_source_title), REPO_SHORT, 3) { open(REPO_URL) } }
+            item(key = "lic") { AlmostLink(com.texfi.w0y.ui.icons.HairGlyph.LICENSE, stringResource(R.string.about_license_title), stringResource(R.string.about_license_text), 4) { open(LICENSE_URL) } }
+            item(key = "hub") { AlmostLink(com.texfi.w0y.ui.icons.HairGlyph.GLOBE, stringResource(R.string.about_ecosystem_title), HUB_SHORT, 5) { open(HUB_URL) } }
+            item(key = "family") { Text(stringResource(R.string.about_section_family), style = title, color = colors.text, modifier = Modifier.hairEnter(6).padding(top = 30.dp, bottom = 6.dp)) }
+            item(key = "fokus") { AlmostLink(com.texfi.w0y.ui.icons.HairGlyph.TIMER, "f0kus", stringResource(R.string.about_fokus_text), 7) { open("$HUB_URL/download/fokus") } }
+            item(key = "money") { AlmostLink(com.texfi.w0y.ui.icons.HairGlyph.STATS, "m0ney", stringResource(R.string.about_money_text), 8) { open("$HUB_URL/download/money") } }
+            item(key = "files") { AlmostLink(com.texfi.w0y.ui.icons.HairGlyph.SHARE, "files", stringResource(R.string.about_files_text), 9) { open("$HUB_URL/download/files") } }
+            item(key = "support") {
+                Column(Modifier.fillMaxWidth().hairEnter(10).padding(top = 34.dp)) {
+                    Text(stringResource(R.string.about_donate_title), style = title, color = colors.text)
+                    Text(stringResource(R.string.about_donate_text), style = MaterialTheme.typography.bodyLarge, color = colors.textMuted, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
+                    com.texfi.w0y.ui.components.PixelButton(stringResource(R.string.about_section_support), onClick = { open(DONATE_URL) }, modifier = Modifier.fillMaxWidth())
+                }
+            }
+        }
+    }
+}
+
+/** Факт almost: крупная цифра и подпись под ней, на тихой подложке. */
+@Composable
+private fun AlmostFact(value: String, label: String, modifier: Modifier) {
+    val colors = LocalW0yColors.current
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(colors.text.copy(alpha = 0.06f)).padding(horizontal = 14.dp, vertical = 16.dp)) {
+        Text(value, style = MaterialTheme.typography.headlineMedium.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp), color = colors.text, maxLines = 1)
+        Text(label.lowercase().replaceFirstChar { it.titlecase() }, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 2)
+    }
+}
+
+/** Ссылка строкой: значок чернилами в тихом круге, название, пояснение; при нажатии чуть сжимается. */
+@Composable
+private fun AlmostLink(glyph: com.texfi.w0y.ui.icons.HairGlyph, title: String, subtitle: String, index: Int, onClick: () -> Unit) {
+    val colors = LocalW0yColors.current
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .hairEnter(index)
+            .pressScale(interaction, pressed = 0.98f)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(42.dp).background(colors.text.copy(alpha = 0.07f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+            com.texfi.w0y.ui.icons.HairIcon(glyph, colors.text, Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.text, maxLines = 1)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 2)
         }
     }
 }

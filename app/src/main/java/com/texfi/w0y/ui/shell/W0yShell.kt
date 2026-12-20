@@ -687,7 +687,7 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
         // не прочитаны, она идёт: выключенная оборвётся через кадр-другой, а не мигнёт позже.
         if (!introDone && shellPrefs?.introAnimation == false) introDone = true
         if (!introDone && hair) {
-            com.texfi.w0y.ui.components.HairIntro(onFinished = { introDone = true })
+            com.texfi.w0y.ui.components.HairIntro(onFinished = { introDone = true }, icon = shellPrefs?.appIcon ?: com.texfi.w0y.data.AppIcon.W)
         } else if (!introDone) {
             FeatherIntro(onFinished = { introDone = true })
         }

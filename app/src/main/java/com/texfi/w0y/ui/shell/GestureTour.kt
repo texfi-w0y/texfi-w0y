@@ -139,8 +139,8 @@ fun GestureTour(onDone: () -> Unit) {
                 Spacer(Modifier.height(24.dp))
                 if (s != TourStep.INTRO) {
                     Text(
-                        stringResource(R.string.tour_counter, s.ordinal, TourStep.entries.size - 1).asLabel(),
-                        style = HairLabelStyle,
+                        stringResource(R.string.tour_counter, s.ordinal, TourStep.entries.size - 1),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = colors.textMuted,
                     )
                 }
@@ -198,7 +198,7 @@ fun GestureTour(onDone: () -> Unit) {
 @Composable
 private fun IntroMark() {
     val colors = LocalW0yColors.current
-    val tone = Contrast.ensure(colors.accent, colors.background)
+    val tone = colors.text
     val loop = rememberInfiniteTransition(label = "tourIntro")
     val turn by loop.animateFloat(0f, 360f, infiniteRepeatable(tween(12_000, easing = LinearEasing)), label = "tourTurn")
     val moves = hairLook.motion.moves
@@ -220,7 +220,7 @@ private fun IntroMark() {
 @Composable
 private fun TourStage(step: TourStep, solved: Boolean, onSolved: () -> Unit, modifier: Modifier) {
     val colors = LocalW0yColors.current
-    val tone = Contrast.ensure(colors.accent, colors.background)
+    val tone = colors.text
     val loop = rememberInfiniteTransition(label = "tourDemo")
     val t by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(DEMO_MS, easing = LinearEasing)), label = "tourDemoT")
     var touching by remember { mutableStateOf(false) }

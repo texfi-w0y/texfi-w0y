@@ -2683,6 +2683,10 @@ private fun HairLookPreview(settings: com.texfi.w0y.data.W0ySettings) {
 /** Выбор значка на рабочем столе: три формы маски рядом, предупреждение перед сменой. */
 @Composable
 private fun AppIconPicker(selected: com.texfi.w0y.data.AppIcon, onPick: (com.texfi.w0y.data.AppIcon) -> Unit) {
+    if (com.texfi.w0y.ui.theme.isIsland) {
+        AlmostIconPicker(selected, onPick)
+        return
+    }
     val colors = LocalW0yColors.current
     val look = com.texfi.w0y.ui.theme.hairLook
     var pending by remember { mutableStateOf<com.texfi.w0y.data.AppIcon?>(null) }
@@ -2699,40 +2703,6 @@ private fun AppIconPicker(selected: com.texfi.w0y.data.AppIcon, onPick: (com.tex
         ) {
             com.texfi.w0y.data.AppIcon.entries.forEach { icon ->
                 val on = icon == selected
-                if (com.texfi.w0y.ui.theme.isIsland) {
-                    // almost: один значок как на рабочем столе, выбранный — в кольце чернил; без рамок и капса.
-                    val ring by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, androidx.compose.animation.core.tween(140), label = "iconRing")
-                    Column(
-                        Modifier
-                            .width(76.dp)
-                            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { if (!on) pending = icon },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(60.dp)
-                                .border(1.5.dp, colors.text.copy(alpha = ring), androidx.compose.foundation.shape.RoundedCornerShape(38))
-                                .padding(5.dp)
-                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(38))
-                                .background(Color(ICON_BG)),
-                        ) {
-                            icon.background?.let { bg ->
-                                androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(bg), contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                            }
-                            androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(icon.foreground), contentDescription = null, modifier = Modifier.fillMaxSize())
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            sentenceCase(stringResource(icon.label)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (on) colors.text else colors.textMuted,
-                            maxLines = 2,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        )
-                    }
-                    return@forEach
-                }
                 Column(
                     Modifier
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(look.cardRadius.coerceAtMost(16.dp)))
@@ -2791,6 +2761,69 @@ private fun AppIconPicker(selected: com.texfi.w0y.data.AppIcon, onPick: (com.tex
         )
     }
 }
+
+/**
+ * Выбор значка в манере almost. Сверху крупный просмотр: при каждом выборе он заново проигрывает
+ * вход этого значка — тот же, что будет на заставке. Ниже ряд значков, выбранный приподнят и
+ * подписан. «Поставить» появляется, только когда выбран не тот, что уже на рабочем столе.
+ */
+@Composable
+private fun AlmostIconPicker(selected: com.texfi.w0y.data.AppIcon, onPick: (com.texfi.w0y.data.AppIcon) -> Unit) {
+    val colors = LocalW0yColors.current
+    var preview by remember(selected) { mutableStateOf(selected) }
+    val play = remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(preview) {
+        play.snapTo(0f)
+        play.animateTo(1f, androidx.compose.animation.core.tween(ICON_INTRO_MS, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(8.dp))
+        com.texfi.w0y.ui.icons.AlmostAppIcon(
+            preview,
+            play.value,
+            Modifier
+                .size(112.dp)
+                // Чернильные значки на тёмной теме иначе сливаются с фоном: тонкая кромка.
+                .border(1.dp, colors.text.copy(alpha = 0.14f), androidx.compose.foundation.shape.RoundedCornerShape(percent = 28))
+                .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
+                    // Нажатие по крупному значку проигрывает вход ещё раз.
+                    scope.launch { play.snapTo(0f); play.animateTo(1f, androidx.compose.animation.core.tween(ICON_INTRO_MS, easing = androidx.compose.animation.core.LinearEasing)) }
+                },
+        )
+        Spacer(Modifier.height(12.dp))
+        androidx.compose.animation.AnimatedContent(targetState = preview, label = "iconName") { icon ->
+            Text(stringResource(icon.label), style = MaterialTheme.typography.titleMedium.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = colors.text)
+        }
+        Spacer(Modifier.height(18.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            com.texfi.w0y.data.AppIcon.entries.forEach { icon ->
+                val on = icon == preview
+                val lift by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f), label = "iconLift")
+                com.texfi.w0y.ui.icons.AlmostAppIcon(
+                    icon,
+                    1f,
+                    Modifier
+                        .size(46.dp)
+                        .border(1.dp, colors.text.copy(alpha = 0.14f), androidx.compose.foundation.shape.RoundedCornerShape(percent = 28))
+                        .graphicsLayer {
+                            translationY = -6.dp.toPx() * lift
+                            alpha = 0.55f + 0.45f * lift
+                        }.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { preview = icon },
+                )
+            }
+        }
+        androidx.compose.animation.AnimatedVisibility(visible = preview != selected) {
+            Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
+                PixelButton(stringResource(R.string.hl_icon_apply), onClick = { onPick(preview) }, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.hl_icon_warn), style = MaterialTheme.typography.bodySmall, color = colors.textMuted, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+}
+
+/** Сколько идёт вход значка — на заставке, в онбординге и в выборе значка. */
+internal const val ICON_INTRO_MS = 1100
 
 /** Фон значка, как в ресурсе icon_bg: превью рисует маску поверх него. */
 private const val ICON_BG = 0xFF0A090CL

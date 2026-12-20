@@ -1,24 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- «Дыхание»: бумажный кружок с тремя точками, как отметка «играет». Монохром. Собирается tools/icons/gen_icons.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <group android:scaleX="0.7" android:scaleY="0.7" android:pivotX="54" android:pivotY="54">
-    <path android:pathData="M19 54 a35 35 0 1 0 70 0 a35 35 0 1 0 -70 0 Z"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="butt"
-        android:strokeLineJoin="miter"
-        android:strokeAlpha="0.5" />
-    <path android:pathData="M30 54 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="butt"
-        android:strokeLineJoin="miter" />
-    <path android:pathData="M41 54 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0 Z M50 46 L50 62 L63 54 Z"
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd" />
-    </group>
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M40.58 55.00 a4.42 4.42 0 1 0 8.84 0 a4.42 4.42 0 1 0 -8.84 0 Z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M49.58 51.50 a4.42 4.42 0 1 0 8.84 0 a4.42 4.42 0 1 0 -8.84 0 Z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M58.58 55.00 a4.42 4.42 0 1 0 8.84 0 a4.42 4.42 0 1 0 -8.84 0 Z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M32.00 54.00 a22.00 22.00 0 1 0 44.00 0 a22.00 22.00 0 1 0 -44.00 0 Z" android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>

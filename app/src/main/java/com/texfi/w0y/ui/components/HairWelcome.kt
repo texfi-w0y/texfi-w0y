@@ -1,5 +1,6 @@
 package com.texfi.w0y.ui.components
 
+import com.texfi.w0y.ui.theme.screenBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -82,7 +83,7 @@ fun HairWelcome(
     onDone: () -> Unit,
 ) {
     val colors = LocalW0yColors.current
-    val tone = Contrast.ensure(colors.accent, colors.background)
+    val tone = colors.text
     val level = hairLook.motion
     val full = level == MotionLevel.FULL
     var started by remember { mutableStateOf(false) }
@@ -123,6 +124,7 @@ fun HairWelcome(
                 scaleY = k
             }
             .background(colors.background)
+            .then(if (com.texfi.w0y.ui.theme.isIsland) Modifier.screenBackground() else Modifier)
             // Касания мимо кнопки не проходят к экрану под нами.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .statusBarsPadding()
@@ -178,7 +180,7 @@ fun HairWelcome(
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(stringResource(R.string.welcome_label).asLabel(), style = HairLabelStyle, color = tone)
+                Text(stringResource(R.string.welcome_label), style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
                 Spacer(Modifier.height(10.dp))
                 Text(
                     if (name.isNullOrBlank()) stringResource(R.string.welcome_hello_plain) else stringResource(R.string.welcome_hello, name),
@@ -209,7 +211,7 @@ fun HairWelcome(
                     alpha = rows.value
                     translationY = (1f - rows.value) * 12.dp.toPx()
                 },
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
             ) {
                 WelcomeRow(HairGlyph.QUEUE, stringResource(R.string.welcome_playlists), playlists, done, 0)
                 WelcomeRow(HairGlyph.HEART, stringResource(R.string.welcome_likes), likes, done, 1)
@@ -231,7 +233,7 @@ fun HairWelcome(
 @Composable
 private fun WelcomeRow(glyph: HairGlyph, label: String, count: Int, done: Boolean, index: Int) {
     val colors = LocalW0yColors.current
-    val tone = Contrast.ensure(colors.accent, colors.background)
+    val tone = colors.text
     val check = remember { Animatable(0f) }
     val spec = hairSpec<Float>(HairTokens.LONG_MS)
     LaunchedEffect(done) {
@@ -247,14 +249,13 @@ private fun WelcomeRow(glyph: HairGlyph, label: String, count: Int, done: Boolea
             HairIcon(glyph, colors.textMuted, Modifier.size(18.dp))
             Spacer(Modifier.width(12.dp))
             Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.text, modifier = Modifier.weight(1f))
-            if (done) CountUpText(count, HairLabelStyle.copy(fontSize = 13.sp), colors.text)
+            if (done) CountUpText(count, MaterialTheme.typography.bodyLarge, colors.textMuted)
             Spacer(Modifier.width(10.dp))
             Box(Modifier.size(16.dp).graphicsLayer { alpha = check.value; val k = 0.6f + 0.4f * check.value; scaleX = k; scaleY = k }) {
                 HairIcon(HairGlyph.CHECK, tone, Modifier.fillMaxSize())
             }
         }
-        Spacer(Modifier.height(10.dp))
-        HairProgressLine(if (done) check.value else null)
+        // almost: без линии под строкой — строки держит воздух.
     }
 }
 

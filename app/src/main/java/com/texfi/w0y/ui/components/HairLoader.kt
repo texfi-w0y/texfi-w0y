@@ -86,9 +86,9 @@ fun HairLoader(modifier: Modifier = Modifier, color: Color? = null) {
  * Без анимаций заставки нет вовсе.
  */
 @Composable
-fun HairIntro(onFinished: () -> Unit) {
+fun HairIntro(onFinished: () -> Unit, icon: com.texfi.w0y.data.AppIcon = com.texfi.w0y.data.AppIcon.W) {
     if (com.texfi.w0y.ui.theme.isIsland) {
-        IslandIntro(onFinished)
+        IslandIntro(onFinished, icon)
         return
     }
     val colors = LocalW0yColors.current
@@ -209,7 +209,7 @@ private const val INTRO_MS = 1_250
  * и тает; под ним уже живое приложение. Около полутора секунд, только линии, без свечений.
  */
 @Composable
-private fun IslandIntro(onFinished: () -> Unit) {
+private fun IslandIntro(onFinished: () -> Unit, icon: com.texfi.w0y.data.AppIcon) {
     val colors = LocalW0yColors.current
     val look = hairLook
     val tone = Contrast.ensure(colors.accent, colors.background)
@@ -275,37 +275,8 @@ private fun IslandIntro(onFinished: () -> Unit) {
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Canvas(Modifier.size(MARK_DP.dp)) {
-                val u = size.width / MARK_UNITS
-                fun pt(x: Float, y: Float) = Offset((x - MARK_CX) * u + size.width / 2f, (y - MARK_CY) * u + size.height / 2f)
-                fun pen(points: List<Offset>, progress: Float, width: Float, color: Color) {
-                    if (progress <= 0f) return
-                    val path = Path().apply {
-                        moveTo(points[0].x, points[0].y)
-                        for (i in 1 until points.size) lineTo(points[i].x, points[i].y)
-                    }
-                    val measure = PathMeasure().apply { setPath(path, false) }
-                    val drawn = Path()
-                    measure.getSegment(0f, measure.length * progress, drawn, true)
-                    drawPath(drawn, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                }
-                // «W» пером: быстрый росчерк с разгоном и торможением.
-                val w = androidx.compose.animation.core.FastOutSlowInEasing.transform(((t.value - 0.02f) / 0.34f).coerceIn(0f, 1f))
-                pen(INTRO_W.map { pt(it.x, it.y) }, w, 4.4f * u, colors.text)
-                // Котик собирается чёрточками одна за другой.
-                CAT_STROKES.forEachIndexed { i, stroke ->
-                    val start = 0.3f + i * 0.035f
-                    var pts = stroke.map { pt(it.x, it.y) }
-                    if (i == 3 || i == 4) {
-                        // Глаза: моргание — короткий сплющ к середине и обратно.
-                        val blink = ((t.value - 0.5f) / 0.08f).coerceIn(0f, 1f)
-                        val squash = 1f - 0.85f * sin(blink * PI.toFloat())
-                        val mid = (pts[0].y + pts[1].y) / 2f
-                        pts = pts.map { Offset(it.x, mid + (it.y - mid) * squash) }
-                    }
-                    pen(pts, part(start, start + 0.07f), 1.4f * u, colors.text)
-                }
-            }
+            // Выбранный значок со своим входом: на заставке приземляется то, что нажали на рабочем столе.
+            com.texfi.w0y.ui.icons.AlmostAppIcon(icon, (t.value / 0.62f).coerceIn(0f, 1f), Modifier.size(ICON_DP.dp))
             androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.Bottom) {
                 "w0y".forEachIndexed { i, ch ->
                     val p = part(0.36f + i * 0.05f, 0.5f + i * 0.05f)
@@ -362,3 +333,6 @@ private const val MARK_UNITS = 50f
 private const val MARK_CX = 55.2f
 private const val MARK_CY = 54f
 private const val ISLAND_INTRO_MS = 1_450
+
+/** Размер значка на заставке. */
+private const val ICON_DP = 128

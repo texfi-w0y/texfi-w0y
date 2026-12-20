@@ -624,11 +624,11 @@
     <string name="hl_icons_filled">Контур із заливкою</string>
     <string name="hl_icons_dots">Крапки</string>
     <string name="hl_icon_sketch">Начерк</string>
-    <string name="hl_icon_w">W з кільцем</string>
-    <string name="hl_icon_leaf">Перо</string>
-    <string name="hl_icon_bars">Стовпчики</string>
-    <string name="hl_icon_rings">Кільця</string>
-    <string name="hl_icon_leaf_line">Перо лінією</string>
+    <string name="hl_icon_w">Знак</string>
+    <string name="hl_icon_leaf">Папір</string>
+    <string name="hl_icon_bars">Острів</string>
+    <string name="hl_icon_rings">Дихання</string>
+    <string name="hl_icon_leaf_line">Точки</string>
     <string name="theme_system">як у системі</string>
     <string name="hl_cd_play">Грати</string>
     <string name="hl_cd_pause">Пауза</string>

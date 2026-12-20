@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.Modifier
@@ -103,4 +105,24 @@ class LibraryShotsTest {
         shot("playing-mark")
     }
 
+
+    @Test
+    fun appIcons() {
+        show {
+            androidx.compose.foundation.layout.Column(Modifier.padding(12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                com.texfi.w0y.data.AppIcon.entries.forEach { icon ->
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                        listOf(0.3f, 0.6f, 1f).forEach { t -> com.texfi.w0y.ui.icons.AlmostAppIcon(icon, t, Modifier.size(82.dp)) }
+                        // Как на рабочем столе: фон и передний слой из ресурсов, середина 72 из 108.
+                        val bgColor = androidx.compose.ui.graphics.Color(if (icon == com.texfi.w0y.data.AppIcon.LEAF) 0xFFF0EEE6 else 0xFF141413)
+                        Box(Modifier.size(82.dp).clipToBounds().background(bgColor), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            icon.background?.let { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(it), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()) }
+                            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon.foreground), null, modifier = Modifier.requiredSize(123.dp))
+                        }
+                    }
+                }
+            }
+        }
+        shot("app-icons")
+    }
 }
