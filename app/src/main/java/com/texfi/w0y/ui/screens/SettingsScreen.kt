@@ -1,5 +1,7 @@
 package com.texfi.w0y.ui.screens
 
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.lazy.itemsIndexed
 
 import androidx.compose.ui.draw.drawBehind
@@ -291,15 +293,18 @@ fun SettingsScreen(
     Box(Modifier.fillMaxSize()) {
     // Фон листа продолжается за островком до самого низа; список кончается над островком.
     Box(Modifier.fillMaxSize().extendUnderIsland().screenBackground())
+    val section = if (island) islandSection?.let { name -> SettingsCategory.entries.firstOrNull { it.name == name } } else null
+    val searching = searchOpen || query.isNotEmpty()
+    // almost: на корне фото гор уходит под строку состояния, поэтому отступ сверху даёт сама шапка.
+    val photoRoot = island && section == null && !searching
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding(),
+            .then(if (photoRoot) Modifier else Modifier.statusBarsPadding()),
     ) {
-        val section = if (island) islandSection?.let { name -> SettingsCategory.entries.firstOrNull { it.name == name } } else null
-        // almost: пока ищешь, крупный заголовок складывается вверх, и строка поиска встаёт на его место.
+        // almost: на корне заголовок живёт на фото внутри списка; в разделе — обычный крупный заголовок.
         androidx.compose.animation.AnimatedVisibility(
-            visible = !(island && section == null && (searchOpen || query.isNotEmpty())),
+            visible = !(island && section == null),
             enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(SEARCH_MS, easing = com.texfi.w0y.ui.theme.HairTokens.EaseOut)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(SEARCH_MS)),
             exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(SEARCH_MS, easing = com.texfi.w0y.ui.theme.HairTokens.EaseOut)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(SEARCH_MS / 2)),
         ) {
@@ -329,11 +334,15 @@ fun SettingsScreen(
             },
         )
         }
-        if (island && section == null) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = island && section == null && searching,
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(SEARCH_MS)) + androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(SEARCH_MS, easing = com.texfi.w0y.ui.theme.HairTokens.EaseOut)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(SEARCH_MS / 2)) + androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(SEARCH_MS, easing = com.texfi.w0y.ui.theme.HairTokens.EaseOut)),
+        ) {
             AlmostSearchLine(
                 query = query,
                 onQuery = { query = it },
-                active = searchOpen,
+                active = true,
                 onActive = { searchOpen = it },
                 onCancel = {
                     query = ""
@@ -390,7 +399,7 @@ fun SettingsScreen(
                     label = "settingsSection",
                 ) { shown ->
                     if (shown == null) {
-                        IslandSettingsRoot(rows = rows, onOpen = {
+                        IslandSettingsRoot(rows = rows, onBack = onClose, onSearch = { searchOpen = true }, onOpen = {
                             tabName = it.name
                             SettingsTabMemory.last = it.name
                             islandSection = it.name
@@ -427,56 +436,163 @@ fun SettingsScreen(
 }
 
 /**
- * Корень настроек в манере almost: без карточек и подложек, как оглавление на бумаге. Раздел —
- * крупное слово чернилами, под ним серым, что внутри; разделы делят тонкие линии во всю ширину.
+ * Корень настроек в манере almost: сверху его фото гор, растворяется в бумаге, на нём крупное
+ * «Настройки». Ниже разделы крупными словами, под каждым серым то, что в нём сейчас выбрано.
+ * Линий нет: разделы держит воздух. Фото при прокрутке отстаёт (параллакс), всё входит по очереди.
  */
 @Composable
-private fun IslandSettingsRoot(rows: List<SettingRow>, onOpen: (SettingsCategory) -> Unit) {
+private fun IslandSettingsRoot(rows: List<SettingRow>, onBack: () -> Unit, onSearch: () -> Unit, onOpen: (SettingsCategory) -> Unit) {
     val colors = LocalW0yColors.current
     val order =
         listOf(
             SettingsCategory.PLAYBACK, SettingsCategory.SOUND, SettingsCategory.LOOK, SettingsCategory.SEARCH_FEEDS,
             SettingsCategory.STORAGE, SettingsCategory.STAND, SettingsCategory.ACCOUNT, SettingsCategory.DATA,
         )
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = com.texfi.w0y.ui.components.bottomContentPadding(start = 18.dp, end = 18.dp, top = 4.dp)) {
-        itemsIndexed(order) { index, category ->
+    val state = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = com.texfi.w0y.ui.components.bottomContentPadding()) {
+        item(key = "photo") { AlmostPhotoHeader(state, onBack) }
+        item(key = "search") { AlmostSearchStub(onSearch, Modifier.hairEnter(1)) }
+        itemsIndexed(order, key = { _, it -> it.name }) { index, category ->
             val title = sentenceCase(stringResource(category.titleRes()))
-            val inside = rows.filter { it.category == category }.take(3).joinToString(", ") { it.title }
+            val inside = rootSummary(rows.filter { it.category == category })
             val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            Column(Modifier.hairEnter(index)) {
-                if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.text.copy(alpha = 0.1f)))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .testTag("settings-section-${category.name}")
-                        .semantics { role = Role.Button }
-                        .pressScale(interaction, pressed = 0.98f)
-                        .clickable(interactionSource = interaction, indication = null) { onOpen(category) }
-                        .padding(vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
+            val pressed by interaction.collectIsPressedAsState()
+            val shift by androidx.compose.animation.core.animateDpAsState(if (pressed) 8.dp else 0.dp, androidx.compose.animation.core.spring(stiffness = 900f), label = "rootShift")
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .hairEnter(index + 2)
+                    .testTag("settings-section-${category.name}")
+                    .semantics { role = Role.Button }
+                    .pressScale(interaction, pressed = 0.98f)
+                    .clickable(interactionSource = interaction, indication = null) { onOpen(category) }
+                    .padding(horizontal = 22.dp, vertical = 13.dp)
+                    .offset(x = shift),
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 24.sp, lineHeight = 28.sp, letterSpacing = (-0.3).sp),
+                    color = colors.text,
+                )
+                if (inside.isNotBlank()) {
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = inside,
+                        transitionSpec = {
+                            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(160)) { it / 2 }) togetherWith
+                                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100))
+                        },
+                        label = "rootSummary",
+                    ) { text ->
                         Text(
-                            title,
-                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 21.sp, lineHeight = 26.sp),
-                            color = colors.text,
+                            text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp),
                         )
-                        if (inside.isNotBlank()) {
-                            Text(
-                                inside,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textMuted,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 3.dp),
-                            )
-                        }
                     }
-                    Spacer(Modifier.width(12.dp))
-                    com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.CHEVRON_RIGHT, colors.textMuted, Modifier.size(16.dp))
                 }
             }
         }
+    }
+}
+
+/** Что сейчас выбрано в разделе, обычными словами: два первых значения выбора и включённые пункты. */
+@Composable
+private fun rootSummary(rows: List<SettingRow>): String {
+    val parts =
+        rows.mapNotNull { row ->
+            when (val c = row.control) {
+                is SettingControl.Choice<*> -> valueText(row)?.let { if (it == it.uppercase() && it.none(Char::isDigit)) sentenceCase(it) else it }
+                is SettingControl.Toggle -> if (c.checked) row.title else null
+                else -> null
+            }
+        }.distinct().take(2)
+    if (parts.isEmpty()) return rows.take(2).joinToString(", ") { it.title }
+    // Первое слово с заглавной, следующие со строчной, но «Wi-Fi» и «МБ» не трогаем.
+    return parts.mapIndexed { i, p ->
+        if (i == 0) p.replaceFirstChar { it.titlecase() } else if (p.getOrNull(1)?.isLowerCase() == true) p.replaceFirstChar { it.lowercase() } else p
+    }.joinToString(", ")
+}
+
+/** Шапка корня: фото гор, снизу растворяется в фон; при открытии мягко приближается, при прокрутке отстаёт. */
+@Composable
+private fun AlmostPhotoHeader(state: androidx.compose.foundation.lazy.LazyListState, onBack: () -> Unit) {
+    val colors = LocalW0yColors.current
+    val moves = com.texfi.w0y.ui.theme.hairLook.motion.moves
+    val enter = remember { androidx.compose.animation.core.Animatable(if (moves) 0f else 1f) }
+    LaunchedEffect(Unit) { if (moves) enter.animateTo(1f, androidx.compose.animation.core.tween(520, easing = com.texfi.w0y.ui.theme.HairTokens.EaseOut)) }
+    val backLabel = stringResource(R.string.common_back)
+    Box(Modifier.fillMaxWidth().height(300.dp).clipToBounds()) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(R.drawable.settings_peak),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier =
+                Modifier.fillMaxSize().graphicsLayer {
+                    val scroll = if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset.toFloat() else size.height
+                    translationY = scroll * 0.45f
+                    val zoom = 1.08f - 0.08f * enter.value
+                    scaleX = zoom
+                    scaleY = zoom
+                    alpha = enter.value * (1f - (scroll / size.height).coerceIn(0f, 1f) * 0.6f)
+                    // Фото само уходит в прозрачность снизу, и под ним видна та же бумага, что везде: без шва.
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                }.drawWithContent {
+                    drawContent()
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black, 0.45f to Color.Black, 1f to Color.Transparent),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
+        )
+        Box(
+            Modifier
+                .statusBarsPadding()
+                .padding(start = 8.dp, top = 4.dp)
+                .size(48.dp)
+                .semantics { contentDescription = backLabel; role = Role.Button }
+                .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.CHEVRON_LEFT, colors.text, Modifier.size(22.dp))
+        }
+        Text(
+            sentenceCase(stringResource(R.string.settings_title)),
+            style = MaterialTheme.typography.displaySmall.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontSize = 40.sp, lineHeight = 44.sp, letterSpacing = (-0.8).sp),
+            color = colors.text,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 22.dp, bottom = 14.dp)
+                    .graphicsLayer {
+                        alpha = enter.value
+                        translationY = (1f - enter.value) * 18.dp.toPx()
+                    },
+        )
+    }
+}
+
+/** Строка поиска на корне — только приглашение: нажатие открывает настоящий поиск сверху. */
+@Composable
+private fun AlmostSearchStub(onSearch: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalW0yColors.current
+    Row(
+        modifier
+            .padding(horizontal = 16.dp)
+            .padding(top = 4.dp, bottom = 14.dp)
+            .fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .background(colors.text.copy(alpha = 0.06f))
+            .testTag("settings-search-open")
+            .clickable(onClick = onSearch)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.SEARCH, colors.textMuted, Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(R.string.settings_search_placeholder), style = MaterialTheme.typography.bodyLarge, color = colors.textMuted, maxLines = 1)
     }
 }
 
@@ -488,14 +604,17 @@ private fun IslandSettingsRoot(rows: List<SettingRow>, onOpen: (SettingsCategory
 private fun AlmostSearchLine(query: String, onQuery: (String) -> Unit, active: Boolean, onActive: (Boolean) -> Unit, onCancel: () -> Unit) {
     val colors = LocalW0yColors.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-    val line by androidx.compose.animation.animateColorAsState(if (active) colors.text else colors.text.copy(alpha = 0.18f), androidx.compose.animation.core.tween(SEARCH_MS), label = "searchLine")
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val line by androidx.compose.animation.animateColorAsState(colors.text.copy(alpha = if (active) 0.09f else 0.06f), androidx.compose.animation.core.tween(SEARCH_MS), label = "searchLine")
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 18.dp)
-            .padding(top = if (active) 10.dp else 0.dp, bottom = 8.dp)
-            .drawBehind { drawLine(line, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), 1.dp.toPx()) }
-            .padding(vertical = 10.dp),
+            .padding(top = 10.dp, bottom = 8.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .background(line)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.SEARCH, colors.textMuted, Modifier.size(18.dp))
@@ -508,7 +627,7 @@ private fun AlmostSearchLine(query: String, onQuery: (String) -> Unit, active: B
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.text),
                 cursorBrush = SolidColor(colors.text),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.fillMaxWidth().testTag("settings-search").onFocusChanged { if (it.isFocused) onActive(true) },
+                modifier = Modifier.fillMaxWidth().testTag("settings-search").focusRequester(focus).onFocusChanged { if (it.isFocused) onActive(true) },
             )
             if (query.isEmpty()) Text(stringResource(R.string.settings_search_placeholder), style = MaterialTheme.typography.bodyLarge, color = colors.textMuted, maxLines = 1)
         }
@@ -711,12 +830,10 @@ private fun CategoryList(
                     )
                 } else MonoHeader(stringResource(g.title))
             } else if (island) {
-                // almost: строки прямо на бумаге, без подложек; делят их тонкие линии во всю ширину.
-                val last = i == entries.lastIndex || entries[i + 1].second == null
-                Column(Modifier.fillMaxWidth()) {
+                // almost: строки прямо на бумаге, без подложек и без линий; входят по очереди.
+                Column(Modifier.fillMaxWidth().then(if (i < 14) Modifier.hairEnter(i) else Modifier)) {
                     SettingRowItem(row, ctx, highlighted = highlighted == row.id)
-                    if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.text.copy(alpha = 0.1f)))
-                }
+                    }
             } else {
                 SettingRowItem(row, ctx, highlighted = highlighted == row.id)
                 RowDivider()
@@ -775,7 +892,7 @@ private fun SearchResults(rows: List<SettingRow>, query: String, onOpen: (Settin
                     }
                     Text(row.description, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-                RowDivider()
+                if (!com.texfi.w0y.ui.theme.isIsland) RowDivider()
             }
         }
     }
@@ -799,7 +916,6 @@ private fun ChoiceSheet(visible: Boolean, row: SettingRow?, onDismiss: () -> Uni
                 // almost: варианты строками, у выбранного — галочка; без пилюль.
                 Column(Modifier.fillMaxWidth()) {
                     typed.options.forEachIndexed { k, option ->
-                        if (k > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.text.copy(alpha = 0.1f)))
                         Row(
                             Modifier
                                 .fillMaxWidth()
@@ -921,9 +1037,21 @@ private fun AlmostRowLine(title: String, control: SettingControl, value: String?
 private fun AlmostDot(checked: Boolean) {
     val colors = LocalW0yColors.current
     val fill by androidx.compose.animation.core.animateFloatAsState(if (checked) 1f else 0f, androidx.compose.animation.core.tween(120), label = "almostDot")
+    // Щелчок: точка на миг подрастает и пружиной садится обратно.
+    val pop = remember { androidx.compose.animation.core.Animatable(1f) }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(checked) {
+        if (first) { first = false; return@LaunchedEffect }
+        pop.snapTo(1.45f)
+        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 700f))
+    }
     Box(
         Modifier
             .size(14.dp)
+            .graphicsLayer {
+                scaleX = pop.value
+                scaleY = pop.value
+            }
             .semantics {
                 role = Role.Switch
                 toggleableState = androidx.compose.ui.state.ToggleableState(checked)

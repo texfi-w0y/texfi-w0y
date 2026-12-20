@@ -69,7 +69,7 @@ class SettingsShotsTest {
     @Test
     fun search() {
         show()
-        compose.onNodeWithTag("settings-search").performClick()
+        compose.onNodeWithTag("settings-search-open").performClick()
         compose.onNodeWithTag("settings-search").performTextInput("кэш")
         shot("search")
     }
