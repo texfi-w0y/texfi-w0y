@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.dp
 import com.texfi.w0y.data.PlayerLayout
 import com.texfi.w0y.data.SongItem
@@ -123,6 +126,86 @@ class PlayerShotsTest {
         // Удержание — панель «Трек».
         compose.onRoot().performTouchInput { longClick(Offset(centerX, height * 0.3f)) }
         shot("track-panel")
+    }
+
+    @Composable
+    private fun Backdrop(content: @Composable () -> Unit) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF5E6470), Color(0xFF3C3642))))) {
+            androidx.compose.runtime.CompositionLocalProvider(com.texfi.w0y.ui.theme.LocalW0yColors provides com.texfi.w0y.ui.screens.overBlurColors()) { content() }
+        }
+    }
+
+    /** Кнопки в полёте: «вперёд» нажата, кадр посреди вылета и падения. */
+    @Test
+    fun keysInFlight() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            W0yTheme(style = UiStyle.ISLAND) {
+                Backdrop {
+                    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+                        var playing by remember { mutableStateOf(true) }
+                        HairTransport(playing = playing, shuffle = false, repeatActive = false, repeatOne = false, onShuffle = {}, onPrevious = {}, onToggle = { playing = !playing }, onNext = {}, onRepeat = {})
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithContentDescription("Следующий", substring = true, ignoreCase = true).performClick()
+        compose.onNodeWithContentDescription("Пауза", substring = true, ignoreCase = true).performClick()
+        compose.mainClock.advanceTimeBy(110)
+        val dir = File("build/player-shots").apply { mkdirs() }
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, "keys-flight.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun lyricsPage() {
+        compose.mainClock.autoAdvance = false
+        val lines = listOf(
+            "Я помню всё, что ты сказала" to 0L,
+            "Как Алла Пугачёва, миллионы алых роз" to 4_000L,
+            "Не забывай меня, пожалуйста" to 8_000L,
+            "Я буду ждать тебя у дома" to 12_000L,
+            "Даже если снег и ночь" to 16_000L,
+        ).map { (t, ms) -> com.texfi.w0y.data.LyricLine(ms, t) }
+        compose.setContent {
+            W0yTheme(style = UiStyle.ISLAND) {
+                Backdrop {
+                    com.texfi.w0y.ui.screens.IslandLyricsPage(
+                        song = song,
+                        lyrics = com.texfi.w0y.data.Lyrics(null, lines, "lrclib"),
+                        translation = null,
+                        positionProvider = { 6_200L },
+                        playing = false,
+                        onSeekLine = {}, loading = false, onClose = {}, onToggle = {}, onPrevious = {}, onNext = {},
+                        size = com.texfi.w0y.data.LyricsSize.MEDIUM, onCycleSize = {},
+                        positionMs = 6_200L, durationMs = 192_000L, onDrag = {}, onDragEnd = {}, translate = {},
+                    )
+                }
+            }
+        }
+        shot("lyrics")
+    }
+
+    @Test
+    fun queueAndViz() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            W0yTheme(style = UiStyle.ISLAND) {
+                Backdrop {
+                    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(16.dp)) {
+                        com.texfi.w0y.ui.screens.AlmostQueueChips(shuffle = true, repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE, endless = false, onShuffle = {}, onRepeat = {}, onEndless = {})
+                        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
+                        listOf("Не забывай меня" to "mistqkw", "Пещера" to "c0li", "Хочу быть с ней" to "mistqkw", "Подскажи мне кто я" to "c0li").forEachIndexed { i, (t, a) ->
+                            com.texfi.w0y.ui.screens.AlmostQueueRow(i, song.copy(id = "q$i", title = t, artist = a), i == 1, i == 0, false, { 0f }, {}, null, {}, if (i > 1) ({}) else null, {}, {})
+                        }
+                        androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
+                        com.texfi.w0y.ui.components.AlmostVizPicker("Визуализатор", com.texfi.w0y.ui.components.visualizerChoices(UiStyle.ISLAND), com.texfi.w0y.data.VisualizerStyle.BOUNCE) {}
+                    }
+                }
+            }
+        }
+        shot("queue-viz")
     }
 
     @Test

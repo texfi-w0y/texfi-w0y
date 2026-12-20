@@ -1155,4 +1155,10 @@
     <string name="dial_open">Відкрити</string>
     <string name="stats_hours_note">Це приблизно %1$d год</string>
     <string name="stats_plays_count">Прослуховувань: %1$d</string>
+    <string name="queue_chip_repeat_one">Повтор одного</string>
+    <string name="queue_chip_endless">Без кінця</string>
+    <string name="viz_almost_pillars">Стовпці</string>
+    <string name="viz_almost_bounce">Точки</string>
+    <string name="viz_almost_string">Лінія</string>
+    <string name="viz_almost_loop">Кільце</string>
 </resources>

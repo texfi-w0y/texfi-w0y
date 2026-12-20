@@ -1155,4 +1155,10 @@
     <string name="dial_open">Otwórz</string>
     <string name="stats_hours_note">To około %1$d godz.</string>
     <string name="stats_plays_count">Odtworzeń: %1$d</string>
+    <string name="queue_chip_repeat_one">Powtórz jeden</string>
+    <string name="queue_chip_endless">Bez końca</string>
+    <string name="viz_almost_pillars">Słupki</string>
+    <string name="viz_almost_bounce">Kropki</string>
+    <string name="viz_almost_string">Linia</string>
+    <string name="viz_almost_loop">Pierścień</string>
 </resources>

@@ -255,7 +255,7 @@ internal fun HairStandLayer(
                         onTouch()
                     }
                     if (settings.standVisualizer) {
-                        val styles = VisualizerStyle.entries.filter { it.hair }
+                        val styles = com.texfi.w0y.ui.components.visualizerChoices(settings.uiStyle)
                         val current = settings.visualizerStyle.forUi(settings.uiStyle)
                         StandChip(stringResource(current.label), false) {
                             viewModel.setVisualizerStyle(styles[(styles.indexOf(current) + 1).mod(styles.size)])

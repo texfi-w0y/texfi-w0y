@@ -218,7 +218,7 @@ enum class LyricsSize(@StringRes val label: Int, val sp: Int) {
  * Стиль визуализатора. Первые четыре — для Pixel, последние два — для
  * Smooth; если выбран стиль чужого оформления, берётся ближайший свой.
  */
-enum class VisualizerStyle(@StringRes val label: Int, val smooth: Boolean, val hair: Boolean = false) {
+enum class VisualizerStyle(@StringRes val label: Int, val smooth: Boolean, val hair: Boolean = false, val almost: Boolean = false) {
     SEGMENTS(R.string.viz_segments, false),
     RING(R.string.viz_ring, false),
     SCOPE(R.string.viz_scope, false),
@@ -243,6 +243,18 @@ enum class VisualizerStyle(@StringRes val label: Int, val smooth: Boolean, val h
 
     /** Hairline: точки — матрица круглых точек, горят по уровню полос, пик — акцентом. */
     DOTS(R.string.viz_dots, false, hair = true),
+
+    /** almost: толстые капсулы на пружинах — подпрыгивают с перелётом и оседают. */
+    PILLARS(R.string.viz_almost_pillars, false, almost = true),
+
+    /** almost: мячики, которые звук подбрасывает, а они падают и садятся. */
+    BOUNCE(R.string.viz_almost_bounce, false, almost = true),
+
+    /** almost: одна толстая струна, по ней бежит волна. */
+    STRING(R.string.viz_almost_string, false, almost = true),
+
+    /** almost: толстое кольцо дышит от баса и вспухает по спектру. */
+    LOOP(R.string.viz_almost_loop, false, almost = true),
 }
 
 /** Что занимает место обложки в плеере. */

@@ -86,6 +86,9 @@ import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
 import com.texfi.w0y.R
 import com.texfi.w0y.data.QueueMode
 import com.texfi.w0y.data.EditKind
@@ -397,14 +400,24 @@ fun PlayerScreen(
                     selected = layouts.indexOf(layout),
                     onSelect = { viewModel.setPlayerLayout(layouts[it]) },
                 )
-                val styles = com.texfi.w0y.data.VisualizerStyle.entries.filter { it.hair }
-                MenuChips(
-                    title = stringResource(R.string.player_visualizer),
-                    hint = null,
-                    options = styles.map { stringResource(it.label) },
-                    selected = styles.indexOf(settings.visualizerStyle.forUi(settings.uiStyle)),
-                    onSelect = { viewModel.setVisualizerStyle(styles[it]) },
-                )
+                val styles = com.texfi.w0y.ui.components.visualizerChoices(settings.uiStyle)
+                if (island) {
+                    // almost: выбор плитками с живыми превью, а не словами.
+                    com.texfi.w0y.ui.components.AlmostVizPicker(
+                        title = stringResource(R.string.player_visualizer),
+                        styles = styles,
+                        selected = settings.visualizerStyle.forUi(settings.uiStyle),
+                        onSelect = viewModel::setVisualizerStyle,
+                    )
+                } else {
+                    MenuChips(
+                        title = stringResource(R.string.player_visualizer),
+                        hint = null,
+                        options = styles.map { stringResource(it.label) },
+                        selected = styles.indexOf(settings.visualizerStyle.forUi(settings.uiStyle)),
+                        onSelect = { viewModel.setVisualizerStyle(styles[it]) },
+                    )
+                }
                 PixelButton(
                     stringResource(R.string.player_stand),
                     onClick = { panel = null; onStand() },
@@ -419,6 +432,19 @@ fun PlayerScreen(
     fun LazyListScope.tabItems(tab: PlayerTab, dials: DialSet) {
             when (tab) {
                 PlayerTab.QUEUE -> {
+                    if (island) {
+                        item(key = "queue-chips") {
+                            AlmostQueueChips(
+                                shuffle = state.shuffle,
+                                repeatMode = state.repeatMode,
+                                endless = queueMode == QueueMode.RADIO,
+                                onShuffle = viewModel.player::toggleShuffle,
+                                onRepeat = viewModel.player::cycleRepeat,
+                                onEndless = { viewModel.setQueueMode(if (queueMode == QueueMode.RADIO) QueueMode.ORDER else QueueMode.RADIO) },
+                                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+                            )
+                        }
+                    }
                     itemsIndexed(state.queue, key = { index, _ -> queueKeys.getOrElse(index) { "q$index" } }) { index, item ->
                         val removable = index != state.currentIndex
                         val protection = com.texfi.w0y.ui.components.LocalDeleteProtection.current
@@ -434,6 +460,7 @@ fun PlayerScreen(
                                 index = index,
                                 song = item,
                                 active = index == state.currentIndex,
+                                played = index < state.currentIndex,
                                 lifted = dragFrom == index,
                                 liftOffset = { if (dragFrom == index) dragOffset else 0f },
                                 onClick = { viewModel.player.playAt(index) },
@@ -864,6 +891,8 @@ fun PlayerScreen(
                             loading = lyricsLoading,
                             onClose = { lyricsOn = false },
                             onToggle = viewModel.player::togglePlayPause,
+                            onPrevious = viewModel.player::skipPrevious,
+                            onNext = { viewModel.player.skipNext() },
                             size = settings.lyricsSize,
                             onCycleSize = { viewModel.setLyricsSize(LyricsSize.entries[(settings.lyricsSize.ordinal + 1) % LyricsSize.entries.size]) },
                             positionMs = dragPosition ?: position,
@@ -1692,6 +1721,7 @@ private fun QueueRow(
     index: Int,
     song: SongItem,
     active: Boolean,
+    played: Boolean = false,
     lifted: Boolean,
     liftOffset: () -> Float,
     onClick: () -> Unit,
@@ -1712,6 +1742,10 @@ private fun QueueRow(
             cancel = stringResource(R.string.library_cancel),
             onDismiss = { menuOpen = false },
         )
+    }
+    if (com.texfi.w0y.ui.theme.isIsland) {
+        AlmostQueueRow(index, song, active, played, lifted, liftOffset, onClick, if (rowActions.isNotEmpty()) ({ menuOpen = true }) else null, onMeasured, onDragStart, onDrag, onDragEnd)
+        return
     }
     Column(Modifier.fillMaxWidth().graphicsLayer { translationY = liftOffset() }) {
     Row(
@@ -1784,6 +1818,171 @@ private fun QueueRow(
     if (hair) {
         Box(Modifier.fillMaxWidth().height(com.texfi.w0y.ui.theme.hairLook.line).background(colors.border.copy(alpha = 0.6f)))
     }
+    }
+}
+
+/**
+ * Строка очереди almost: обложка, название жирнее, исполнитель тише. Играющая — с
+ * качающимися линиями поверх обложки, сыгранные бледнеют. При открытии строки падают
+ * сверху по очереди и садятся с отскоком.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun AlmostQueueRow(
+    index: Int,
+    song: SongItem,
+    active: Boolean,
+    played: Boolean,
+    lifted: Boolean,
+    liftOffset: () -> Float,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    onMeasured: (Float) -> Unit,
+    onDragStart: (() -> Unit)?,
+    onDrag: (Float) -> Unit,
+    onDragEnd: () -> Unit,
+) {
+    val colors = LocalW0yColors.current
+    val motion = com.texfi.w0y.ui.theme.hairLook.motion
+    val drop = remember { androidx.compose.animation.core.Animatable(if (motion.moves && index < 14) -1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (drop.value < 0f) {
+            kotlinx.coroutines.delay(index * 28L)
+            drop.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f))
+        }
+    }
+    val dim by androidx.compose.animation.core.animateFloatAsState(if (played) 0.45f else 1f, com.texfi.w0y.ui.components.hairSpec(com.texfi.w0y.ui.theme.HairTokens.MID_MS), label = "queueDim")
+    val lift by androidx.compose.animation.core.animateFloatAsState(if (lifted) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f), label = "queueLift")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .onSizeChanged { onMeasured(it.height.toFloat()) }
+            .graphicsLayer {
+                val d = drop.value
+                translationY = liftOffset() + d * 28.dp.toPx()
+                alpha = (1f + d * 1.5f).coerceIn(0f, 1f) * dim
+                rotationZ = d * -2f
+                val k = 1f + 0.03f * lift
+                scaleX = k; scaleY = k
+            }
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.text.copy(alpha = 0.08f * lift))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(50.dp).clip(RoundedCornerShape(10.dp)).background(colors.text.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+            coil3.compose.AsyncImage(
+                model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current).data(com.texfi.w0y.data.Thumbnails.sized(song.thumbnailUrl, com.texfi.w0y.data.Thumbnails.ROW)).build(),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+            if (active) {
+                Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.4f)))
+                com.texfi.w0y.ui.components.HairPlayingMark(Modifier.size(24.dp), rect = true, boxed = false)
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = song.title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold, fontSize = 17.sp),
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = song.artist,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        onDragStart?.let { start ->
+            Spacer(Modifier.width(6.dp))
+            DragGrip(onStart = start, onDrag = onDrag, onEnd = onDragEnd)
+        }
+    }
+}
+
+/**
+ * Три переключателя над очередью: перемешать, повтор (весь список, один трек) и «без
+ * конца» — когда список кончится, дальше пойдут похожие. Включённый заливается чернилами
+ * кругом от знака, а сам знак подпрыгивает и садится.
+ */
+@Composable
+internal fun AlmostQueueChips(
+    shuffle: Boolean,
+    repeatMode: Int,
+    endless: Boolean,
+    onShuffle: () -> Unit,
+    onRepeat: () -> Unit,
+    onEndless: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AlmostChip(com.texfi.w0y.ui.icons.HairGlyph.SHUFFLE, stringResource(R.string.player_cd_shuffle), shuffle, onShuffle, Modifier.weight(1f))
+        val one = repeatMode == Player.REPEAT_MODE_ONE
+        AlmostChip(
+            if (one) com.texfi.w0y.ui.icons.HairGlyph.REPEAT_ONE else com.texfi.w0y.ui.icons.HairGlyph.REPEAT,
+            stringResource(if (one) R.string.queue_chip_repeat_one else R.string.player_cd_repeat),
+            repeatMode != Player.REPEAT_MODE_OFF,
+            onRepeat,
+            Modifier.weight(1f),
+        )
+        AlmostChip(com.texfi.w0y.ui.icons.HairGlyph.INFINITY, stringResource(R.string.queue_chip_endless), endless, onEndless, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun AlmostChip(glyph: com.texfi.w0y.ui.icons.HairGlyph, label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalW0yColors.current
+    val still = com.texfi.w0y.ui.theme.hairLook.motion == com.texfi.w0y.ui.theme.MotionLevel.OFF
+    val fill by androidx.compose.animation.core.animateFloatAsState(
+        if (on) 1f else 0f,
+        if (still) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 520f),
+        label = "chipFill",
+    )
+    val hop = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(on) {
+        if (!on || still || hop.isRunning) return@LaunchedEffect
+        hop.snapTo(-1f)
+        hop.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 600f))
+    }
+    val ink = androidx.compose.ui.graphics.lerp(colors.text, colors.background, fill)
+    val tap = com.texfi.w0y.ui.components.rememberTapHaptic()
+    Column(
+        modifier
+            .height(68.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.text.copy(alpha = 0.1f))
+            .drawBehind {
+                // Заливка растёт кругом от знака.
+                if (fill > 0f) {
+                    val c = Offset(size.width / 2f, 24.dp.toPx())
+                    val r = kotlin.math.hypot(size.width, size.height) * fill
+                    drawCircle(colors.text, r, c)
+                }
+            }
+            .semantics { selected = on }
+            .clickable { tap(); onClick() }
+            .padding(horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        com.texfi.w0y.ui.icons.HairIcon(
+            glyph,
+            ink,
+            Modifier.size(22.dp).graphicsLayer {
+                translationY = hop.value * 10.dp.toPx()
+                rotationZ = hop.value * 12f
+            },
+            weight = 2.2.dp,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

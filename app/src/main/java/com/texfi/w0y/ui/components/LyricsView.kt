@@ -129,9 +129,11 @@ fun LyricsView(
         itemsIndexed(lines, key = { i, line -> "$i-${line.timeMs}" }) { index, line ->
             val distance = if (active < 0) 3 else abs(index - active)
             val isActive = index == active
+            val almost = big && island && !centered
             val color by animateColorAsState(
                 when {
                     isActive -> colors.text
+                    almost -> colors.text.copy(alpha = if (index < active) 0.2f else if (distance == 1) 0.4f else 0.28f)
                     big -> colors.text.copy(alpha = if (distance == 1) 0.42f else 0.26f)
                     distance == 1 -> colors.textMuted
                     else -> colors.textMuted.copy(alpha = 0.45f)
@@ -143,18 +145,29 @@ fun LyricsView(
                 TextStyle(
                     // Hairline New: текст песни тем же гротеском, что весь экран.
                     fontFamily = if (island) com.texfi.w0y.ui.theme.GeologicaFamily else null,
-                    letterSpacing = if (island) (-0.3).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-                    fontSize = if (isActive && !big) base * (if (hair) 1.2f else 1.12f) else base,
-                    lineHeight = base * 1.35f,
+                    letterSpacing = if (big && island && !centered) (-0.8).sp else if (island) (-0.3).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                    fontSize = if (almost) base * ALMOST_SIZE else if (isActive && !big) base * (if (hair) 1.2f else 1.12f) else base,
+                    lineHeight = if (almost) base * ALMOST_SIZE * 1.16f else base * 1.35f,
                     fontWeight = if (big) FontWeight.ExtraBold else if (isActive) FontWeight.Bold else FontWeight.SemiBold,
                     textAlign = if (centered) TextAlign.Center else TextAlign.Start,
                 )
             // Крупная страница: размер не меняется скачком (перенос строк не прыгает),
             // звучащая строка плавно «подъезжает» масштабом от левого края.
             val scale by androidx.compose.animation.core.animateFloatAsState(
-                if (big && isActive) BIG_ACTIVE_SCALE else 1f,
-                androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 260f),
+                if (almost) (if (isActive) 1f else ALMOST_REST_SCALE) else if (big && isActive) BIG_ACTIVE_SCALE else 1f,
+                // almost: звучащая строка «садится» с лёгким отскоком.
+                androidx.compose.animation.core.spring(dampingRatio = if (almost) 0.55f else 0.8f, stiffness = if (almost) 380f else 260f),
                 label = "lyricScale",
+            )
+            // almost: спетая строка уходит вверх и тает, будто её сдувает; следующие ждут чуть ниже.
+            val lift by androidx.compose.animation.core.animateFloatAsState(
+                when {
+                    !almost || isActive -> 0f
+                    index < active -> -1f
+                    else -> 1f
+                },
+                androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 220f),
+                label = "lyricLift",
             )
             val bar by androidx.compose.animation.core.animateFloatAsState(
                 if (isActive) 1f else 0f,
@@ -170,6 +183,8 @@ fun LyricsView(
                             Modifier.padding(end = 28.dp).graphicsLayer {
                                 scaleX = scale
                                 scaleY = scale
+                                translationY = lift * 6.dp.toPx()
+                                rotationZ = if (lift < 0f) lift * 0.8f else 0f
                                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
                             }
                         } else {
@@ -179,7 +194,7 @@ fun LyricsView(
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSeek(line.timeMs) }
                     // Hairline New: звучащая строка отмечена чертой акцента слева (у выровненных влево).
                     .then(
-                        if (island && !centered) {
+                        if (island && !centered && !almost) {
                             // Черта растёт от середины строки, когда строка начинает звучать, и так же сходит.
                             Modifier.drawBehind {
                                 if (bar > 0f) {
@@ -194,7 +209,9 @@ fun LyricsView(
                     )
                     .padding(vertical = 8.dp),
             ) {
-                if (isActive && line.words.isNotEmpty()) {
+                if (almost && isActive) {
+                    KaraokeLine(line, lines.getOrNull(index + 1)?.timeMs, shifted, playing, style, colors.text)
+                } else if (isActive && line.words.isNotEmpty()) {
                     Text(
                         buildAnnotatedString {
                             line.words.forEachIndexed { i, word ->
@@ -260,3 +277,97 @@ private const val TICK_MS = 120L
 private const val USER_PAUSE_MS = 3_500L
 private const val FADE = 0.12f
 private const val BIG_ACTIVE_SCALE = 1.1f
+private const val ALMOST_SIZE = 1.3f
+private const val ALMOST_REST_SCALE = 0.92f
+
+/**
+ * Звучащая строка almost: чернила заливают её слева направо по ходу пения, строка за
+ * строкой переноса. С пословными метками заливка идёт по словам, без них — равномерно
+ * до начала следующей строки (не дольше, чем строку можно спеть). Ход берётся каждый
+ * кадр, поэтому заливка течёт, а не прыгает тиками.
+ */
+@Composable
+private fun KaraokeLine(line: LyricLine, nextMs: Long?, position: () -> Long, playing: Boolean, style: TextStyle, ink: Color) {
+    var now by remember { mutableLongStateOf(position()) }
+    LaunchedEffect(playing, line) {
+        now = position()
+        while (playing) androidx.compose.runtime.withFrameMillis { now = position() }
+    }
+    var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    val text = line.text
+    Text(
+        text,
+        style = style,
+        color = ink,
+        onTextLayout = { layout = it },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val l = layout ?: return@drawWithContent
+                    val filled = karaokeChars(line, nextMs, now) * text.length
+                    // Незалитое гасим: по каждой строке переноса — от залитого края до конца.
+                    for (i in 0 until l.lineCount) {
+                        val start = l.getLineStart(i)
+                        val end = l.getLineEnd(i, visibleEnd = true)
+                        val left = l.getLineLeft(i)
+                        val right = l.getLineRight(i)
+                        val edge = when {
+                            filled >= end -> right
+                            filled <= start -> left
+                            else -> {
+                                val c = filled.toInt().coerceIn(start, end - 1)
+                                val a = l.getHorizontalPosition(c, true)
+                                val b = l.getHorizontalPosition((c + 1).coerceAtMost(end), true)
+                                a + (b - a) * (filled - c)
+                            }
+                        }
+                        if (edge >= right) continue
+                        val soft = 18.dp.toPx()
+                        drawRect(
+                            Brush.horizontalGradient(
+                                0f to Color.Black,
+                                1f to Color.Black.copy(alpha = KARAOKE_DIM),
+                                startX = edge - soft,
+                                endX = edge,
+                            ),
+                            topLeft = androidx.compose.ui.geometry.Offset(edge - soft, l.getLineTop(i)),
+                            size = androidx.compose.ui.geometry.Size(soft, l.getLineBottom(i) - l.getLineTop(i)),
+                            blendMode = BlendMode.DstIn,
+                        )
+                        drawRect(
+                            Color.Black.copy(alpha = KARAOKE_DIM),
+                            topLeft = androidx.compose.ui.geometry.Offset(edge, l.getLineTop(i)),
+                            size = androidx.compose.ui.geometry.Size(this.size.width - edge, l.getLineBottom(i) - l.getLineTop(i)),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                },
+    )
+}
+
+private const val KARAOKE_DIM = 0.4f
+
+/** Доля строки, которая уже спета, от 0 до 1. */
+internal fun karaokeChars(line: LyricLine, nextMs: Long?, now: Long): Float {
+    val text = line.text
+    if (text.isEmpty()) return 1f
+    if (line.words.isNotEmpty()) {
+        // Слово заливается от своей метки до метки следующего.
+        var chars = 0
+        line.words.forEachIndexed { i, w ->
+            val from = w.timeMs
+            val to = line.words.getOrNull(i + 1)?.timeMs ?: (nextMs ?: (from + 600L)).coerceAtMost(from + 1200L)
+            val k = ((now - from).toFloat() / (to - from).coerceAtLeast(1L)).coerceIn(0f, 1f)
+            val len = w.text.length + if (i != line.words.lastIndex) 1 else 0
+            if (k <= 0f) return (chars.toFloat() / text.length).coerceIn(0f, 1f)
+            if (k < 1f) return ((chars + w.text.length * k) / text.length).coerceIn(0f, 1f)
+            chars += len
+        }
+        return 1f
+    }
+    val span = ((nextMs ?: (line.timeMs + 4000L)) - line.timeMs).coerceIn(600L, maxOf(1500L, text.length * 110L))
+    return ((now - line.timeMs).toFloat() / span).coerceIn(0f, 1f)
+}

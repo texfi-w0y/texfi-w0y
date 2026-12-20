@@ -48,27 +48,54 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /** Стиль визуализатора под оформление: чужой заменяется ближайшим своим. */
-fun VisualizerStyle.forUi(style: UiStyle): VisualizerStyle =
-    when (style) {
+fun VisualizerStyle.forUi(style: UiStyle): VisualizerStyle {
+    if (style == UiStyle.ISLAND) {
+        return if (almost) this else when (this) {
+            VisualizerStyle.SEGMENTS, VisualizerStyle.MOSAIC, VisualizerStyle.BARS, VisualizerStyle.LINES, VisualizerStyle.TERRAIN -> VisualizerStyle.PILLARS
+            VisualizerStyle.DOTS -> VisualizerStyle.BOUNCE
+            VisualizerStyle.RING, VisualizerStyle.ORBIT, VisualizerStyle.PULSE -> VisualizerStyle.LOOP
+            else -> VisualizerStyle.STRING
+        }
+    }
+    // Вне almost его стили заменяются ближайшими Hairline, а те — своими для оформления.
+    val base = when (this) {
+        VisualizerStyle.PILLARS -> VisualizerStyle.LINES
+        VisualizerStyle.BOUNCE -> VisualizerStyle.DOTS
+        VisualizerStyle.STRING -> VisualizerStyle.HORIZON
+        VisualizerStyle.LOOP -> VisualizerStyle.ORBIT
+        else -> this
+    }
+    return when (style) {
         UiStyle.PIXEL ->
-            when (this) {
+            when (base) {
                 VisualizerStyle.BARS, VisualizerStyle.LINES, VisualizerStyle.TERRAIN -> VisualizerStyle.SEGMENTS
                 VisualizerStyle.WAVE, VisualizerStyle.ORBIT, VisualizerStyle.PULSE, VisualizerStyle.HORIZON -> VisualizerStyle.SCOPE
                 VisualizerStyle.DOTS -> VisualizerStyle.MOSAIC
-                else -> this
+                else -> base
             }
         UiStyle.SMOOTH ->
-            when (this) {
+            when (base) {
                 VisualizerStyle.SEGMENTS, VisualizerStyle.MOSAIC, VisualizerStyle.LINES, VisualizerStyle.DOTS -> VisualizerStyle.BARS
                 VisualizerStyle.SCOPE, VisualizerStyle.RING, VisualizerStyle.ORBIT, VisualizerStyle.TERRAIN, VisualizerStyle.PULSE, VisualizerStyle.HORIZON -> VisualizerStyle.WAVE
-                else -> this
+                else -> base
             }
-        UiStyle.HAIRLINE, UiStyle.ISLAND ->
-            when (this) {
+        else ->
+            when (base) {
                 VisualizerStyle.SEGMENTS, VisualizerStyle.MOSAIC, VisualizerStyle.BARS -> VisualizerStyle.LINES
                 VisualizerStyle.SCOPE, VisualizerStyle.RING, VisualizerStyle.WAVE -> VisualizerStyle.ORBIT
-                else -> this
+                else -> base
             }
+    }
+}
+
+/** Какие визуализаторы предлагать в выборе для оформления. */
+fun visualizerChoices(style: UiStyle): List<VisualizerStyle> =
+    VisualizerStyle.entries.filter {
+        when {
+            style == UiStyle.ISLAND -> it.almost
+            style.hairBased -> it.hair
+            else -> !it.hair && !it.almost && it.smooth == (style != UiStyle.PIXEL)
+        }
     }
 
 /**
@@ -108,9 +135,11 @@ fun Visualizer(
     val peaks = remember { FloatArray(BANDS) }
     val history = remember { Array(HISTORY) { FloatArray(BANDS) } }
     var historyHead by remember { mutableLongStateOf(0L) }
+    val almost = remember { AlmostViz(BANDS) }
     var frame by remember { mutableLongStateOf(0L) }
     val isPlaying by rememberUpdatedState(playing)
     val gain by rememberUpdatedState(sensitivity)
+    val styleNow by rememberUpdatedState(style)
 
     DisposableEffect(visible) {
         if (visible) bus.attach()
@@ -121,6 +150,7 @@ fun Visualizer(
         val frameMs = 1000L / (if (reduceMotion) 10 else fps.coerceIn(30, 60))
         withContext(Dispatchers.Default) {
             var idle = 0
+            var lastStep = 0L
             while (isActive) {
                 val started = System.nanoTime()
                 if (isPlaying) {
@@ -133,6 +163,7 @@ fun Visualizer(
                 }
                 synchronized(levels) {
                     analyzer.levels.copyInto(levels)
+                    if (styleNow.almost) almost.step(levels, if (lastStep == 0L) frameMs / 1000f else (started - lastStep) / 1e9f)
                     for (i in 0 until BANDS) peaks[i] = maxOf(levels[i], peaks[i] - PEAK_FALL)
                     if (frame % HISTORY_EVERY == 0L) {
                         historyHead++
@@ -141,6 +172,7 @@ fun Visualizer(
                     val step = analyzer.samples.size / WAVE_POINTS
                     for (i in 0 until WAVE_POINTS) wave[i] = if (isPlaying) analyzer.samples[i * step] * gain else wave[i] * 0.85f
                 }
+                lastStep = started
                 frame++
                 // Пауза: когда всё осело, кадры больше не нужны.
                 val wait = if (idle > IDLE_FRAMES) IDLE_MS else frameMs - (System.nanoTime() - started) / 1_000_000
@@ -180,6 +212,7 @@ fun Visualizer(
                     VisualizerStyle.PULSE -> hairPulse(levels, history, historyHead, frame, analyzer.bass, colors.text, Contrast.ensure(colors.accent, colors.surface), colors.border, look.line.toPx())
                     VisualizerStyle.HORIZON -> hairHorizon(levels, history, historyHead, frame, colors.text, Contrast.ensure(colors.accent, colors.surface), colors.border, look.line.toPx())
                     VisualizerStyle.DOTS -> hairDots(levels, peaks, colors.text, Contrast.ensure(colors.accent, colors.surface))
+                    VisualizerStyle.PILLARS, VisualizerStyle.BOUNCE, VisualizerStyle.STRING, VisualizerStyle.LOOP -> almostViz(style, almost, colors.text)
                 }
             }
         }

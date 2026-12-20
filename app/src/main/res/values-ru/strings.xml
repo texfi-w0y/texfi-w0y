@@ -1155,4 +1155,10 @@
     <string name="dial_open">Открыть</string>
     <string name="stats_hours_note">Это примерно %1$d ч</string>
     <string name="stats_plays_count">Прослушиваний: %1$d</string>
+    <string name="queue_chip_repeat_one">Повтор одного</string>
+    <string name="queue_chip_endless">Без конца</string>
+    <string name="viz_almost_pillars">Столбцы</string>
+    <string name="viz_almost_bounce">Точки</string>
+    <string name="viz_almost_string">Линия</string>
+    <string name="viz_almost_loop">Кольцо</string>
 </resources>

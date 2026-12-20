@@ -1513,7 +1513,7 @@ private fun settingsRows(
                 title = stringResource(R.string.viz_style_title),
                 description = stringResource(R.string.viz_style_desc),
                 keywords = "visualizer spectrum",
-                control = SettingControl.Choice(com.texfi.w0y.data.VisualizerStyle.entries.filter { if (settings.uiStyle.hairBased) it.hair else (!it.hair && it.smooth == (settings.uiStyle != com.texfi.w0y.data.UiStyle.PIXEL)) }, settings.visualizerStyle.forUi(settings.uiStyle), { stringResource(it.label) }, viewModel::setVisualizerStyle),
+                control = SettingControl.Choice(com.texfi.w0y.ui.components.visualizerChoices(settings.uiStyle), settings.visualizerStyle.forUi(settings.uiStyle), { stringResource(it.label) }, viewModel::setVisualizerStyle),
             ),
         )
         add(

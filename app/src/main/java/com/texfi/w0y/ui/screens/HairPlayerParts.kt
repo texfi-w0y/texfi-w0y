@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import com.texfi.w0y.ui.theme.HairTitleStyle
@@ -1016,10 +1017,12 @@ internal fun openOutputSwitcher(context: android.content.Context) {
 private enum class AlmostKey { PREV, NEXT }
 
 /**
- * Кнопки almost: сплошные знаки без кругов, как у Apple. «Назад» и «вперёд» — два
- * треугольника, Play крупнее. Под пальцем знак сжимается и за ним проступает мягкий
- * круг; Play и пауза меняются поворотом с растворением. Перемешать и повтор по краям,
- * тише; включённые — в полный цвет с точкой под знаком.
+ * Кнопки almost: сплошные знаки без кругов. У каждой своя физика на пружинах:
+ *
+ * - «вперёд» — пара треугольников вылетает вправо с подъёмом, новая падает сверху и
+ *   приземляется с отскоком; «назад» — то же зеркально;
+ * - Play и пауза — старый знак проваливается вниз с наклоном, новый падает сверху.
+ *
  */
 @Composable
 private fun AlmostTransport(
@@ -1035,28 +1038,114 @@ private fun AlmostTransport(
     showShuffle: Boolean,
 ) {
     val colors = LocalW0yColors.current
-    Row(Modifier.fillMaxWidth().height(84.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        AlmostSideToggle(HairGlyph.SHUFFLE, stringResource(R.string.player_cd_shuffle), shuffle && showShuffle, if (showShuffle) onShuffle else ({}), Modifier.graphicsLayer { alpha = if (showShuffle) 1f else 0f })
-        AlmostKeyButton(stringResource(R.string.hl_cd_prev), onPrevious, 64.dp) { AlmostSkipGlyph(AlmostKey.PREV, colors.text) }
-        val playLabel = stringResource(if (playing) R.string.hl_cd_pause else R.string.hl_cd_play)
-        AlmostKeyButton(playLabel, onToggle, 84.dp) {
-            val fade = hairSpec<Float>(HairTokens.SHORT_MS)
-            androidx.compose.animation.AnimatedContent(
-                targetState = playing,
-                transitionSpec = {
-                    (androidx.compose.animation.fadeIn(fade) + androidx.compose.animation.scaleIn(fade, initialScale = 0.6f))
-                        .togetherWith(androidx.compose.animation.fadeOut(fade) + androidx.compose.animation.scaleOut(fade, targetScale = 0.6f))
-                },
-                label = "almostPlay",
-            ) { on -> AlmostPlayGlyph(on, colors.text) }
+    // Перемешать и повтор живут над очередью (AlmostQueueChips): здесь только три кнопки.
+    Row(Modifier.fillMaxWidth().height(84.dp).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        AlmostSkipButton(AlmostKey.PREV, stringResource(R.string.hl_cd_prev), onPrevious, colors.text)
+        AlmostPlayButton(playing, stringResource(if (playing) R.string.hl_cd_pause else R.string.hl_cd_play), onToggle, colors.text)
+        AlmostSkipButton(AlmostKey.NEXT, stringResource(R.string.hl_cd_next), onNext, colors.text)
+    }
+}
+
+/** Три кнопки без перемешать и повтора, мельче: для страницы текста. */
+@Composable
+internal fun AlmostKeys(playing: Boolean, onPrevious: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalW0yColors.current
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        AlmostSkipButton(AlmostKey.PREV, stringResource(R.string.hl_cd_prev), onPrevious, colors.text, scale = 0.75f)
+        AlmostPlayButton(playing, stringResource(if (playing) R.string.hl_cd_pause else R.string.hl_cd_play), onToggle, colors.text, box = 60.dp, glyph = 30.dp)
+        AlmostSkipButton(AlmostKey.NEXT, stringResource(R.string.hl_cd_next), onNext, colors.text, scale = 0.75f)
+    }
+}
+
+/** Пружина приземления: заметный, но короткий отскок. */
+private fun <T> landing() = androidx.compose.animation.core.spring<T>(dampingRatio = 0.42f, stiffness = 520f)
+
+/**
+ * Play/пауза. Смена состояния (по нажатию или снаружи, с наушников) роняет старый знак
+ * вниз с наклоном, новый падает сверху и садится с отскоком.
+ */
+@Composable
+private fun AlmostPlayButton(playing: Boolean, description: String, onClick: () -> Unit, ink: androidx.compose.ui.graphics.Color, box: Dp = 84.dp, glyph: Dp = 40.dp) {
+    val still = com.texfi.w0y.ui.theme.hairLook.motion == com.texfi.w0y.ui.theme.MotionLevel.OFF
+    var old by remember { mutableStateOf<Boolean?>(null) }
+    var shown by remember { mutableStateOf(playing) }
+    val out = remember { androidx.compose.animation.core.Animatable(1f) }
+    val drop = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(playing) {
+        if (playing == shown) return@LaunchedEffect
+        if (still) { shown = playing; return@LaunchedEffect }
+        old = shown
+        shown = playing
+        out.snapTo(0f)
+        drop.snapTo(-1f)
+        kotlinx.coroutines.coroutineScope {
+            launch { out.animateTo(1f, androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.FastOutLinearInEasing)) }
+            launch { kotlinx.coroutines.delay(50); drop.animateTo(0f, landing()) }
         }
-        AlmostKeyButton(stringResource(R.string.hl_cd_next), onNext, 64.dp) { AlmostSkipGlyph(AlmostKey.NEXT, colors.text) }
-        AlmostSideToggle(
-            if (repeatOne) HairGlyph.REPEAT_ONE else HairGlyph.REPEAT,
-            stringResource(if (repeatOne) R.string.player_repeat_one else R.string.player_cd_repeat),
-            repeatActive,
-            onRepeat,
-        )
+        old = null
+    }
+    AlmostKeyButton(description, onClick, box) {
+        old?.let { was ->
+            Box(Modifier.graphicsLayer {
+                val t = out.value
+                translationY = t * t * size.height * 1.1f
+                rotationZ = 14f * t
+                alpha = 1f - t
+                val k = 1f - 0.2f * t
+                scaleX = k; scaleY = k
+            }) { AlmostPlayGlyph(was, ink, glyph) }
+        }
+        Box(Modifier.graphicsLayer {
+            val d = drop.value
+            translationY = d * size.height * 1.3f
+            alpha = (1f + d * 1.6f).coerceIn(0f, 1f)
+            // Касание земли: знак на миг приплющивается, пока пружина под нулём.
+            val squash = (d * 2.2f).coerceIn(0f, 0.12f)
+            scaleX = 1f + squash; scaleY = 1f - squash
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+        }) { AlmostPlayGlyph(shown, ink, glyph) }
+    }
+}
+
+/**
+ * «Вперёд»/«назад»: по нажатию пара треугольников улетает по ходу с подъёмом и
+ * поворотом, а новая падает сверху и приземляется. Частые нажатия не копятся —
+ * каждое начинает полёт заново.
+ */
+@Composable
+private fun AlmostSkipButton(key: AlmostKey, description: String, onClick: () -> Unit, ink: androidx.compose.ui.graphics.Color, scale: Float = 1f) {
+    val still = com.texfi.w0y.ui.theme.hairLook.motion == com.texfi.w0y.ui.theme.MotionLevel.OFF
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val fly = remember { androidx.compose.animation.core.Animatable(1f) }
+    val drop = remember { androidx.compose.animation.core.Animatable(0f) }
+    val dir = if (key == AlmostKey.NEXT) 1f else -1f
+    AlmostKeyButton(description, {
+        onClick()
+        if (!still) scope.launch {
+            fly.snapTo(0f)
+            drop.snapTo(-1f)
+            launch { fly.animateTo(1f, androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutLinearInEasing)) }
+            kotlinx.coroutines.delay(70)
+            drop.animateTo(0f, landing())
+        }
+    }, 64.dp * scale) {
+        Box(Modifier.graphicsLayer {
+            val t = fly.value
+            if (t >= 1f) { alpha = 0f; return@graphicsLayer }
+            translationX = dir * t * size.width * 1.4f
+            scaleX = scale; scaleY = scale
+            translationY = -t * t * size.height * 0.9f
+            rotationZ = dir * 22f * t
+            alpha = 1f - t
+        }) { AlmostSkipGlyph(key, ink) }
+        Box(Modifier.graphicsLayer {
+            val d = drop.value
+            translationY = d * size.height * 2.2f
+            alpha = (1f + d * 1.6f).coerceIn(0f, 1f)
+            val squash = (d * 2.2f).coerceIn(0f, 0.14f)
+            scaleX = scale * (1f + squash); scaleY = scale * (1f - squash)
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+        }) { AlmostSkipGlyph(key, ink) }
     }
 }
 
@@ -1078,20 +1167,10 @@ private fun AlmostKeyButton(description: String, onClick: () -> Unit, size: Dp, 
     ) { content() }
 }
 
-@Composable
-private fun AlmostSideToggle(glyph: HairGlyph, description: String, active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = LocalW0yColors.current
-    val on by animateFloatAsState(if (active) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "almostSide")
-    Box(modifier.size(HairTokens.TOUCH), contentAlignment = Alignment.Center) {
-        HairIconButton(glyph, description, onClick, tint = androidx.compose.ui.graphics.lerp(colors.text.copy(alpha = 0.5f), colors.text, on), size = 24.dp, weight = ALMOST_STROKE)
-        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp * on).background(colors.text, androidx.compose.foundation.shape.CircleShape))
-    }
-}
-
 /** Play — треугольник со скруглёнными углами, пауза — две закруглённые черты. */
 @Composable
-private fun AlmostPlayGlyph(playing: Boolean, ink: androidx.compose.ui.graphics.Color) {
-    Canvas(Modifier.size(40.dp)) {
+private fun AlmostPlayGlyph(playing: Boolean, ink: androidx.compose.ui.graphics.Color, glyph: Dp = 40.dp) {
+    Canvas(Modifier.size(glyph)) {
         val w = size.width
         if (playing) {
             val bar = w * 0.22f

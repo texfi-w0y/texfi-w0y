@@ -1155,4 +1155,10 @@
     <string name="dial_open">Open</string>
     <string name="stats_hours_note">That\'s about %1$d h</string>
     <string name="stats_plays_count">%1$d plays</string>
+    <string name="queue_chip_repeat_one">Repeat one</string>
+    <string name="queue_chip_endless">Endless</string>
+    <string name="viz_almost_pillars">Pillars</string>
+    <string name="viz_almost_bounce">Bounce</string>
+    <string name="viz_almost_string">String</string>
+    <string name="viz_almost_loop">Ring</string>
 </resources>
