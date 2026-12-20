@@ -144,10 +144,12 @@ fun HairIcon(
     fill: () -> Float = { 0f },
     /** Если задан — контуры «рисуются» от нуля до целого (галочка загрузки); читается при рисовании. */
     reveal: (() -> Float)? = null,
+    /** Толщина линии вместо общей: плеер almost рисует знаки жирнее. */
+    weight: androidx.compose.ui.unit.Dp? = null,
 ) {
     val look = hairLook
     val style = look.iconStyle
-    val weightDp = look.line
+    val weightDp = weight ?: look.line
     Spacer(
         modifier
             .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)

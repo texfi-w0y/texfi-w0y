@@ -147,10 +147,10 @@ internal fun IslandPlayerHeader(
     val colors = LocalW0yColors.current
     // almost: просто знаки на обложке, без кружков; читаются за счёт вуали под шапкой.
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        HairIconButton(HairGlyph.COLLAPSE, stringResource(R.string.player_collapse), onCollapse, tint = colors.text, size = 24.dp)
+        HairIconButton(HairGlyph.COLLAPSE, stringResource(R.string.player_collapse), onCollapse, tint = colors.text, size = 24.dp, weight = ALMOST_STROKE)
         Spacer(Modifier.weight(1f))
         if (videoAvailable) {
-            HairIconButton(HairGlyph.VIDEO, stringResource(R.string.hl_cd_video), onToggleVideo, tint = if (videoOn) colors.text else colors.text.copy(alpha = 0.6f), size = 22.dp)
+            HairIconButton(HairGlyph.VIDEO, stringResource(R.string.hl_cd_video), onToggleVideo, tint = if (videoOn) colors.text else colors.text.copy(alpha = 0.6f), size = 26.dp, weight = ALMOST_STROKE)
         }
     }
 }
@@ -169,8 +169,8 @@ internal fun IslandTitleRow(
     // Лайк и «…» справа от названия, как у Apple; оба в цвет текста.
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         title(Modifier.weight(1f))
-        HairIconButton(HairGlyph.HEART, stringResource(R.string.player_cd_like), onLike, tint = colors.text, size = 24.dp, fill = { likeFill })
-        if (onMenu != null) HairIconButton(HairGlyph.DOTS, stringResource(R.string.player_menu), onMenu, tint = colors.text, size = 24.dp)
+        HairIconButton(HairGlyph.HEART, stringResource(R.string.player_cd_like), onLike, tint = colors.text, size = 24.dp, fill = { likeFill }, weight = ALMOST_STROKE)
+        if (onMenu != null) HairIconButton(HairGlyph.DOTS, stringResource(R.string.player_menu), onMenu, tint = colors.text, size = 24.dp, weight = ALMOST_STROKE)
     }
 }
 
@@ -197,14 +197,14 @@ internal fun AlmostPlayerDock(
                     .graphicsLayer { alpha = on; scaleX = 0.7f + 0.3f * on; scaleY = 0.7f + 0.3f * on }
                     .background(colors.text.copy(alpha = 0.14f), androidx.compose.foundation.shape.CircleShape),
             )
-            HairIconButton(HairGlyph.LYRICS, stringResource(R.string.player_lyrics), onLyrics, tint = androidx.compose.ui.graphics.lerp(colors.text.copy(alpha = 0.7f), colors.text, on), size = 22.dp)
+            HairIconButton(HairGlyph.LYRICS, stringResource(R.string.player_lyrics), onLyrics, tint = androidx.compose.ui.graphics.lerp(colors.text.copy(alpha = 0.85f), colors.text, on), size = 26.dp, weight = ALMOST_STROKE)
         }
         Column(Modifier.weight(1.4f), horizontalAlignment = Alignment.CenterHorizontally) {
-            HairIconButton(HairGlyph.HEADPHONES, stringResource(R.string.player_cd_output), onOutput, tint = colors.text.copy(alpha = if (output != null) 1f else 0.7f), size = 22.dp)
+            HairIconButton(HairGlyph.HEADPHONES, stringResource(R.string.player_cd_output), onOutput, tint = colors.text.copy(alpha = if (output != null) 1f else 0.85f), size = 26.dp, weight = ALMOST_STROKE)
             androidx.compose.animation.AnimatedVisibility(output != null) {
                 Text(
                     output.orEmpty(),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.text.copy(alpha = 0.7f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -213,7 +213,7 @@ internal fun AlmostPlayerDock(
             }
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            HairIconButton(HairGlyph.QUEUE, stringResource(R.string.sheet_queue), onQueue, tint = colors.text.copy(alpha = 0.7f), size = 22.dp)
+            HairIconButton(HairGlyph.QUEUE, stringResource(R.string.sheet_queue), onQueue, tint = colors.text.copy(alpha = 0.85f), size = 26.dp, weight = ALMOST_STROKE)
         }
     }
 }
@@ -281,7 +281,7 @@ internal fun HairTitleBlock(
 ) {
     val colors = LocalW0yColors.current
     // almost: исполнитель того же размера, что название, только тоньше и тише.
-    val artistStyle = if (com.texfi.w0y.ui.theme.isIsland) MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, lineHeight = 26.sp) else MaterialTheme.typography.bodyMedium
+    val artistStyle = if (com.texfi.w0y.ui.theme.isIsland) MaterialTheme.typography.bodyLarge.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium) else MaterialTheme.typography.bodyMedium
     // Hairline New: постер выровнен влево — подпись, название и линейка по одному краю.
     val centered = layout == PlayerLayout.RING && !com.texfi.w0y.ui.theme.isIsland
     val align = if (centered) Alignment.CenterHorizontally else Alignment.Start
@@ -310,7 +310,7 @@ internal fun HairTitleBlock(
             Text(
                 text = song.title,
                 // Hairline New: название — заголовок постера, крупно и в одну строку; длинное едет.
-                style = if (com.texfi.w0y.ui.theme.isIsland) HairTitleStyle.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp) else HairTitleStyle.copy(fontSize = 21.sp, lineHeight = 28.sp),
+                style = if (com.texfi.w0y.ui.theme.isIsland) HairTitleStyle.copy(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp) else HairTitleStyle.copy(fontSize = 21.sp, lineHeight = 28.sp),
                 // Долгое нажатие копирует название — чтобы найти трек где-то ещё.
                 modifier = Modifier.copyOnLongPress(song.title, toAlbum).testTag("player-title").then(if (overflows) Modifier.fadeEdges() else Modifier).basicMarquee(),
                 onTextLayout = { overflows = it.size.width > roomPx },
@@ -484,7 +484,7 @@ internal fun AlmostSeekLine(positionMs: Long, durationMs: Long, onDrag: (Long) -
     val grow by animateFloatAsState(if (dragging) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "almostSeek")
     val progress = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val seekLabel = stringResource(R.string.island_seek)
-    val times = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
+    val times = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold)
     Column(modifier.fillMaxWidth()) {
         Canvas(
             Modifier
@@ -522,7 +522,7 @@ internal fun AlmostSeekLine(positionMs: Long, durationMs: Long, onDrag: (Long) -
                     }
                 },
         ) {
-            val w = 4.dp.toPx() + 5.dp.toPx() * grow
+            val w = 7.dp.toPx() + 5.dp.toPx() * grow
             val y = size.height / 2f
             val half = w / 2f
             drawLine(colors.text.copy(alpha = 0.2f), Offset(half, y), Offset(size.width - half, y), w, StrokeCap.Round)
@@ -1083,7 +1083,7 @@ private fun AlmostSideToggle(glyph: HairGlyph, description: String, active: Bool
     val colors = LocalW0yColors.current
     val on by animateFloatAsState(if (active) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "almostSide")
     Box(modifier.size(HairTokens.TOUCH), contentAlignment = Alignment.Center) {
-        HairIconButton(glyph, description, onClick, tint = androidx.compose.ui.graphics.lerp(colors.text.copy(alpha = 0.5f), colors.text, on), size = 20.dp)
+        HairIconButton(glyph, description, onClick, tint = androidx.compose.ui.graphics.lerp(colors.text.copy(alpha = 0.5f), colors.text, on), size = 24.dp, weight = ALMOST_STROKE)
         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp * on).background(colors.text, androidx.compose.foundation.shape.CircleShape))
     }
 }
@@ -1203,7 +1203,7 @@ internal fun AlmostVolume(modifier: Modifier = Modifier) {
                 }
                 .pointerInput(max) { detectTapGestures { at -> set(at.x / size.width) } },
         ) {
-            val w = 4.dp.toPx() + 5.dp.toPx() * grow
+            val w = 7.dp.toPx() + 5.dp.toPx() * grow
             val y = size.height / 2f
             val half = w / 2f
             drawLine(colors.text.copy(alpha = 0.2f), Offset(half, y), Offset(size.width - half, y), w, StrokeCap.Round)
@@ -1230,7 +1230,7 @@ private fun AlmostSpeaker(waves: Int, ink: androidx.compose.ui.graphics.Color) {
         drawPath(body, ink)
         for (i in 1..waves) {
             val r = h * (0.16f + 0.2f * i)
-            drawArc(ink, -50f, 100f, false, Offset(h * 0.62f - r, h / 2f - r), Size(r * 2f, r * 2f), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(ink, -50f, 100f, false, Offset(h * 0.62f - r, h / 2f - r), Size(r * 2f, r * 2f), style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
         }
     }
 }
@@ -1261,13 +1261,16 @@ internal fun AlmostLyricLine(line: String?, onClick: () -> Unit) {
             ) { text ->
                 Text(
                     text,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                    color = colors.text.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp),
+                    color = colors.text.copy(alpha = 0.9f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            HairIconButton(HairGlyph.CHEVRON_RIGHT, stringResource(R.string.player_lyrics), onClick, tint = colors.text.copy(alpha = 0.6f), size = 16.dp)
+            HairIconButton(HairGlyph.CHEVRON_RIGHT, stringResource(R.string.player_lyrics), onClick, tint = colors.text.copy(alpha = 0.6f), size = 16.dp, weight = ALMOST_STROKE)
         }
     }
 }
+
+/** Толщина знаков в плеере almost: жирнее общей, как сплошные кнопки рядом. */
+private val ALMOST_STROKE = 2.2.dp

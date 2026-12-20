@@ -752,6 +752,7 @@ fun HairIconButton(
     tint: Color = LocalW0yColors.current.textMuted,
     size: Dp = 22.dp,
     fill: () -> Float = { 0f },
+    weight: Dp? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val tap = rememberTapHaptic()
@@ -769,7 +770,7 @@ fun HairIconButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        HairIcon(glyph, tint, Modifier.size(size), fill = fill)
+        HairIcon(glyph, tint, Modifier.size(size), fill = fill, weight = weight)
     }
 }
 
