@@ -42,7 +42,7 @@ class ShellSmokeTest {
             W0yTheme { W0yShell(shell) }
         }
         compose.waitForIdle()
-        val skip = androidx.compose.ui.test.hasText("SKIP")
+        val skip = androidx.compose.ui.test.hasText("Skip", ignoreCase = true)
         compose.waitUntil(5_000) { compose.onAllNodes(skip).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(skip).performClick()
         compose.waitForIdle()
