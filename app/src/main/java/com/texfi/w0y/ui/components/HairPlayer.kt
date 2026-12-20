@@ -61,6 +61,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
@@ -636,7 +637,29 @@ fun HairMiniPlayer(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = if (almost) 10.dp else if (docked) 16.dp else 12.dp, end = 4.dp, top = if (almost) 8.dp else if (docked) 12.dp else 2.dp, bottom = if (almost) 6.dp else if (docked) 10.dp else 6.dp),
+                        .then(
+                            if (almost) {
+                                // almost: мини-плеер — верхняя карточка стопки. Лежит на панели вкладок,
+                                // отбрасывает на неё тень, по верхнему краю блик (свет сверху), ход трека —
+                                // светлой кромкой по нижнему краю карточки.
+                                val shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+                                Modifier
+                                    .padding(start = 8.dp, end = 8.dp, top = 8.dp)
+                                    .shadow(14.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                                    .clip(shape)
+                                    .drawBehind {
+                                        drawRect(androidx.compose.ui.graphics.lerp(colors.background, colors.text, 0.1f))
+                                        drawRect(Color.White.copy(alpha = 0.07f), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+                                        val p = progress().coerceIn(0f, 1f)
+                                        val h = 3.dp.toPx()
+                                        drawRect(colors.text.copy(alpha = 0.12f), Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width, h))
+                                        if (p > 0f) drawRect(colors.text, Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width * p, h))
+                                    }
+                                    .padding(start = 10.dp, end = 6.dp, top = 10.dp, bottom = 13.dp)
+                            } else {
+                                Modifier.padding(start = if (docked) 16.dp else 12.dp, end = 4.dp, top = if (docked) 12.dp else 2.dp, bottom = if (docked) 10.dp else 6.dp)
+                            },
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                   Row(
@@ -690,7 +713,17 @@ fun HairMiniPlayer(
                         },
                     verticalAlignment = Alignment.CenterVertically,
                   ) {
-                    if (docked) {
+                    if (almost) {
+                        // Обложка лежит на карточке: с торцом и тенью.
+                        DepthCover(
+                            song.thumbnailUrl,
+                            46.dp,
+                            Modifier
+                                .graphicsLayer { scaleX = bump.value; scaleY = bump.value }
+                                .coverFlightMini(LocalCoverFlight.current, 46.dp)
+                                .clickable(onClick = onExpand),
+                        )
+                    } else if (docked) {
                         // В панели прогресс рисует её контур — у обложки рамки нет.
                         CoverImage(
                             url = song.thumbnailUrl,
@@ -719,7 +752,7 @@ fun HairMiniPlayer(
                     ) {
                         Text(
                             text = song.title,
-                            style = if (almost) MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 19.sp) else MaterialTheme.typography.bodyMedium,
+                            style = if (almost) MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 20.sp) else MaterialTheme.typography.bodyMedium,
                             color = colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -736,23 +769,22 @@ fun HairMiniPlayer(
                     }
                   }
                     if (almost) {
-                        // Те же знаки и пружины, что в большом плеере.
-                        com.texfi.w0y.ui.screens.AlmostMiniKeys(state.isPlaying, onToggle, onNext)
+                        // Play — светлая клавиша: проседает под пальцем, на паузу переворачивается монетой.
+                        DepthPlay(
+                            state.isPlaying,
+                            stringResource(if (state.isPlaying) R.string.hl_cd_pause else R.string.hl_cd_play),
+                            onToggle,
+                            48.dp,
+                            face = colors.text,
+                            ink = colors.background,
+                        )
+                        DepthNext(stringResource(R.string.hl_cd_next), onNext, 48.dp, colors.text)
                     } else {
                         HairPlayButton(playing = state.isPlaying, onClick = onToggle, size = 46.dp)
                         HairIconButton(HairGlyph.NEXT, stringResource(R.string.hl_cd_next), onNext, tint = colors.text)
                     }
                 }
-            if (almost) {
-                // Ход трека той же толстой скруглённой линией, что перемотка в плеере.
-                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 8.dp).height(4.dp)) {
-                    val y = size.height / 2f
-                    val w = size.height
-                    drawLine(colors.text.copy(alpha = 0.18f), Offset(w / 2f, y), Offset(size.width - w / 2f, y), w, cap = StrokeCap.Round)
-                    val p = progress().coerceIn(0f, 1f)
-                    if (p > 0f) drawLine(colors.text, Offset(w / 2f, y), Offset(w / 2f + (size.width - w) * p, y), w, cap = StrokeCap.Round)
-                }
-            } else if (docked) {
+            if (docked && !almost) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(colors.border.copy(alpha = 0.7f)))
             }
         }

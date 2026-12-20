@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -163,8 +164,12 @@ fun HairDock(
                 }
                 .then(
                     if (island) {
-                        // almost: плоский корпус в цвет обложки, как фон плеера: без рамки, зерна и стекла.
-                        Modifier.clip(RoundedCornerShape(ALMOST_RADIUS)).background(lerp(colors.background, cover, 0.32f).copy(alpha = 0.97f))
+                        // almost: нижняя карточка стопки — панель вкладок. Парит над экраном и отбрасывает
+                        // на него тень; мини-плеер лежит на ней верхней карточкой.
+                        Modifier
+                            .shadow(24.dp, RoundedCornerShape(ALMOST_RADIUS), ambientColor = Color.Black, spotColor = Color.Black)
+                            .clip(RoundedCornerShape(ALMOST_RADIUS))
+                            .background(lerp(colors.background, colors.text, 0.035f))
                     } else {
                         Modifier.clip(shape).background(colors.surface)
                     },
@@ -404,24 +409,18 @@ private fun DockNav(
 @Composable
 private fun AlmostDockNav(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit) {
     val colors = LocalW0yColors.current
-    val look = hairLook
-    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).padding(bottom = 4.dp).height(44.dp)) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .padding(top = 4.dp, bottom = 6.dp)
+            .height(46.dp),
+    ) {
         items.forEachIndexed { index, item ->
             val active = index == selected
             val interaction = remember { MutableInteractionSource() }
-            val ink by animateColorAsState(if (active) colors.text else colors.text.copy(alpha = 0.5f), tween(HairTokens.SHORT_MS), label = "almostTab")
-            val hop = remember { Animatable(0f) }
-            LaunchedEffect(active) {
-                if (!active || !look.motion.moves) return@LaunchedEffect
-                hop.snapTo(-1f)
-                hop.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = 600f))
-            }
-            val glyph = when (index) {
-                0 -> HairGlyph.HOME
-                1 -> HairGlyph.SEARCH
-                else -> HairGlyph.YOURS
-            }
-            Row(
+            val ink by animateColorAsState(if (active) colors.text else colors.text.copy(alpha = 0.48f), tween(HairTokens.SHORT_MS), label = "almostTab")
+            Box(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -432,16 +431,13 @@ private fun AlmostDockNav(items: List<NavItem>, selected: Int, onSelect: (Int) -
                     }
                     .pressScale(interaction, pressed = 0.92f)
                     .clickable(interactionSource = interaction, indication = null) { onSelect(index) },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+                contentAlignment = Alignment.Center,
             ) {
-                HairIcon(glyph, ink, Modifier.size(20.dp).graphicsLayer { translationY = hop.value * 6.dp.toPx() }, weight = 2.2.dp)
                 Text(
                     item.label.lowercase().replaceFirstChar { it.uppercaseChar() },
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 14.sp),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 15.sp),
                     color = ink,
                     maxLines = 1,
-                    modifier = Modifier.padding(start = 7.dp),
                 )
             }
         }

@@ -23,6 +23,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.dp
@@ -214,8 +215,9 @@ class PlayerShotsTest {
         val st = com.texfi.w0y.playback.PlayerUiState(song = song.copy(title = "Бандана", artist = "Платина"), isPlaying = false, durationMs = 180_000)
         compose.setContent {
             W0yTheme(style = UiStyle.ISLAND) {
-                Box(Modifier.fillMaxSize().background(Color(0xFF22232A))) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF141413))) {
                     androidx.compose.foundation.layout.Column(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) {
+                        var playing by remember { mutableStateOf(false) }
                         listOf(false, true).forEach { tucked ->
                             com.texfi.w0y.ui.components.HairDock(
                                 state = st,
@@ -225,7 +227,7 @@ class PlayerShotsTest {
                                 onSelect = {},
                                 tucked = tucked,
                             ) {
-                                com.texfi.w0y.ui.components.MiniPlayer(st, { 70_000L }, {}, {}, {}, {}, docked = true)
+                                com.texfi.w0y.ui.components.MiniPlayer(st.copy(isPlaying = playing), { 70_000L }, { playing = !playing }, {}, {}, {}, docked = true)
                             }
                         }
                     }
@@ -233,6 +235,12 @@ class PlayerShotsTest {
             }
         }
         shot("mini")
+        // Монета посреди переворота и «вперёд» посреди оборота.
+        compose.onAllNodesWithContentDescription("Следующий", substring = true, ignoreCase = true)[0].performClick()
+        compose.onAllNodesWithContentDescription("Играть", substring = true, ignoreCase = true)[0].performClick()
+        compose.mainClock.advanceTimeBy(160)
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(File("build/player-shots"), "mini-flip.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test
