@@ -378,6 +378,9 @@ private const val MARK_PERIOD_MS = 1_100
 /** Полоскам эквалайзера хватает 30 кадров: это индикатор, а не анимация. */
 private const val MARK_FPS = 30
 
+/** Период дыхания точек в отметке almost. */
+private const val ALMOST_MARK_MS = 1_300
+
 private const val MARK_BARS = 3
 
 /**
@@ -421,7 +424,9 @@ private fun AlmostPlayingMark(modifier: Modifier, shape: androidx.compose.ui.gra
         val lift = if (boxed) disc * 0.32f else size.minDimension * 0.22f
         val ink = if (boxed) colors.background else colors.text
         repeat(3) { i ->
-            val y = c.y + lift * 0.4f - lift * kotlin.math.max(0f, sin(phase.floatValue * 1.4f - i * 0.8f))
+            // Замкнутая волна: фаза целым оборотом, без излома — точка плавно поднимается и опускается.
+            val wave = (1f - kotlin.math.cos(phase.floatValue - i * 0.9f)) / 2f
+            val y = c.y + lift * 0.45f - lift * wave
             drawCircle(ink, dot, Offset(c.x + (i - 1) * gap, y))
         }
     }
@@ -438,12 +443,12 @@ internal fun HairPlayingMark(modifier: Modifier, rect: Boolean, boxed: Boolean =
     val playing = LocalIsPlaying.current
     val look = com.texfi.w0y.ui.theme.hairLook
     val live = playing && look.motion.moves
-    val phase = rememberAnimationPhase(MARK_PERIOD_MS, MARK_FPS, enabled = live)
     val shape = com.texfi.w0y.ui.theme.styleTokens.cover.takeIf { !rect } ?: androidx.compose.foundation.shape.RoundedCornerShape(percent = 8)
     if (com.texfi.w0y.ui.theme.isIsland) {
-        AlmostPlayingMark(modifier, shape, boxed, phase)
+        AlmostPlayingMark(modifier, shape, boxed, rememberFramePhase(ALMOST_MARK_MS, enabled = live))
         return
     }
+    val phase = rememberAnimationPhase(MARK_PERIOD_MS, MARK_FPS, enabled = live)
     val tone = com.texfi.w0y.ui.theme.Contrast.ensure(colors.accent, if (boxed) androidx.compose.ui.graphics.Color.Black else colors.background)
     Canvas(if (boxed) modifier.clip(shape).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.58f)) else modifier) {
         val w = look.line.toPx()

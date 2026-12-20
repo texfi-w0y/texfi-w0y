@@ -60,4 +60,24 @@ fun rememberAnimationPhase(
     return phase
 }
 
+/**
+ * Та же фаза, но по кадрам экрана (withFrameNanos), без собственного таймера: движение идёт
+ * ровно с частотой дисплея и не дрожит. Для мелких, но заметных анимаций вроде отметки «играет».
+ */
+@androidx.compose.runtime.Composable
+fun rememberFramePhase(periodMillis: Int, enabled: Boolean = true): FloatState {
+    val phase = remember { mutableFloatStateOf(0f) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val state by lifecycle.currentStateAsState()
+    val visible = state.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+    LaunchedEffect(periodMillis, enabled, visible) {
+        if (!enabled || !visible) return@LaunchedEffect
+        val period = periodMillis * 1_000_000L
+        while (true) {
+            androidx.compose.runtime.withFrameNanos { nanos -> phase.floatValue = (nanos % period) / period.toFloat() * TWO_PI }
+        }
+    }
+    return phase
+}
+
 const val TWO_PI = 6.2831855f
