@@ -71,7 +71,7 @@ import timber.log.Timber
  * и наушники работают через неё же.
  */
 @AndroidEntryPoint
-@OptIn(UnstableApi::class)
+@OptIn(UnstableApi::class, androidx.media3.common.util.ExperimentalApi::class)
 class W0yPlayerService : MediaSessionService() {
     @Inject lateinit var repository: YouTubeRepository
 
