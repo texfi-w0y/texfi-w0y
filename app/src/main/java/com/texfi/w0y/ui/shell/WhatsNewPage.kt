@@ -96,9 +96,9 @@ fun WhatsNewPage(
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(PAGE_MS, easing = FastOutSlowInEasing)) }
     val withChoices = choices.isNotEmpty() && prefs != null
     val steps = buildList {
-        add(Step.NOTES)
-        if (withChoices) add(Step.CHOICES)
-        if (offerAlmost) add(Step.ALMOST)
+        add(NotePage.NOTES)
+        if (withChoices) add(NotePage.CHOICES)
+        if (offerAlmost) add(NotePage.ALMOST)
     }
     var index by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     val step = steps[index.coerceIn(0, steps.lastIndex)]
@@ -109,7 +109,9 @@ fun WhatsNewPage(
             onClose()
             after()
         }
-    fun next() = if (index < steps.lastIndex) index++ else close()
+    fun next() {
+        if (index < steps.lastIndex) index++ else close()
+    }
 
     BackHandler { close { if (offerAlmost) onOfferAnswered() } }
     Box(
@@ -139,9 +141,9 @@ fun WhatsNewPage(
                     .graphicsLayer { translationY = (1f - enter.value) * 24.dp.toPx() },
             ) {
                 when (shown) {
-                    Step.NOTES -> NotesStep(whatsNew)
-                    Step.CHOICES -> ChoicesStep(choices, prefs, onChoice)
-                    Step.ALMOST -> AlmostStep()
+                    NotePage.NOTES -> NotesStep(whatsNew)
+                    NotePage.CHOICES -> ChoicesStep(choices, prefs, onChoice)
+                    NotePage.ALMOST -> AlmostStep()
                 }
             }
         }
@@ -155,7 +157,7 @@ fun WhatsNewPage(
                 .padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (step == Step.ALMOST) {
+            if (step == NotePage.ALMOST) {
                 var from by remember { mutableStateOf<Offset?>(null) }
                 Pill(
                     stringResource(R.string.island_offer_try),
@@ -192,7 +194,7 @@ fun WhatsNewPage(
     }
 }
 
-private enum class Step { NOTES, CHOICES, ALMOST }
+private enum class NotePage { NOTES, CHOICES, ALMOST }
 
 @Composable
 private fun NotesStep(whatsNew: WhatsNew) {
