@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -107,7 +106,7 @@ fun HairDock(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     config: DockConfig = DockConfig(),
-    /** almost: при листании вниз вкладки прячутся, остаётся один мини-плеер. */
+    /** almost: при листании вниз вкладки прячутся, остаётся мини-плеер. */
     tucked: Boolean = false,
     mini: @Composable () -> Unit,
 ) {
@@ -164,43 +163,32 @@ fun HairDock(
                 }
                 .then(
                     if (island) {
-                        // almost: нижняя карточка стопки — панель вкладок. Парит над экраном и отбрасывает
-                        // на него тень; мини-плеер лежит на ней верхней карточкой.
-                        Modifier
-                            .shadow(24.dp, RoundedCornerShape(ALMOST_RADIUS), ambientColor = Color.Black, spotColor = Color.Black)
-                            .clip(RoundedCornerShape(ALMOST_RADIUS))
-                            .background(lerp(colors.background, colors.text, 0.035f))
+                        // Hairline New: тот же корпус, но матовый — размывает экран под собой, сверху зерно.
+                        Modifier.matte(shape, com.texfi.w0y.ui.theme.LocalBarBackdrop.current, fill = colors.surface, edge = false)
                     } else {
                         Modifier.clip(shape).background(colors.surface)
                     },
                 )
-                .then(if (island) Modifier else Modifier.dockFrame(radius, progress, lerp(colors.outline, tint, if (tinted) 0.2f else 0f), toneAccent)),
+                .dockFrame(radius, progress, lerp(colors.outline, tint, if (tinted) 0.2f else 0f), toneAccent),
         ) {
             mini()
-            if (island) {
-                // Вкладки уезжают вниз и складываются на пружине; мини-плеер остаётся.
-                val hide by animateFloatAsState(
-                    if (tucked) 1f else 0f,
-                    if (look.motion.moves) spring(dampingRatio = 0.78f, stiffness = 380f) else snap(),
-                    label = "dockTuck",
-                )
-                Box(
-                    Modifier
-                        .layout { measurable, constraints ->
-                            val p = measurable.measure(constraints)
-                            val h = (p.height * (1f - hide)).toInt().coerceAtLeast(0)
-                            layout(p.width, h) { p.placeRelative(0, 0) }
-                        }
-                        .graphicsLayer {
-                            alpha = (1f - hide * 1.6f).coerceIn(0f, 1f)
-                            translationY = hide * 18.dp.toPx()
-                            val k = 1f - 0.08f * hide
-                            scaleX = k; scaleY = k
-                        },
-                ) {
-                    AlmostDockNav(items, selected, onSelect)
-                }
-            } else {
+            // Вкладки складываются на пружине и уходят вниз; мини-плеер остаётся.
+            val hide by animateFloatAsState(
+                if (tucked) 1f else 0f,
+                if (look.motion.moves) spring(dampingRatio = 0.78f, stiffness = 380f) else snap(),
+                label = "dockTuck",
+            )
+            Box(
+                Modifier
+                    .layout { measurable, constraints ->
+                        val p = measurable.measure(constraints)
+                        layout(p.width, (p.height * (1f - hide)).toInt().coerceAtLeast(0)) { p.placeRelative(0, 0) }
+                    }
+                    .graphicsLayer {
+                        alpha = (1f - hide * 1.6f).coerceIn(0f, 1f)
+                        translationY = hide * 18.dp.toPx()
+                    },
+            ) {
                 DockNav(items, selected, onSelect, tint, tinted, config.labels, radius)
             }
         }
@@ -251,6 +239,7 @@ private fun DockNav(
     labels: DockLabels,
     dockRadius: Dp,
 ) {
+    val island = com.texfi.w0y.ui.theme.isIsland
     val colors = LocalW0yColors.current
     val look = hairLook
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -380,7 +369,8 @@ private fun DockNav(
                             scaleY = k
                         }
                 if (glyph != null) {
-                    HairIcon(glyph, iconTint, iconModifier)
+                    // almost: значки той же толщины, что в плеере.
+                    HairIcon(glyph, iconTint, iconModifier, weight = if (island) 2.dp else null)
                 } else {
                     PixelSprite(rows = item.sprite, color = iconTint, modifier = iconModifier)
                 }
@@ -390,8 +380,9 @@ private fun DockNav(
                     exit = androidx.compose.animation.fadeOut(tween(HairTokens.SHORT_MS)) + androidx.compose.animation.shrinkHorizontally(tween(HairTokens.SHORT_MS)),
                 ) {
                     Text(
-                        text = item.label.asLabel(),
-                        style = com.texfi.w0y.ui.theme.HairLabelStyle.copy(fontSize = 11.sp, letterSpacing = 1.sp),
+                        // almost: подпись обычным словом шрифтом плеера, а не моноширинными капсами.
+                        text = if (island) item.label.lowercase().replaceFirstChar { it.uppercaseChar() } else item.label.asLabel(),
+                        style = if (island) MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 14.sp) else com.texfi.w0y.ui.theme.HairLabelStyle.copy(fontSize = 11.sp, letterSpacing = 1.sp),
                         color = iconTint,
                         maxLines = 1,
                         modifier = Modifier.padding(start = 7.dp),
@@ -402,49 +393,6 @@ private fun DockNav(
     }
 }
 
-/**
- * Вкладки almost: значок и обычное слово тем же шрифтом, что плеер. Выбранная — в полный
- * цвет, значок подпрыгивает; остальные тише. Без черты и линзы.
- */
-@Composable
-private fun AlmostDockNav(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit) {
-    val colors = LocalW0yColors.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp)
-            .padding(top = 4.dp, bottom = 6.dp)
-            .height(46.dp),
-    ) {
-        items.forEachIndexed { index, item ->
-            val active = index == selected
-            val interaction = remember { MutableInteractionSource() }
-            val ink by animateColorAsState(if (active) colors.text else colors.text.copy(alpha = 0.48f), tween(HairTokens.SHORT_MS), label = "almostTab")
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .semantics {
-                        contentDescription = item.label
-                        role = Role.Tab
-                        this.selected = active
-                    }
-                    .pressScale(interaction, pressed = 0.92f)
-                    .clickable(interactionSource = interaction, indication = null) { onSelect(index) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    item.label.lowercase().replaceFirstChar { it.uppercaseChar() },
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 15.sp),
-                    color = ink,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-private val ALMOST_RADIUS = 24.dp
 private val NAV_ITEM_HEIGHT = 48.dp
 private val LENS_MAX = 104.dp
 private val LENS_RADIUS = 10.dp

@@ -1057,6 +1057,12 @@ internal fun AlmostKeys(playing: Boolean, onPrevious: () -> Unit, onToggle: () -
     }
 }
 
+/** «Вперёд» для мини-плеера: тот же знак и полёт, что в плеере, мельче. */
+@Composable
+internal fun AlmostMiniNext(onNext: () -> Unit) {
+    AlmostSkipButton(AlmostKey.NEXT, stringResource(R.string.hl_cd_next), onNext, LocalW0yColors.current.text, scale = 0.55f)
+}
+
 /** Пружина приземления: заметный, но короткий отскок. */
 private fun <T> landing() = androidx.compose.animation.core.spring<T>(dampingRatio = 0.42f, stiffness = 520f)
 

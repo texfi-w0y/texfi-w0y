@@ -61,11 +61,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -526,12 +524,11 @@ fun HairMiniPlayer(
         modifier = modifier,
     ) {
         val song = state.song ?: return@AnimatedVisibility
-        val almost = docked && com.texfi.w0y.ui.theme.isIsland
         var position by remember { mutableLongStateOf(0L) }
         LaunchedEffect(state.isPlaying, song.id) {
             position = positionProvider()
             while (state.isPlaying) {
-                delay(if (almost) 250 else 500)
+                delay(500)
                 position = positionProvider()
             }
         }
@@ -637,29 +634,7 @@ fun HairMiniPlayer(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .then(
-                            if (almost) {
-                                // almost: мини-плеер — верхняя карточка стопки. Лежит на панели вкладок,
-                                // отбрасывает на неё тень, по верхнему краю блик (свет сверху), ход трека —
-                                // светлой кромкой по нижнему краю карточки.
-                                val shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
-                                Modifier
-                                    .padding(start = 8.dp, end = 8.dp, top = 8.dp)
-                                    .shadow(14.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
-                                    .clip(shape)
-                                    .drawBehind {
-                                        drawRect(androidx.compose.ui.graphics.lerp(colors.background, colors.text, 0.1f))
-                                        drawRect(Color.White.copy(alpha = 0.07f), size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
-                                        val p = progress().coerceIn(0f, 1f)
-                                        val h = 3.dp.toPx()
-                                        drawRect(colors.text.copy(alpha = 0.12f), Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width, h))
-                                        if (p > 0f) drawRect(colors.text, Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width * p, h))
-                                    }
-                                    .padding(start = 10.dp, end = 6.dp, top = 10.dp, bottom = 13.dp)
-                            } else {
-                                Modifier.padding(start = if (docked) 16.dp else 12.dp, end = 4.dp, top = if (docked) 12.dp else 2.dp, bottom = if (docked) 10.dp else 6.dp)
-                            },
-                        ),
+                        .padding(start = if (docked) 16.dp else 12.dp, end = 4.dp, top = if (docked) 12.dp else 2.dp, bottom = if (docked) 10.dp else 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                   Row(
@@ -713,29 +688,18 @@ fun HairMiniPlayer(
                         },
                     verticalAlignment = Alignment.CenterVertically,
                   ) {
-                    if (almost) {
-                        // Обложка лежит на карточке: с торцом и тенью.
-                        DepthCover(
-                            song.thumbnailUrl,
-                            46.dp,
-                            Modifier
-                                .graphicsLayer { scaleX = bump.value; scaleY = bump.value }
-                                .coverFlightMini(LocalCoverFlight.current, 46.dp)
-                                .clickable(onClick = onExpand),
-                        )
-                    } else if (docked) {
+                    if (docked) {
                         // В панели прогресс рисует её контур — у обложки рамки нет.
                         CoverImage(
                             url = song.thumbnailUrl,
                             px = Thumbnails.ROW,
                             modifier =
                                 Modifier
-                                    .size(if (almost) 40.dp else 44.dp)
+                                    .size(44.dp)
                                     .graphicsLayer {
                                         scaleX = bump.value
                                         scaleY = bump.value
                                     }.coverFlightMini(LocalCoverFlight.current, 44.dp)
-                                    .then(if (almost) Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) else Modifier)
                                     .clickable(onClick = onExpand),
                         )
                     } else {
@@ -752,7 +716,7 @@ fun HairMiniPlayer(
                     ) {
                         Text(
                             text = song.title,
-                            style = if (almost) MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 20.sp) else MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -760,7 +724,7 @@ fun HairMiniPlayer(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = if (state.isBuffering) stringResource(R.string.common_loading) else song.artist,
-                                style = if (almost) MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 13.sp) else MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = colors.textMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -768,23 +732,15 @@ fun HairMiniPlayer(
                         }
                     }
                   }
-                    if (almost) {
-                        // Play — светлая клавиша: проседает под пальцем, на паузу переворачивается монетой.
-                        DepthPlay(
-                            state.isPlaying,
-                            stringResource(if (state.isPlaying) R.string.hl_cd_pause else R.string.hl_cd_play),
-                            onToggle,
-                            48.dp,
-                            face = colors.text,
-                            ink = colors.background,
-                        )
-                        DepthNext(stringResource(R.string.hl_cd_next), onNext, 48.dp, colors.text)
+                    HairPlayButton(playing = state.isPlaying, onClick = onToggle, size = 46.dp)
+                    if (com.texfi.w0y.ui.theme.isIsland) {
+                        // almost: «вперёд» тем же сплошным знаком, что в плеере.
+                        com.texfi.w0y.ui.screens.AlmostMiniNext(onNext)
                     } else {
-                        HairPlayButton(playing = state.isPlaying, onClick = onToggle, size = 46.dp)
                         HairIconButton(HairGlyph.NEXT, stringResource(R.string.hl_cd_next), onNext, tint = colors.text)
                     }
                 }
-            if (docked && !almost) {
+            if (docked) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(colors.border.copy(alpha = 0.7f)))
             }
         }
