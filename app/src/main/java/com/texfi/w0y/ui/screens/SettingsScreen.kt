@@ -492,8 +492,8 @@ private fun IslandSettingsRoot(rows: List<SettingRow>, onBack: () -> Unit, onSea
                     androidx.compose.animation.AnimatedContent(
                         targetState = inside,
                         transitionSpec = {
-                            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(160)) { it / 2 }) togetherWith
-                                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100))
+                            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) + androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(160)) { it / 2 })
+                                .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100)))
                         },
                         label = "rootSummary",
                     ) { text ->

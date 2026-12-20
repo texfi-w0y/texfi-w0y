@@ -15,6 +15,12 @@ android {
     namespace = "com.texfi.w0y"
     compileSdk = 37
 
+    // Все ошибки lint — прямо в лог CI, а не одна «первая» со ссылкой на отчёт.
+    lint {
+        textReport = true
+        textOutput = file("stdout")
+    }
+
     defaultConfig {
         applicationId = "com.texfi.w0y"
         minSdk = 26

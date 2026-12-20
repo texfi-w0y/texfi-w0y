@@ -637,7 +637,10 @@ fun HairMiniPlayer(
             val previous by androidx.compose.runtime.rememberUpdatedState(onPrevious)
             // almost: панель сложена в капсулу — обложка и название мельче, «дальше» уходит.
             val tuck = if (almost) LocalDockTuck.current else 0f
-            fun Dp.toward(to: Dp) = this + (to - this) * tuck
+            fun Dp.toward(to: Dp): Dp {
+                return this + (to - this) * tuck
+            }
+
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -745,7 +748,7 @@ fun HairMiniPlayer(
                             )
                         }
                     }
-                  }
+                    }
                     if (almost) {
                         // Те же сплошные знаки, что в большом плеере; меняются переворотом.
                         com.texfi.w0y.ui.screens.AlmostMiniKeys(state.isPlaying, onToggle, onNext, nextShown = 1f - tuck)
