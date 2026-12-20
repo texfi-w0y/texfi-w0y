@@ -12,9 +12,19 @@ internal enum class WidgetSize {
     COMPACT,
     MEDIUM,
     LARGE,
+
+    /** almost 2×2: только обложка и Play. */
+    SQUARE,
     ;
 
     companion object {
+        /** Узкий и не в одну строку — квадрат с обложкой; иначе по высоте. */
+        fun forSizeDp(widthDp: Int, heightDp: Int): WidgetSize =
+            if (widthDp in 1 until SQUARE_MAX_WIDTH && heightDp >= 110) SQUARE else forHeightDp(heightDp)
+
+        /** До этой ширины виджет — два столбца: места для текста и трёх кнопок нет. */
+        private const val SQUARE_MAX_WIDTH = 230
+
         /** Границы в dp: до 110 — одна строка, до 200 — средний, выше — крупный. */
         fun forHeightDp(heightDp: Int): WidgetSize =
             when {

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Виджет Hairline, крупный: обложка сверху, ниже текст и управление по центру (около 4×3 и выше). -->
+<!-- Виджет almost, крупный (4×3 и выше): обложка сверху, ниже название, исполнитель и три кнопки. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widget_body"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_card"
-    android:padding="12dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -26,40 +26,38 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:orientation="vertical">
 
+            <!-- Подпись состояния almost не показывает; id остаётся, его заполняет код. -->
             <TextView
                 android:id="@+id/widget_state"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="@font/jetbrains_mono_medium"
-                android:letterSpacing="0.1"
-                android:maxLines="1"
-                android:textAllCaps="true"
-                android:textColor="@color/w0y_accent"
-                android:textSize="10sp"
-                tools:text="ИГРАЕТ" />
-
+                android:visibility="gone" />
             <TextView
                 android:id="@+id/widget_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fontFamily="@font/geologica"
                 android:maxLines="1"
                 android:textColor="@color/widget_text"
-                android:textSize="15sp"
+                android:textFontWeight="800"
+                android:textSize="20sp"
+                android:gravity="center_horizontal"
                 tools:text="Название трека" />
-
             <TextView
                 android:id="@+id/widget_artist"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fontFamily="@font/geologica"
                 android:maxLines="1"
                 android:textColor="@color/widget_text_muted"
-                android:textSize="12sp"
+                android:textFontWeight="500"
+                android:textSize="14sp"
+                android:gravity="center_horizontal"
                 tools:text="Исполнитель" />
         </LinearLayout>
 
@@ -67,36 +65,38 @@
             android:id="@+id/widget_controls"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <ImageButton
                 android:id="@+id/widget_previous"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@android:color/transparent"
-                android:contentDescription="@string/widget_previous"
-                android:padding="12dp"
-                android:src="@drawable/ic_widget_previous"
-                android:tint="@color/widget_text" />
-
-            <ImageButton
-                android:id="@+id/widget_toggle"
                 android:layout_width="52dp"
                 android:layout_height="52dp"
                 android:background="@android:color/transparent"
+                android:contentDescription="@string/widget_previous"
+                android:padding="15dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_widget_previous"
+                android:tint="@color/widget_text" />
+            <ImageButton
+                android:id="@+id/widget_toggle"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:background="@android:color/transparent"
                 android:contentDescription="@string/widget_toggle"
-                android:padding="12dp"
+                android:padding="14dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_widget_play"
-                android:tint="@color/w0y_accent" />
-
+                android:tint="@color/widget_text" />
             <ImageButton
                 android:id="@+id/widget_next"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:background="@android:color/transparent"
                 android:contentDescription="@string/widget_next"
-                android:padding="12dp"
+                android:padding="15dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_widget_next"
                 android:tint="@color/widget_text" />
         </LinearLayout>

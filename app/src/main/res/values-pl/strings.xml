@@ -999,6 +999,9 @@
     <string name="update_dialog_hint">Jeśli wybierzesz „Później”, aktualizacja zostanie w Ustawienia → Aplikacja.</string>
     <string name="whatsnew_dialog_label">Co nowego</string>
     <string name="whatsnew_ok">Rozumiem</string>
+    <string name="whatsnew_headline">Coś nowego</string>
+    <string name="whatsnew_ok_almost">Rozumiem</string>
+    <string name="whatsnew_next_almost">Dalej</string>
 
     <!-- Hairline: сезонные эффекты, визуализаторы, текст песни -->
     <string name="viz_pulse">Puls</string>
@@ -1055,10 +1058,10 @@
     <string name="island_saved">Zapisana</string>
     <string name="common_back">Wstecz</string>
     <string name="island_offer_label">Nowy wygląd · beta</string>
-    <string name="island_offer_title">Wypróbować Hairline New?</string>
-    <string name="island_offer_text">Matowe wyspy, nowe czcionki, odtwarzacz-plakat i tekst piosenki na cały ekran. To beta: stary wygląd przywrócisz w każdej chwili — Ustawienia → Wygląd → Styl.</string>
-    <string name="island_offer_try">Wypróbuj nowy</string>
-    <string name="island_offer_stay">Zostań przy starym</string>
+    <string name="island_offer_title">Przejść na almost?</string>
+    <string name="island_offer_text">Miniodtwarzacz, który przy przewijaniu zwija się w kapsułę, odtwarzacz-plakat, tekst piosenki na cały ekran i nowe czcionki. Poprzedni wygląd przywrócisz w każdej chwili: Ustawienia → Wygląd → Styl.</string>
+    <string name="island_offer_try">Przejdź na almost</string>
+    <string name="island_offer_stay">Zostań</string>
     <string name="home_my_playlists">Moje playlisty</string>
     <string name="settings_search_hint">Na przykład: jakość, pamięć, tekst, konto</string>
     <string name="create_title">Utwórz</string>
@@ -1160,6 +1163,6 @@
     <string name="viz_almost_pillars">Słupki</string>
     <string name="viz_almost_bounce">Kropki</string>
     <string name="viz_almost_string">Linia</string>
-    <string name="viz_almost_loop">Pierścień</string>
+    <string name="viz_almost_loop">Puls</string>
     <string name="lyrics_source_file">Z pliku</string>
 </resources>

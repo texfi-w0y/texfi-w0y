@@ -253,7 +253,7 @@ enum class VisualizerStyle(@StringRes val label: Int, val smooth: Boolean, val h
     /** almost: одна толстая струна, по ней бежит волна. */
     STRING(R.string.viz_almost_string, false, almost = true),
 
-    /** almost: толстое кольцо дышит от баса и вспухает по спектру. */
+    /** almost: пульс — от центра расходятся волны по ударам баса, вокруг центра контур спектра. */
     LOOP(R.string.viz_almost_loop, false, almost = true),
 }
 

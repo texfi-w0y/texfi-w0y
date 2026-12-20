@@ -68,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import com.texfi.w0y.R
 import com.texfi.w0y.data.NumberText
@@ -1063,7 +1064,13 @@ internal fun AlmostKeys(playing: Boolean, onPrevious: () -> Unit, onToggle: () -
  * оборот. Пока знак повёрнут, за ним сбоку виден тёмный дубль — толщина.
  */
 @Composable
-internal fun AlmostMiniKeys(playing: Boolean, onToggle: () -> Unit, onNext: () -> Unit) {
+internal fun AlmostMiniKeys(
+    playing: Boolean,
+    onToggle: () -> Unit,
+    onNext: () -> Unit,
+    /** 1 — «дальше» на месте; к 0 сжимается и гаснет (панель сложена в капсулу). */
+    nextShown: Float = 1f,
+) {
     val colors = LocalW0yColors.current
     val still = com.texfi.w0y.ui.theme.hairLook.motion == com.texfi.w0y.ui.theme.MotionLevel.OFF
     val pi = kotlin.math.PI.toFloat()
@@ -1080,6 +1087,17 @@ internal fun AlmostMiniKeys(playing: Boolean, onToggle: () -> Unit, onNext: () -
                 FlipLayer(flip.value, colors.text) { ink -> AlmostPlayGlyph(kotlin.math.cos(flip.value) < 0f, ink, 24.dp) }
             }
         }
+        if (nextShown > 0.01f) Box(
+            Modifier
+                .layout { measurable, constraints ->
+                    val p = measurable.measure(constraints)
+                    layout((p.width * nextShown).toInt(), p.height) { p.placeRelative(0, 0) }
+                }.graphicsLayer {
+                    alpha = ((nextShown - 0.3f) / 0.7f).coerceIn(0f, 1f)
+                    scaleX = 0.7f + 0.3f * nextShown
+                    scaleY = 0.7f + 0.3f * nextShown
+                },
+        ) {
         AlmostKeyButton(stringResource(R.string.hl_cd_next), {
             onNext()
             if (!still) scope.launch {
@@ -1091,6 +1109,7 @@ internal fun AlmostMiniKeys(playing: Boolean, onToggle: () -> Unit, onNext: () -
             Box(contentAlignment = Alignment.Center, modifier = Modifier.graphicsLayer { scaleX = 0.62f; scaleY = 0.62f }) {
                 FlipLayer(spin.value, colors.text) { ink -> AlmostSkipGlyph(AlmostKey.NEXT, ink) }
             }
+        }
         }
     }
 }

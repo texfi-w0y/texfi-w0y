@@ -1,59 +1,50 @@
-# fl0w — v0.0.4 beta-5
+![w0y 0.0.4 beta-6. Something new.](https://raw.githubusercontent.com/texfi-w0y/texfi-w0y/v0.0.4-beta-6/docs/banners/w0y-0.0.4-beta-6.jpg)
 
-Music by mood, a calmer player and a new first start. Hairline New is now the default
-style for new installs. The computer version is the same as in beta-2.
+# Something new
 
-## fl0w
+w0y becomes almost. A new Home, a new player and a mini player that tucks into a capsule
+as you scroll. Downloaded tracks keep their covers offline, and the app uses much less
+battery in the background.
 
-- **fl0w** is a new way to start music by mood. In Search, pull the curtain down from the
-  top (or tap fl0w next to the title). Pick a mood, a genre and how much new music you
-  want, then press the big Play. fl0w builds a queue from searches, radios and your likes,
-  and keeps adding to it when it runs out.
-- **While fl0w plays**, the player and the mini player say so, the shuffle and "Similar"
-  options are hidden (fl0w picks the order), and a quiet sound wave moves behind the
-  player.
-- **fl0w settings:** moods and genres you never want to see, the queue length and the
-  wave on or off.
+## The new look
 
-## Player
+- **The capsule**. Scroll down and the mini player tucks into a capsule between two round
+  buttons: one switches between Home and Your music, the other opens Search. Scroll up and
+  it opens again. The progress strip in the mini player is gone.
+- **A new Home**. Big headings, big covers and lists with thin lines. Quick picks follow
+  your taste and are there from the very first start.
+- **Covers that fly**. Tap a track anywhere and its cover flies into the mini player. Open
+  the player and it flies on.
+- **A new player**. Solid buttons on springs, a line of lyrics above the progress, volume,
+  where the music plays, and a queue with covers.
+- **Pulse**. A new visualizer: on every beat a wave runs out from the centre. Three more
+  move on real physics: Pillars, Bounce and String. When the player opens, the cover lands
+  first and the visualizer opens out of it.
+- **Settings**. A list of sections under a mountain photo. Section titles fold into the top
+  bar as you scroll, and the rows are there at once.
+- **A new widget**. 4×1 looks like the mini player, 4×2 has a big cover, and 2×2 is just
+  the cover with Play.
+- **New icons**. Paper, Mark, Island, Breath and Dots, each with its own entrance.
+- **What's new**. After an update, this page opens with the version's picture and what it
+  brought.
 
-- **Fewer things on screen.** The row of six icons under the progress line is gone. Pin,
-  Add to playlist, Download, Share, Link, Sleep timer, Sound and Look now live in a Track
-  panel: tap ⋯ at the top or hold the cover.
-- **Tap the cover** and the visualizer shows up right away.
-- **Speed and pitch** appear under the progress line only when they are changed. A running
-  sleep timer shows there too.
+## Under the hood
 
-## Playlists
+- **Covers offline**. A downloaded track saves its cover on the phone, so the mini player,
+  the lock screen and the widget show it without internet.
+- **Battery**. With the screen off w0y wakes the phone far less often, and on pause it
+  almost stops. Tracks now load in one go, so mobile data wakes up once a track instead of
+  every half a minute.
+- **Light mode** keeps the screen at 60 Hz and the small looping animations lighter. In
+  Auto it turns itself on when a phone can't keep up.
+- **Lyrics inside your files**. Lyrics embedded in MP3, FLAC, OGG, Opus and M4A show up at
+  once, and timed ones follow the song.
+- **Removed stays removed**. A track you take out of a playlist, or a like you take back,
+  no longer returns with the next sync.
 
-- **Where a track already is.** The playlist menu shows two groups: playlists that already
-  have the track, with a check and "remove", and the rest to add it to.
-- **Moving tracks** in a playlist starts only after you hold the six dots on the right; a
-  quick swipe over them does nothing, so the list no longer jumps by accident.
-- **Playlist and artist pages** reach the very top of the screen, under the clock. When you
-  scroll past the cover, the status bar gets a soft background again.
+## Gone
 
-## First start
-
-- **A new first start:** welcome, sign in with Google or continue without an account, pick
-  a colour, pick a background. No style choice: Hairline New is the default.
-- **A short gesture tour** on Home right after it, which you can skip: swipe the mini player
-  up and sideways, hold a track, pull fl0w down, pull the player down. Each gesture can be
-  tried on a small mock-up.
-
-## Also
-
-- **Updates download with an animation:** a ruler fills up, the percentage rolls, and the
-  new version turns into a check when the file is ready. Settings show the percentage too.
-- **Light mode** (Settings → Look) turns off live blur, the moving player background and
-  seasonal effects. "Auto" enables it on weaker phones. On every phone the blurred player
-  backgrounds now cost much less to draw.
-- **Mini player:** pull it up and the cover grows into the player under your finger.
-- **Magnet everywhere:** the player sheet, swiped rows and the tab line hold a little and
-  let go with a tick, then spring back.
-- **Settings in Hairline New** are a list of sections; a section opens as its own page.
-- **Lighter islands:** the bottom island and the mini player are a bit more transparent,
-  and the colour under them shows through.
+- **fl0w**, the panel magnet and swiping track rows, to keep w0y simple.
 
 Reports and screenshots are welcome in [issues](https://github.com/texfi-w0y/texfi-w0y/issues).
 

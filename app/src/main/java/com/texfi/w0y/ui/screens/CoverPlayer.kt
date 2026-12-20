@@ -420,7 +420,8 @@ internal fun CoverPlayerPage(
                         Modifier
                             .size(side)
                             // Место обложки для полёта: рамка 6 dp вокруг картинки не в счёт; «дыхание» ниже по цепочке.
-                            .coverFlightPlayer(flight, enabled = true, insetDp = 6.dp, radiusDp = radius, ghost = !coverShown)
+                            // С визуализатором обложка тоже летит: он проявляется, когда она села, и уходит до взлёта.
+                            .coverFlightPlayer(flight, enabled = coverShown || visualizerOn, insetDp = 6.dp, radiusDp = radius)
                             .graphicsLayer {
                                 scaleX = breathe
                                 scaleY = breathe
@@ -544,7 +545,8 @@ private fun PosterPlayerPage(
                     .fillMaxWidth()
                     .height(coverH)
                     // Место постера для полёта: до входной анимации и «паузы» — они идут слоями ниже.
-                    .coverFlightPlayer(flight, enabled = true, fadeDp = fade, ghost = !(coverShown && !visualizerOn))
+                    // С визуализатором обложка тоже летит: он проявляется, когда она села, и уходит до взлёта.
+                    .coverFlightPlayer(flight, enabled = coverShown || visualizerOn, fadeDp = fade)
                     .hairEnter(0)
                     .graphicsLayer {
                         compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen

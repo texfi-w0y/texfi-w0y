@@ -73,9 +73,10 @@ fun MiniPlayer(
         var position by remember { mutableLongStateOf(0L) }
         // На паузе позиция стоит на месте: опрашиваем один раз, а не
         // каждые полсекунды вхолостую.
-        LaunchedEffect(state.isPlaying, song.id) {
+        val uiVisible = com.texfi.w0y.ui.components.rememberUiVisible()
+        LaunchedEffect(state.isPlaying, song.id, uiVisible) {
             position = positionProvider()
-            while (state.isPlaying) {
+            while (state.isPlaying && uiVisible) {
                 delay(500)
                 position = positionProvider()
             }

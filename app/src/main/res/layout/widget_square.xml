@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Виджет almost, 2×2: только обложка и маленький матовый Play в углу. Название и исполнитель
+     скрыты (id нужны коду), «назад» и «дальше» — тоже. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_body"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card"
+    android:padding="12dp">
+
+    <ImageView
+        android:id="@+id/widget_cover"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:contentDescription="@string/widget_cover_description"
+        android:scaleType="fitCenter"
+        android:src="@drawable/widget_cover" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <!-- Подпись состояния almost не показывает; id остаётся, его заполняет код. -->
+        <TextView
+            android:id="@+id/widget_state"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/widget_artist"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_controls"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="8dp"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/widget_previous"
+            android:layout_width="1dp"
+            android:layout_height="1dp"
+            android:contentDescription="@string/widget_previous"
+            android:visibility="gone" />
+
+        <ImageButton
+            android:id="@+id/widget_toggle"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/widget_bubble"
+            android:contentDescription="@string/widget_toggle"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_widget_play"
+            android:tint="@color/widget_text" />
+
+        <ImageButton
+            android:id="@+id/widget_next"
+            android:layout_width="1dp"
+            android:layout_height="1dp"
+            android:contentDescription="@string/widget_next"
+            android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

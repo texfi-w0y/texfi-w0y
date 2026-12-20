@@ -72,6 +72,7 @@ import com.texfi.w0y.ui.theme.screenBackdrop
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.Color
 import com.texfi.w0y.ui.theme.asLabel
 import androidx.compose.ui.input.pointer.pointerInput
@@ -293,12 +294,13 @@ fun PlayerScreen(
     }
 
     LaunchedEffect(song.id) { viewModel.ensureLyrics(song) }
-    LaunchedEffect(song.id, state.isPlaying) {
+    val uiVisible = com.texfi.w0y.ui.components.rememberUiVisible()
+    LaunchedEffect(song.id, state.isPlaying, uiVisible) {
         // На паузе позиция не меняется, и опрос четыре раза в секунду был
         // просто работой вхолостую: экран перерисовывался, ничего не
         // показывая нового.
         position = viewModel.player.positionMs()
-        while (state.isPlaying) {
+        while (state.isPlaying && uiVisible) {
             delay(POSITION_POLL_MS)
             position = viewModel.player.positionMs()
         }
@@ -772,17 +774,68 @@ fun PlayerScreen(
         val stageContent: @Composable (String?) -> Unit = { coverUrl ->
             androidx.compose.animation.Crossfade(targetState = stage, animationSpec = com.texfi.w0y.ui.components.hairSpec(com.texfi.w0y.ui.theme.HairTokens.SHORT_MS), label = "discStage") { s ->
                 when (s) {
-                    1 ->
-                        Visualizer(
-                            bus = viewModel.spectrum,
-                            style = settings.visualizerStyle.forUi(settings.uiStyle),
-                            playing = state.isPlaying,
-                            sensitivity = settings.visualizerSensitivity,
-                            fps = settings.visualizerFps,
-                            // В «постере» визуализатор стоит прямо на приглушённой обложке, без своей плашки.
-                            backdropUrl = song.thumbnailUrl.takeIf { settings.visualizerCoverBackdrop && layout != com.texfi.w0y.data.PlayerLayout.POSTER },
-                            modifier = Modifier.fillMaxSize().then(if (layout == com.texfi.w0y.data.PlayerLayout.POSTER) Modifier else Modifier.background(colors.surface)),
-                        )
+                    1 -> {
+                        // Обложка прилетает и садится — только потом на её месте проявляется визуализатор:
+                        // растёт из центра на пружине, а обложка под ним тает. Перед сворачиванием он уходит
+                        // быстро, и улетает уже обложка.
+                        val flight = com.texfi.w0y.ui.components.LocalCoverFlight.current
+                        val landed by remember(flight) { androidx.compose.runtime.derivedStateOf { flight == null || (!flight.flying && flight.openness >= 0.999f) } }
+                        // Всегда с нуля: и после полёта, и при включении визуализатора в открытом плеере.
+                        val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
+                        LaunchedEffect(landed) {
+                            if (landed) {
+                                // Короткая пауза: обложка успевает сесть на глазах, потом раскрывается круг.
+                                kotlinx.coroutines.delay(REVEAL_PAUSE_MS)
+                                reveal.animateTo(1f, androidx.compose.animation.core.tween(REVEAL_MS, easing = com.texfi.w0y.ui.theme.HairTokens.EaseOut))
+                            } else {
+                                reveal.animateTo(0f, androidx.compose.animation.core.tween(120))
+                            }
+                        }
+                        val poster = layout == com.texfi.w0y.data.PlayerLayout.POSTER
+                        Box(Modifier.fillMaxSize()) {
+                            if (!poster && reveal.value < 0.999f) {
+                                // Обложка уходит, когда круг её почти закрыл, и чуть отступает вглубь.
+                                val coverLayer = Modifier.fillMaxSize().graphicsLayer {
+                                    alpha = (1f - (reveal.value - 0.55f) / 0.45f).coerceIn(0f, 1f)
+                                    val sc = 1f - 0.04f * reveal.value
+                                    scaleX = sc
+                                    scaleY = sc
+                                }
+                                if (layout == com.texfi.w0y.data.PlayerLayout.COVER) PlainCover(coverUrl, coverLayer) else com.texfi.w0y.ui.components.CoverImage(url = coverUrl, px = com.texfi.w0y.data.Thumbnails.HERO, modifier = coverLayer)
+                            }
+                            Visualizer(
+                                bus = viewModel.spectrum,
+                                style = settings.visualizerStyle.forUi(settings.uiStyle),
+                                playing = state.isPlaying,
+                                sensitivity = settings.visualizerSensitivity,
+                                fps = settings.visualizerFps,
+                                // В «постере» визуализатор стоит прямо на приглушённой обложке, без своей плашки.
+                                backdropUrl = song.thumbnailUrl.takeIf { settings.visualizerCoverBackdrop && !poster },
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            val r = reveal.value
+                                            alpha = if (r <= 0.001f) 0f else 1f
+                                            val sc = 0.94f + 0.06f * r
+                                            scaleX = sc
+                                            scaleY = sc
+                                        }.drawWithContent {
+                                            // Раскрытие кругом из центра, до углов.
+                                            val r = reveal.value
+                                            if (r >= 0.999f) {
+                                                drawContent()
+                                            } else if (r > 0.001f) {
+                                                val far = kotlin.math.hypot(size.width, size.height) / 2f
+                                                val hole = androidx.compose.ui.graphics.Path().apply {
+                                                    addOval(androidx.compose.ui.geometry.Rect(center, far * r))
+                                                }
+                                                clipPath(hole) { this@drawWithContent.drawContent() }
+                                            }
+                                        }.then(if (poster) Modifier else Modifier.background(colors.surface)),
+                            )
+                        }
+                    }
                     2 ->
                         Box(Modifier.fillMaxSize().background(colors.background.copy(alpha = 0.92f))) {
                             val text = lyrics
@@ -2271,3 +2324,7 @@ private fun parseDurationMs(text: String?): Long {
     if (parts.isEmpty() || parts.size > 3) return 0L
     return parts.fold(0L) { acc, v -> acc * 60 + v } * 1000L
 }
+
+/** Визуализатор после посадки обложки: пауза, чтобы посадку было видно, и раскрытие кругом. */
+private const val REVEAL_PAUSE_MS = 120L
+private const val REVEAL_MS = 420

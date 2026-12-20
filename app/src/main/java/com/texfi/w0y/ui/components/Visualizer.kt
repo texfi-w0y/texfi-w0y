@@ -219,6 +219,7 @@ fun Visualizer(
     }
 }
 
+
 /** Столбики из квадратных клеток; верхняя горящая — песочная. */
 private fun DrawScope.segments(levels: FloatArray, lit: Color, peak: Color, dim: Color) {
     val slot = size.width / levels.size

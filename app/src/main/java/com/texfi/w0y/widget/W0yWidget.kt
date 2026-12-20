@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Bundle
@@ -19,11 +18,10 @@ import com.texfi.w0y.playback.W0yPlayerService
 import java.io.File
 
 /**
- * Виджет «что играет», в языке Hairline.
+ * Виджет «что играет», в языке almost — как мини-плеер.
  *
- * Три раскладки по высоте (компактная, средняя, крупная), четыре состояния
- * (играет, пауза, тишина, ошибка), акцент приложения и системная светлая или
- * тёмная тема. Состояние берётся не у плеера, а из [WidgetState]: систему
+ * Четыре раскладки (одна строка, средняя, крупная, квадрат 2×2), четыре
+ * состояния (играет, пауза, тишина, ошибка) и системная светлая или тёмная тема. Состояние берётся не у плеера, а из [WidgetState]: систему
  * просят перерисовать виджет и тогда, когда процесс приложения уже убит.
  */
 class W0yWidget : AppWidgetProvider() {
@@ -58,8 +56,10 @@ class W0yWidget : AppWidgetProvider() {
             val cover = runCatching { coverBitmap(state) }.getOrNull()
             ids.forEach { id ->
                 runCatching {
-                    val height = manager.getAppWidgetOptions(id)?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
-                    manager.updateAppWidget(id, build(context, state, cover, WidgetSize.forHeightDp(height)))
+                    val options = manager.getAppWidgetOptions(id)
+                    val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+                    val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+                    manager.updateAppWidget(id, build(context, state, cover, WidgetSize.forSizeDp(width, height)))
                 }.onFailure { timber.log.Timber.w(it, "Виджет: не отрисовался") }
             }
         }
@@ -81,19 +81,11 @@ class W0yWidget : AppWidgetProvider() {
                     WidgetSize.COMPACT -> R.layout.widget_compact
                     WidgetSize.MEDIUM -> R.layout.widget_medium
                     WidgetSize.LARGE -> R.layout.widget_large
+                    WidgetSize.SQUARE -> R.layout.widget_square
                 }
             val views = RemoteViews(context.packageName, layout)
-            val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-            val accent =
-                WidgetColors.accentOn(
-                    state.accent,
-                    card = if (night) NIGHT_CARD else DAY_CARD,
-                    text = if (night) NIGHT_TEXT else DAY_TEXT,
-                )
+            // almost: кнопки цветом текста, как в мини-плеере; акцента и подписи состояния нет.
             val kind = state.kind()
-
-            views.setTextColor(R.id.widget_state, accent)
-            views.setInt(R.id.widget_toggle, "setColorFilter", accent)
             views.setTextViewText(
                 R.id.widget_state,
                 context.getString(
@@ -139,12 +131,6 @@ class W0yWidget : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_next, transport(context, KeyEvent.KEYCODE_MEDIA_NEXT))
             return views
         }
-
-        // Токены Hairline: карточка и текст в тёмной и светлой темах (как в res/values*/colors.xml).
-        private const val NIGHT_CARD = 0xFF121116.toInt()
-        private const val NIGHT_TEXT = 0xFFF4F2F7.toInt()
-        private const val DAY_CARD = 0xFFF8F7FA.toInt()
-        private const val DAY_TEXT = 0xFF16141B.toInt()
 
         /** Свой код: с кодом плеера FLAG_UPDATE_CURRENT переписал бы его «открыть плеер». */
         private const val REQUEST_OPEN = 2

@@ -25,6 +25,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
+import com.texfi.w0y.data.CoverStore
 import com.texfi.w0y.data.ListenSession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -55,6 +56,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
@@ -123,6 +125,9 @@ class W0yPlayerService : MediaSessionService() {
     private var sleepJob: Job? = null
     private var swearWindows: List<LongRange> = emptyList()
     private var swearJob: Job? = null
+
+    /** Играет ли звук сейчас: часовые циклы на паузе спят на этом флаге, а не тикают впустую. */
+    private val playingNow = MutableStateFlow(false)
     private var lyricsForId: String? = null
 
     /** Текущее включение для правила прослушивания и его строка в истории. */
@@ -151,8 +156,10 @@ class W0yPlayerService : MediaSessionService() {
             DefaultLoadControl
                 .Builder()
                 .setBufferDurationsMs(
+                    // Запас до пяти минут, то есть обычно трек целиком: поток приходит кусками на скорости
+                    // канала, и радио телефона просыпается раз на трек, а не каждые полминуты.
                     /* minBufferMs = */ 15_000,
-                    /* maxBufferMs = */ 50_000,
+                    /* maxBufferMs = */ 300_000,
                     // Старт после 250 мс буфера, а не после 2.5 с по умолчанию:
                     // это самая дешёвая доля секунды между нажатием и звуком.
                     /* bufferForPlaybackMs = */ 250,
@@ -209,6 +216,9 @@ class W0yPlayerService : MediaSessionService() {
                     /* handleAudioFocus = */ true,
                 ).setHandleAudioBecomingNoisy(true)
                 .setWakeMode(C.WAKE_MODE_NETWORK)
+                // Поток воспроизведения просыпается, когда звуку правда нужны данные, а не каждые 10 мс:
+                // для одного звука без видео это главная экономия процессора в фоне.
+                .experimentalSetDynamicSchedulingEnabled(true)
                 .build()
 
         settingsRepository.settings
@@ -244,6 +254,13 @@ class W0yPlayerService : MediaSessionService() {
         )
         player.addListener(TrackListener(player))
         player.addListener(WidgetListener(player))
+        player.addListener(
+            object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    playingNow.value = isPlaying
+                }
+            },
+        )
         startListenWatch(player)
         startSwearWatch(player)
         attachFirstAudioTrace(player)
@@ -260,9 +277,24 @@ class W0yPlayerService : MediaSessionService() {
             MediaSession
                 .Builder(this, player)
                 .setSessionActivity(sessionActivity)
+                .setBitmapLoader(coverLoader())
                 .build()
 
         registerHeadsetReceiver(player)
+    }
+
+    /**
+     * Обложка в уведомлении и на экране блокировки: у скачанного трека она
+     * берётся с диска, иначе без интернета там пустой квадрат.
+     */
+    private fun coverLoader(): androidx.media3.common.util.BitmapLoader {
+        val bitmaps = androidx.media3.datasource.DataSourceBitmapLoader.Builder(this).build()
+        return androidx.media3.session.CacheBitmapLoader(
+            object : androidx.media3.common.util.BitmapLoader by bitmaps {
+                override fun loadBitmap(uri: android.net.Uri) =
+                    bitmaps.loadBitmap(CoverStore.fileFor(uri.toString())?.let(android.net.Uri::fromFile) ?: uri)
+            },
+        )
     }
 
     /**
@@ -485,10 +517,14 @@ class W0yPlayerService : MediaSessionService() {
         swearJob =
             scope.launch {
                 while (true) {
+                    // На паузе — сон до продолжения; без заглушения — редкая сверка, а не 8 раз в секунду.
+                    playingNow.first { it }
                     if (settings.value.muteSwearLines && swearWindows.isNotEmpty()) {
                         withContext(Dispatchers.Main) { updateVolume(player) }
+                        delay(WATCH_INTERVAL_MS)
+                    } else {
+                        delay(IDLE_WATCH_MS)
                     }
-                    delay(WATCH_INTERVAL_MS)
                 }
             }
     }
@@ -779,6 +815,8 @@ class W0yPlayerService : MediaSessionService() {
             scope.launch {
                 while (true) {
                     delay(LISTEN_TICK_MS)
+                    // На паузе время не копится: ждём продолжения, не просыпаясь каждую секунду.
+                    playingNow.first { it }
                     val session = listen ?: continue
                     if (player.currentMediaItem?.mediaId != session.songId) continue
                     val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 }
@@ -823,5 +861,6 @@ class W0yPlayerService : MediaSessionService() {
 
         /** Шаг проверки позиции: чаще незачем, реже — слышно край слова. */
         const val WATCH_INTERVAL_MS = 120L
+        const val IDLE_WATCH_MS = 2_000L
     }
 }

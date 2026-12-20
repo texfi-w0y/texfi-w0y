@@ -223,7 +223,10 @@ private fun FocusBar(positionProvider: () -> Long, durationMs: Long, playing: Bo
     val colors = LocalW0yColors.current
     val tone = Contrast.ensure(colors.accent, colors.background)
     var tick by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-    androidx.compose.runtime.LaunchedEffect(playing) {
+    val uiVisible = com.texfi.w0y.ui.components.rememberUiVisible()
+    androidx.compose.runtime.LaunchedEffect(playing, uiVisible) {
+        tick = positionProvider()
+        if (!uiVisible) return@LaunchedEffect
         while (true) {
             tick = positionProvider()
             kotlinx.coroutines.delay(if (playing) 250L else 1_000L)

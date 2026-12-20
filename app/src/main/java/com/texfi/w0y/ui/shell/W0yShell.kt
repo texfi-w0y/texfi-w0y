@@ -240,8 +240,14 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
         when (shellPrefs?.liteMode ?: com.texfi.w0y.data.LiteMode.AUTO) {
             com.texfi.w0y.data.LiteMode.ON -> true
             com.texfi.w0y.data.LiteMode.OFF -> false
-            com.texfi.w0y.data.LiteMode.AUTO -> remember { com.texfi.w0y.ui.theme.DeviceClass.isWeak(shellContext) }
+            com.texfi.w0y.data.LiteMode.AUTO -> {
+                // По памяти — сразу; если телефон всё равно не тянет — замер кадров включит сам.
+                val byMemory = remember { com.texfi.w0y.ui.theme.DeviceClass.isWeak(shellContext) }
+                byMemory || com.texfi.w0y.ui.theme.DeviceClass.janky.value
+            }
         }
+    com.texfi.w0y.ui.theme.SixtyHz(lite)
+    com.texfi.w0y.ui.theme.JankWatch(enabled = (shellPrefs?.liteMode ?: com.texfi.w0y.data.LiteMode.AUTO) == com.texfi.w0y.data.LiteMode.AUTO && !lite)
     CompositionLocalProvider(
         com.texfi.w0y.ui.components.LocalPlaylistMembership provides remember(menuViewModel) {
             com.texfi.w0y.ui.components.PlaylistMembership(
@@ -384,6 +390,9 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
                     modifier = Modifier.navigationBarsPadding(),
                     config = dockConfig,
                     tucked = island && dockTucked && playerState.song != null,
+                    searchIndex = Tab.SEARCH.ordinal,
+                    homeIndex = Tab.HOME.ordinal,
+                    libraryIndex = Tab.LIBRARY.ordinal,
                     mini = mini,
                 )
             } else {
@@ -659,6 +668,19 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
         // Hairline New (бета) — один раз тем, кто обновился: после «что нового», не поверх него.
         // Ответ прячет окно сразу, не дожидаясь записи настроек на диск.
         var islandAnswered by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        // «Что нового» после обновления — страницей во весь экран; переход на almost — её последним шагом.
+        val whatsNewNow = whatsNew
+        if (welcomeSeen == true && whatsNewNow != null) {
+            WhatsNewPage(
+                whatsNew = whatsNewNow,
+                choices = com.texfi.w0y.data.ReleaseChoices.of(com.texfi.w0y.BuildConfig.VERSION_CODE),
+                prefs = shellPrefs,
+                onChoice = viewModel::setReleaseChoice,
+                offerAlmost = showIslandOffer && !islandAnswered,
+                onOfferAnswered = { islandAnswered = true; viewModel.answerIslandOffer(false) },
+                onClose = viewModel::dismissWhatsNew,
+            )
+        }
         if (showIslandOffer && whatsNew == null && !islandAnswered) {
             IslandOfferDialog(
                 onTry = { islandAnswered = true; viewModel.answerIslandOffer(true) },
@@ -790,7 +812,10 @@ private fun SettingsLayer(visible: Boolean, onClose: () -> Unit, onOpenLogin: ()
     ) {
         // Фон под строкой состояния тоже свой: иначе там просвечивал бы экран под настройками.
         Box(Modifier.fillMaxSize().screenBackground()) {
-            Box(Modifier.statusBarsPadding()) { SettingsScreen(onClose = onClose, onOpenLogin = onOpenLogin) }
+            // almost: фото на корне настроек уходит под строку состояния, отступ сверху настройки ставят сами.
+            Box(if (com.texfi.w0y.ui.theme.isIsland) Modifier else Modifier.statusBarsPadding()) {
+                SettingsScreen(onClose = onClose, onOpenLogin = onOpenLogin)
+            }
         }
     }
 }

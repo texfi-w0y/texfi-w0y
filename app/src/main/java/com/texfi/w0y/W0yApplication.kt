@@ -4,11 +4,15 @@ import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
 import com.texfi.w0y.data.LocalePrefs
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import com.texfi.w0y.data.CoverStore
 import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 
 @HiltAndroidApp
-class W0yApplication : Application() {
+class W0yApplication : Application(), SingletonImageLoader.Factory {
     /**
      * Язык применяется и к контексту приложения.
      *
@@ -32,9 +36,17 @@ class W0yApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         com.texfi.w0y.data.CrashReporter.install(this)
+        CoverStore.init(this)
         com.texfi.w0y.playback.localMusicDir = com.texfi.w0y.data.LocalMusic.dir(this)
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
     }
+
+    /** Обложки скачанных треков берутся с диска: без интернета они не пропадают. */
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader
+            .Builder(context)
+            .components { add(CoverStore.Interceptor) }
+            .build()
 }

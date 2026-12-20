@@ -140,6 +140,6 @@ class WidgetUpdater @Inject constructor(
         const val COVER_PX = 384
 
         /** Радиус скругления обложки — доля стороны. */
-        const val CORNER_SHARE = 0.14f
+        const val CORNER_SHARE = 0.16f
     }
 }

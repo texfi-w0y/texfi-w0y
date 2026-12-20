@@ -288,29 +288,33 @@ internal val IslandListGutter = 18.dp
 
 /**
  * Страница с шапкой до самого верха (артист, плейлист): пока шапка видна, строка состояния
- * лежит прямо на обложке. Шапка уехала — под часами проявляется фон, и строки списка не лезут
- * под значки. [enabled] — только там, где страница правда идёт под строку состояния.
+ * лежит прямо на обложке. Шапка уехала — строки списка гаснут к верху и не лезут под значки.
+ * Не полоса цвета поверх: под часами видны те же обои, что везде. [enabled] — только там, где
+ * страница правда идёт под строку состояния.
  */
 @Composable
 internal fun Modifier.statusScrim(list: androidx.compose.foundation.lazy.LazyListState, enabled: Boolean): Modifier {
-    if (!enabled) return this
-    val colors = com.texfi.w0y.ui.theme.LocalW0yColors.current
+    // Лёгкий режим: маска рисует список отдельным слоем — слабой видеокарте это дорого.
+    if (!enabled || com.texfi.w0y.ui.theme.LocalLiteGraphics.current) return this
     val statusTop = WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current).toFloat()
     val shown by androidx.compose.runtime.remember(list) { androidx.compose.runtime.derivedStateOf { list.firstVisibleItemIndex > 0 } }
     val a by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, com.texfi.w0y.ui.components.hairSpec(com.texfi.w0y.ui.theme.HairTokens.MID_MS), label = "statusScrim")
-    return drawWithContent {
-        drawContent()
-        if (a > 0f && statusTop > 0f) {
-            val h = statusTop + 20.dp.toPx()
-            drawRect(
-                Brush.verticalGradient(
-                    0f to colors.background.copy(alpha = 0.94f * a),
-                    statusTop / h to colors.background.copy(alpha = 0.8f * a),
-                    1f to Color.Transparent,
-                    endY = h,
-                ),
-                size = androidx.compose.ui.geometry.Size(size.width, h),
-            )
+    return graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            if (a > 0f && statusTop > 0f) {
+                val h = statusTop + 28.dp.toPx()
+                // Маска: под часами строки почти прозрачны, ниже проявляются целиком.
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 1f - 0.97f * a),
+                        statusTop * 0.7f / h to Color.Black.copy(alpha = 1f - 0.9f * a),
+                        1f to Color.Black,
+                        endY = h,
+                    ),
+                    size = androidx.compose.ui.geometry.Size(size.width, h),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                )
+            }
         }
-    }
 }

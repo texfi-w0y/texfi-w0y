@@ -36,6 +36,8 @@ fun CoverImage(
     circle: Boolean = false,
     /** Hairline: прямоугольный кадр (видео 16:9), форма «диск» тут не годится. */
     rect: Boolean = false,
+    /** Hairline: тонкая обводка; там, где обложка лежит на матовой панели, она читается чёрной рамкой. */
+    outlined: Boolean = true,
 ) {
     val colors = LocalW0yColors.current
     val hair = com.texfi.w0y.ui.theme.isHair
@@ -60,7 +62,7 @@ fun CoverImage(
         modifier
             .clip(shape)
             .background(colors.surfaceHigh)
-            .then(if (hair) Modifier.border(look.line, colors.border, shape) else Modifier),
+            .then(if (hair && outlined) Modifier.border(look.line, colors.border, shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         // Нота лежит под картинкой: пока та грузится или если не пришла

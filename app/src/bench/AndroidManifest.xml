@@ -3,6 +3,8 @@
     <!-- Только bench: наполняет приложение «жилыми» данными для съёмки рекламы.
          В release этого файла нет, поэтому раздаваемая сборка приёмника не содержит. -->
     <application>
+        <!-- Профилировщик (simpleperf) с adb: замеры расхода без отладочной сборки. -->
+        <profileable android:shell="true" />
         <receiver
             android:name="com.texfi.w0y.demo.DemoSeedReceiver"
             android:exported="true">

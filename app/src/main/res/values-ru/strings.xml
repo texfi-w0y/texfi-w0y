@@ -999,6 +999,9 @@
     <string name="update_dialog_hint">Если выбрать «Позже», обновление останется в Настройки → Приложение.</string>
     <string name="whatsnew_dialog_label">Что нового</string>
     <string name="whatsnew_ok">Понятно</string>
+    <string name="whatsnew_headline">Кое-что новое</string>
+    <string name="whatsnew_ok_almost">Понятно</string>
+    <string name="whatsnew_next_almost">Дальше</string>
 
     <!-- Hairline: сезонные эффекты, визуализаторы, текст песни -->
     <string name="viz_pulse">Пульс</string>
@@ -1055,10 +1058,10 @@
     <string name="island_saved">Сохранённый</string>
     <string name="common_back">Назад</string>
     <string name="island_offer_label">Новый дизайн · бета</string>
-    <string name="island_offer_title">Попробовать Hairline New?</string>
-    <string name="island_offer_text">Матовые острова, новые шрифты, плеер-постер и текст песни на весь экран. Это бета: вернуть старый вид можно в любой момент — Настройки → Вид → Стиль.</string>
-    <string name="island_offer_try">Попробовать новый</string>
-    <string name="island_offer_stay">Остаться на старом</string>
+    <string name="island_offer_title">Перейти на almost?</string>
+    <string name="island_offer_text">Мини-плеер, который сжимается в капсулу при листании, плеер-постер, текст песни на весь экран и новые шрифты. Вернуть прежний вид можно в любой момент: Настройки → Вид → Стиль.</string>
+    <string name="island_offer_try">Перейти на almost</string>
+    <string name="island_offer_stay">Остаться</string>
     <string name="home_my_playlists">Мои плейлисты</string>
     <string name="settings_search_hint">Например: качество, кэш, текст, аккаунт</string>
     <string name="create_title">Создать</string>
@@ -1160,6 +1163,6 @@
     <string name="viz_almost_pillars">Столбцы</string>
     <string name="viz_almost_bounce">Точки</string>
     <string name="viz_almost_string">Линия</string>
-    <string name="viz_almost_loop">Кольцо</string>
+    <string name="viz_almost_loop">Пульс</string>
     <string name="lyrics_source_file">Из файла</string>
 </resources>

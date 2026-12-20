@@ -27,6 +27,8 @@ object NotesText {
             when {
                 trimmed.startsWith("## ") && trimmed.drop(3).trim().lowercase() in STOP -> break
                 trimmed.startsWith("# ") -> flush()
+                // Баннер релиза картинкой — для GitHub; на странице «что нового» свой баннер.
+                trimmed.startsWith("![") || trimmed.startsWith("<img") -> flush()
                 trimmed.startsWith("## ") || trimmed.startsWith("### ") -> {
                     flush()
                     out += Block(Kind.HEADING, inline(trimmed.trimStart('#').trim()))

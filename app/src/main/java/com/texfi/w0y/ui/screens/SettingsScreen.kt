@@ -201,8 +201,12 @@ fun SettingsScreen(
         }
     }
 
+    // almost: обёртка не даёт отступа под строку состояния — его берут окна поверх настроек сами.
+    val ownTop = if (com.texfi.w0y.ui.theme.isIsland) Modifier.statusBarsPadding() else Modifier
+
     // Полный сброс — только после явного «да»: вернуть стёртое нельзя.
     if (resetPending) {
+        Box(ownTop) {
         ConfirmPanel(
             title = stringResource(R.string.settings_reset_confirm_title),
             text = stringResource(R.string.settings_reset_confirm_text),
@@ -211,11 +215,13 @@ fun SettingsScreen(
             onConfirm = viewModel::fullReset,
             onDismiss = { resetPending = false },
         )
+        }
         BackHandler { resetPending = false }
         return
     }
 
     copyrightPending?.let { action ->
+        Box(ownTop) {
         ConfirmPanel(
             title = stringResource(R.string.export_warning_title),
             text = stringResource(R.string.export_warning_text),
@@ -228,6 +234,7 @@ fun SettingsScreen(
             },
             onDismiss = { copyrightPending = null },
         )
+        }
         BackHandler { copyrightPending = null }
         return
     }
@@ -235,17 +242,19 @@ fun SettingsScreen(
     if (aboutOpen) {
         val experiments = currentSettings.experiments
         BackHandler { aboutOpen = false }
-        AboutScreen(
-            onBack = { aboutOpen = false },
-            experiments = experiments,
-            onUnlockExperiments = viewModel::unlockExperiments,
-        )
+        Box(ownTop) {
+            AboutScreen(
+                onBack = { aboutOpen = false },
+                experiments = experiments,
+                onUnlockExperiments = viewModel::unlockExperiments,
+            )
+        }
         return
     }
 
     if (tasteOpen) {
         BackHandler { tasteOpen = false }
-        TasteScreen(onBack = { tasteOpen = false })
+        Box(ownTop) { TasteScreen(onBack = { tasteOpen = false }) }
         return
     }
 
@@ -304,7 +313,8 @@ fun SettingsScreen(
     ) {
         // almost: на корне заголовок живёт на фото внутри списка; в разделе — обычный крупный заголовок.
         androidx.compose.animation.AnimatedVisibility(
-            visible = !(island && section == null),
+            // almost: в разделе крупный заголовок живёт в самом списке и сворачивается при прокрутке.
+            visible = !island,
             enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(SEARCH_MS, easing = com.texfi.w0y.ui.theme.HairTokens.EaseOut)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(SEARCH_MS)),
             exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(SEARCH_MS, easing = com.texfi.w0y.ui.theme.HairTokens.EaseOut)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(SEARCH_MS / 2)),
         ) {
@@ -405,7 +415,11 @@ fun SettingsScreen(
                             islandSection = it.name
                         })
                     } else {
-                        CategoryList(shown, rows, viewModel, currentSettings, ctx, target, onTargetShown = { target = null })
+                        CategoryList(
+                            shown, rows, viewModel, currentSettings, ctx, target, onTargetShown = { target = null },
+                            title = sentenceCase(stringResource(shown.titleRes())),
+                            onBack = { islandSection = null },
+                        )
                     }
                 }
             }
@@ -452,7 +466,7 @@ private fun IslandSettingsRoot(rows: List<SettingRow>, onBack: () -> Unit, onSea
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = com.texfi.w0y.ui.components.bottomContentPadding()) {
         item(key = "photo") { AlmostPhotoHeader(state, onBack) }
-        item(key = "search") { AlmostSearchStub(onSearch, Modifier.hairEnter(1)) }
+        item(key = "search") { AlmostSearchStub(onSearch, Modifier) }
         itemsIndexed(order, key = { _, it -> it.name }) { index, category ->
             val title = sentenceCase(stringResource(category.titleRes()))
             val inside = rootSummary(rows.filter { it.category == category })
@@ -462,7 +476,6 @@ private fun IslandSettingsRoot(rows: List<SettingRow>, onBack: () -> Unit, onSea
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .hairEnter(index + 2)
                     .testTag("settings-section-${category.name}")
                     .semantics { role = Role.Button }
                     .pressScale(interaction, pressed = 0.98f)
@@ -775,6 +788,9 @@ private fun CategoryList(
     ctx: RowContext,
     target: String?,
     onTargetShown: () -> Unit,
+    /** almost: крупный заголовок раздела в начале списка, при прокрутке он уходит в верхнюю строку. */
+    title: String? = null,
+    onBack: () -> Unit = {},
 ) {
     val colors = LocalW0yColors.current
     val island = com.texfi.w0y.ui.theme.isIsland
@@ -799,7 +815,8 @@ private fun CategoryList(
         val index = entries.indexOfFirst { it.first == id }
         if (index >= 0) {
             // Заголовок группы над строкой тоже должен быть виден.
-            val top = if (index > 0 && entries[index - 1].second == null) index - 1 else index
+            // Крупный заголовок раздела — первый элемент списка.
+            val top = (if (index > 0 && entries[index - 1].second == null) index - 1 else index) + if (title != null) 1 else 0
             if (motionFull) state.animateScrollToItem(top) else state.scrollToItem(top)
             highlighted = id
             onTargetShown()
@@ -810,11 +827,72 @@ private fun CategoryList(
             onTargetShown()
         }
     }
+    var titleHeight by remember { androidx.compose.runtime.mutableIntStateOf(1) }
+    // 0 — крупный заголовок на месте, 1 — ушёл под верхнюю строку. Читается только при рисовании.
+    val collapse = {
+        if (state.firstVisibleItemIndex > 0) 1f else (state.firstVisibleItemScrollOffset.toFloat() / titleHeight).coerceIn(0f, 1f)
+    }
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
-        Modifier.fillMaxSize().testTag("settings-list"),
+        Modifier
+            .fillMaxSize()
+            .testTag("settings-list")
+            .then(
+                if (title != null && !com.texfi.w0y.ui.theme.LocalLiteGraphics.current) {
+                    // Строки у верха не обрезаются ровной линией, а гаснут под строкой с «назад».
+                    Modifier
+                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            val clear = TITLE_BAR.toPx() * 0.55f
+                            val solid = TITLE_BAR.toPx() + 18.dp.toPx()
+                            drawRect(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    clear / size.height to Color.Transparent,
+                                    solid / size.height to Color.Black,
+                                    1f to Color.Black,
+                                ),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        }
+                } else {
+                    Modifier
+                },
+            ),
         state = state,
-        contentPadding = com.texfi.w0y.ui.components.bottomContentPadding(start = 18.dp, end = 18.dp),
+        contentPadding = com.texfi.w0y.ui.components.bottomContentPadding(start = 18.dp, end = 18.dp, top = if (title != null) TITLE_BAR else 0.dp),
     ) {
+        if (title != null) {
+            item(key = "title") {
+                // Уезжает вверх чуть медленнее списка, уменьшается к левому краю и гаснет.
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        fontSize = 32.sp,
+                        lineHeight = 38.sp,
+                        letterSpacing = (-0.4).sp,
+                    ),
+                    color = colors.text,
+                    maxLines = 2,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { titleHeight = it.height.coerceAtLeast(1) }
+                            .padding(top = 2.dp, bottom = 10.dp)
+                            .graphicsLayer {
+                                val t = collapse()
+                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 1f)
+                                translationY = t * size.height * 0.35f
+                                scaleX = 1f - 0.18f * t
+                                scaleY = 1f - 0.18f * t
+                                alpha = (1f - t * 1.5f).coerceIn(0f, 1f)
+                            },
+                )
+            }
+        }
         if (category == SettingsCategory.LOOK && !island) {
             item(key = "look-preview") { HairLookPreview(settings) }
         }
@@ -831,8 +909,9 @@ private fun CategoryList(
                     )
                 } else MonoHeader(stringResource(g.title))
             } else if (island) {
-                // almost: строки прямо на бумаге, без подложек и без линий; входят по очереди.
-                Column(Modifier.fillMaxWidth().then(if (i < 14) Modifier.hairEnter(i) else Modifier)) {
+                // almost: строки прямо на бумаге, без подложек и без линий. Без появления по очереди:
+                // строки ждали до секунды и при прокрутке проявлялись заново, будто список грузится.
+                Column(Modifier.fillMaxWidth()) {
                     SettingRowItem(row, ctx, highlighted = highlighted == row.id)
                     }
             } else {
@@ -841,6 +920,51 @@ private fun CategoryList(
             }
         }
         item(key = "end") { Spacer(Modifier.height(24.dp)) }
+    }
+    if (title != null) SectionTopBar(title, collapse, onBack)
+    }
+}
+
+/** Высота верхней строки раздела almost: «назад» и маленький заголовок. */
+private val TITLE_BAR = 52.dp
+
+/**
+ * Верхняя строка раздела almost. Маленький заголовок проявляется и поднимается на место, когда
+ * крупный уходит под неё, — заголовок как будто перетекает наверх.
+ */
+@Composable
+private fun SectionTopBar(title: String, collapse: () -> Float, onBack: () -> Unit) {
+    val colors = LocalW0yColors.current
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val backLabel = stringResource(R.string.common_back)
+    Box(Modifier.fillMaxWidth().height(TITLE_BAR)) {
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 6.dp)
+                .size(44.dp)
+                .pressScale(interaction, pressed = 0.86f)
+                .semantics { contentDescription = backLabel; role = Role.Button }
+                .clickable(interactionSource = interaction, indication = null, onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            com.texfi.w0y.ui.icons.HairIcon(com.texfi.w0y.ui.icons.HairGlyph.CHEVRON_LEFT, colors.text, Modifier.size(22.dp))
+        }
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium.copy(fontFamily = com.texfi.w0y.ui.theme.GeologicaFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 17.sp),
+            color = colors.text,
+            maxLines = 1,
+            modifier =
+                Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 56.dp)
+                    .graphicsLayer {
+                        val t = ((collapse() - 0.55f) / 0.45f).coerceIn(0f, 1f)
+                        alpha = t
+                        translationY = (1f - t) * 8.dp.toPx()
+                    },
+        )
     }
 }
 

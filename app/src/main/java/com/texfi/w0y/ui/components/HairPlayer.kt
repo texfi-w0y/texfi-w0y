@@ -527,10 +527,12 @@ fun HairMiniPlayer(
         val song = state.song ?: return@AnimatedVisibility
         val almost = docked && com.texfi.w0y.ui.theme.isIsland
         var position by remember { mutableLongStateOf(0L) }
-        LaunchedEffect(state.isPlaying, song.id) {
+        val uiVisible = com.texfi.w0y.ui.components.rememberUiVisible()
+        LaunchedEffect(state.isPlaying, song.id, uiVisible) {
             position = positionProvider()
-            while (state.isPlaying) {
-                delay(if (almost) 250 else 500)
+            // almost: хода трека в мини-плеере нет, позицию не опрашиваем.
+            while (state.isPlaying && uiVisible && !almost) {
+                delay(500)
                 position = positionProvider()
             }
         }
@@ -633,10 +635,18 @@ fun HairMiniPlayer(
             var swipeWidth by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
             val next by androidx.compose.runtime.rememberUpdatedState(onNext)
             val previous by androidx.compose.runtime.rememberUpdatedState(onPrevious)
+            // almost: панель сложена в капсулу — обложка и название мельче, «дальше» уходит.
+            val tuck = if (almost) LocalDockTuck.current else 0f
+            fun Dp.toward(to: Dp) = this + (to - this) * tuck
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = if (docked) 16.dp else 12.dp, end = 4.dp, top = if (docked) 12.dp else 2.dp, bottom = if (docked) 10.dp else 6.dp),
+                        .padding(
+                            start = if (docked) 16.dp.toward(8.dp) else 12.dp,
+                            end = 4.dp,
+                            top = if (almost) 12.dp.toward(8.dp) else if (docked) 12.dp else 2.dp,
+                            bottom = if (almost) 12.dp.toward(8.dp) else if (docked) 10.dp else 6.dp,
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                   Row(
@@ -695,9 +705,10 @@ fun HairMiniPlayer(
                         CoverImage(
                             url = song.thumbnailUrl,
                             px = Thumbnails.ROW,
+                            outlined = !almost,
                             modifier =
                                 Modifier
-                                    .size(44.dp)
+                                    .size(if (almost) 44.dp.toward(36.dp) else 44.dp)
                                     .graphicsLayer {
                                         scaleX = bump.value
                                         scaleY = bump.value
@@ -719,7 +730,7 @@ fun HairMiniPlayer(
                     ) {
                         Text(
                             text = song.title,
-                            style = if (almost) MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontSize = 17.sp) else MaterialTheme.typography.bodyMedium,
+                            style = if (almost) MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontSize = (17f - 2f * tuck).sp) else MaterialTheme.typography.bodyMedium,
                             color = colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -737,22 +748,13 @@ fun HairMiniPlayer(
                   }
                     if (almost) {
                         // Те же сплошные знаки, что в большом плеере; меняются переворотом.
-                        com.texfi.w0y.ui.screens.AlmostMiniKeys(state.isPlaying, onToggle, onNext)
+                        com.texfi.w0y.ui.screens.AlmostMiniKeys(state.isPlaying, onToggle, onNext, nextShown = 1f - tuck)
                     } else {
                         HairPlayButton(playing = state.isPlaying, onClick = onToggle, size = 46.dp)
                         HairIconButton(HairGlyph.NEXT, stringResource(R.string.hl_cd_next), onNext, tint = colors.text)
                     }
                 }
-            if (almost) {
-                // Ход трека той же толстой скруглённой линией, что перемотка в плеере.
-                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 4.dp).height(5.dp)) {
-                    val y = size.height / 2f
-                    val w = size.height
-                    drawLine(colors.text.copy(alpha = 0.18f), Offset(w / 2f, y), Offset(size.width - w / 2f, y), w, cap = StrokeCap.Round)
-                    val p = progress().coerceIn(0f, 1f)
-                    if (p > 0f) drawLine(colors.text, Offset(w / 2f, y), Offset(w / 2f + (size.width - w) * p, y), w, cap = StrokeCap.Round)
-                }
-            } else if (docked) {
+            if (docked && !almost) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(colors.border.copy(alpha = 0.7f)))
             }
         }
@@ -811,9 +813,10 @@ fun HairNowHero(
     val song = state.song ?: return
     val colors = LocalW0yColors.current
     var position by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(state.isPlaying, song.id) {
+    val uiVisible = com.texfi.w0y.ui.components.rememberUiVisible()
+    LaunchedEffect(state.isPlaying, song.id, uiVisible) {
         position = positionProvider()
-        while (state.isPlaying) {
+        while (state.isPlaying && uiVisible) {
             delay(500)
             position = positionProvider()
         }

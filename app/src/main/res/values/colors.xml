@@ -12,9 +12,9 @@
          темы, поэтому палитра продублирована ресурсами. Тёмная — токены
          Hairline (фон #0a090c, карточка #121116); светлая включается вместе
          с системной светлой темой. -->
-    <color name="widget_card">#FFF8F7FA</color>
+    <color name="widget_card">#EBFFFFFF</color>
     <color name="widget_card_high">#FFEDEBF1</color>
-    <color name="widget_line">#FFD9D6E0</color>
+    <color name="widget_line">#1A000000</color>
     <color name="widget_text">#FF16141B</color>
     <color name="widget_text_muted">#FF6B6677</color>
 </resources>

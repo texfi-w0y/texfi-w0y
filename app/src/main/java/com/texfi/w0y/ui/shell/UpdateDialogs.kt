@@ -78,10 +78,8 @@ fun UpdateDialogs(
             else -> null
         }
     if (openTag == null && state is UpdateState.Available && state.info.tag != deferredTag) openTag = state.info.tag
-    if (whatsNew != null) {
-        WhatsNewDialog(whatsNew, choices, prefs, onChoice, onCloseWhatsNew)
-        return
-    }
+    // «Что нового» — отдельная страница (WhatsNewPage) в оболочке; пока она открыта, окна обновления нет.
+    if (whatsNew != null) return
     if (info == null || openTag != info.tag) return
     UpdateDialog(
         state = state,
@@ -202,70 +200,9 @@ private fun UpdateDialog(
     }
 }
 
-/**
- * «Что нового» после обновления. Сначала — что изменилось; если в версии есть новинки, от
- * которых можно отказаться, «Продолжить» ведёт ко второму шагу: переключатели, всё включено.
- * Выключенное сохраняется сразу, это обычные настройки. Закрыть окно можно на любом шаге.
- */
-@Composable
-private fun WhatsNewDialog(
-    whatsNew: WhatsNew,
-    choices: List<com.texfi.w0y.data.ReleaseChoice>,
-    prefs: com.texfi.w0y.data.W0ySettings?,
-    onChoice: (com.texfi.w0y.data.ReleaseChoice, Boolean) -> Unit,
-    onClose: () -> Unit,
-) {
-    val colors = LocalW0yColors.current
-    val tone = Contrast.ensure(colors.accent, colors.background)
-    var step by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
-    val withChoices = choices.isNotEmpty() && prefs != null
-    val inSpec = com.texfi.w0y.ui.components.hairSpec<Float>(com.texfi.w0y.ui.theme.HairTokens.MID_MS)
-    val outSpec = com.texfi.w0y.ui.components.hairSpec<Float>(com.texfi.w0y.ui.theme.HairTokens.SHORT_MS)
-    DialogFrame("whatsnew-dialog", onClose) {
-        androidx.compose.animation.AnimatedContent(
-            targetState = if (withChoices) step else 0,
-            transitionSpec = {
-                (androidx.compose.animation.fadeIn(inSpec) + androidx.compose.animation.scaleIn(inSpec, initialScale = 0.97f))
-                    .togetherWith(androidx.compose.animation.fadeOut(outSpec))
-            },
-            label = "whatsNewStep",
-        ) { current ->
-            Column {
-                if (current == 0) {
-                    Text(stringResource(R.string.whatsnew_dialog_label).asLabel(), style = HairLabelStyle, color = tone)
-                    Spacer(Modifier.height(10.dp))
-                    Text(whatsNew.label, style = HairTitleStyle, color = colors.text)
-                    Spacer(Modifier.height(14.dp))
-                    Notes(whatsNew.notes)
-                    Spacer(Modifier.height(20.dp))
-                    if (withChoices) {
-                        PixelButton(stringResource(R.string.whatsnew_continue), { step = 1 }, Modifier.fillMaxWidth().testTag("whatsnew-continue"))
-                    } else {
-                        PixelButton(stringResource(R.string.whatsnew_ok), onClose, Modifier.fillMaxWidth().testTag("whatsnew-ok"))
-                    }
-                } else {
-                    Text(stringResource(R.string.whatsnew_choices_label).asLabel(), style = HairLabelStyle, color = tone)
-                    Spacer(Modifier.height(10.dp))
-                    Text(stringResource(R.string.whatsnew_choices_title), style = HairTitleStyle, color = colors.text)
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.whatsnew_choices_hint), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
-                    Spacer(Modifier.height(10.dp))
-                    Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
-                        choices.forEach { choice ->
-                            ChoiceRow(choice, prefs?.let(choice.get) ?: true) { onChoice(choice, it) }
-                        }
-                    }
-                    Spacer(Modifier.height(18.dp))
-                    PixelButton(stringResource(R.string.whatsnew_done), onClose, Modifier.fillMaxWidth().testTag("whatsnew-ok"))
-                }
-            }
-        }
-    }
-}
-
 /** Строка выбора: название, пояснение и переключатель; касание по строке — то же, что по переключателю. */
 @Composable
-private fun ChoiceRow(choice: com.texfi.w0y.data.ReleaseChoice, on: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ChoiceRow(choice: com.texfi.w0y.data.ReleaseChoice, on: Boolean, onChange: (Boolean) -> Unit) {
     val colors = LocalW0yColors.current
     val haptic = com.texfi.w0y.ui.components.rememberHaptics()
     Row(

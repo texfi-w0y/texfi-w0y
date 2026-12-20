@@ -70,14 +70,31 @@ fun rememberFramePhase(periodMillis: Int, enabled: Boolean = true): FloatState {
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val state by lifecycle.currentStateAsState()
     val visible = state.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
-    LaunchedEffect(periodMillis, enabled, visible) {
+    // Лёгкий режим: слабому телефону каждый кадр экрана не по силам — 30 обновлений в секунду.
+    val lite = com.texfi.w0y.ui.theme.LocalLiteGraphics.current
+    LaunchedEffect(periodMillis, enabled, visible, lite) {
         if (!enabled || !visible) return@LaunchedEffect
         val period = periodMillis * 1_000_000L
         while (true) {
             androidx.compose.runtime.withFrameNanos { nanos -> phase.floatValue = (nanos % period) / period.toFloat() * TWO_PI }
+            if (lite) kotlinx.coroutines.delay(LITE_FRAME_MS)
         }
     }
     return phase
 }
 
+/**
+ * Окно на переднем плане. Опросы позиции и прочие часы интерфейса в фоне и при выключенном
+ * экране не нужны: рисовать некуда, а каждое пробуждение — расход батареи.
+ */
+@Composable
+fun rememberUiVisible(): Boolean {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val state by lifecycle.currentStateAsState()
+    return state.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+}
+
 const val TWO_PI = 6.2831855f
+
+/** Шаг покадровых фаз в лёгком режиме: ~30 кадров в секунду. */
+private const val LITE_FRAME_MS = 28L

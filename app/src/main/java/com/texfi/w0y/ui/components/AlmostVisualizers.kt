@@ -73,6 +73,16 @@ internal class AlmostViz(bands: Int) {
         private set
     private var time = 0f
 
+    /** Пульс: энергия баса, записанная через равные промежутки; каждая запись — расходящаяся волна. */
+    val pulse = FloatArray(PULSE_ROWS)
+    var pulseHead = 0
+        private set
+
+    /** Доля пути до следующей записи: волны движутся плавно, а не шагами. */
+    var pulsePhase = 0f
+        private set
+    private var pulseClock = 0f
+
     fun step(levels: FloatArray, dtRaw: Float) {
         val dt = dtRaw.coerceIn(0.004f, 0.05f)
         time += dt
@@ -86,6 +96,14 @@ internal class AlmostViz(bands: Int) {
         var low = 0f
         for (i in 0 until 4) low += levels.getOrElse(i) { 0f }
         low /= 4f
+        // Пульс: раз в PULSE_DT — новая волна с энергией баса в этот миг (без пружины: удар — сразу).
+        pulseClock += dt
+        while (pulseClock >= PULSE_DT) {
+            pulseClock -= PULSE_DT
+            pulseHead = (pulseHead + 1) % PULSE_ROWS
+            pulse[pulseHead] = low
+        }
+        pulsePhase = pulseClock / PULSE_DT
         bassV += (BASS_K * (low - bass) - BASS_D * bassV) * dt
         bass = (bass + bassV * dt).coerceIn(-0.2f, 1.4f)
         turn += dt * (0.12f + 0.6f * bass.coerceAtLeast(0f))
@@ -122,6 +140,8 @@ internal class AlmostViz(bands: Int) {
 
     companion object {
         const val BALLS = 12
+        const val PULSE_ROWS = 26
+        private const val PULSE_DT = 0.05f
         const val STRING_POINTS = 40
         private const val BAR_K = 260f
         private const val BAR_D = 15f
@@ -139,9 +159,10 @@ internal fun DrawScope.almostViz(style: VisualizerStyle, v: AlmostViz, ink: Colo
         VisualizerStyle.PILLARS -> almostPillars(v, ink)
         VisualizerStyle.BOUNCE -> almostBounce(v, ink)
         VisualizerStyle.STRING -> almostString(v, ink)
-        else -> almostLoop(v, ink)
+        else -> almostPulse(v, ink)
     }
 }
+
 
 /** Столбцы: толстые капсулы от середины вверх и вниз, по паре полос на каждую. */
 private fun DrawScope.almostPillars(v: AlmostViz, ink: Color) {
@@ -202,30 +223,53 @@ private fun DrawScope.almostString(v: AlmostViz, ink: Color) {
     drawCircle(ink, w * 1.1f, pt(n - 1))
 }
 
-/** Кольцо: толстое кольцо дышит от баса, его внешний край вспухает по спектру и медленно вращается. */
-private fun DrawScope.almostLoop(v: AlmostViz, ink: Color) {
+/**
+ * Пульс: каждая запись баса — волна, которая расходится от центра, тормозит к краю и тает.
+ * Удары видны сразу: сильный — толстая яркая волна, тишина — пусто. Вокруг центра — плотный
+ * контур спектра на пружинах, в середине сплошной круг толкается от баса с перелётом.
+ */
+private fun DrawScope.almostPulse(v: AlmostViz, ink: Color) {
     val c = center
-    val base = size.minDimension * 0.24f * (1f + 0.14f * v.bass.coerceAtLeast(-0.3f))
-    val thick = size.minDimension * 0.05f
+    val m = size.minDimension
+    val rows = AlmostViz.PULSE_ROWS
+    val start = m * 0.2f
+    val reach = m * 0.48f
+    for (age in rows - 1 downTo 1) {
+        val e = v.pulse[((v.pulseHead - age) % rows + rows) % rows]
+        if (e < 0.1f) continue
+        val f = ((age - 1 + v.pulsePhase) / (rows - 1)).coerceIn(0f, 1f)
+        val out = 1f - (1f - f) * (1f - f)
+        val fade = 1f - f
+        val r = start + (reach - start) * out
+        drawCircle(
+            ink.copy(alpha = (e * fade * 1.3f).coerceIn(0f, 1f)),
+            r,
+            c,
+            style = Stroke(m * (0.004f + 0.026f * e * fade)),
+        )
+    }
+    // Контур спектра: полосы туда и обратно по кругу — замкнут без шва, плавная кривая через середины.
     val bands = v.bar.size
-    val steps = 96
-    val path = Path().apply { fillType = PathFillType.EvenOdd }
-    for (s in 0..steps) {
-        val u = s.toFloat() / steps
-        // Полосы по кругу туда и обратно — край замкнут без шва.
-        val p = (if (u < 0.5f) u * 2f else (1f - u) * 2f) * (bands - 1)
-        val i = p.toInt().coerceIn(0, bands - 2)
-        val f = p - i
-        val lv = (v.bar[i] * (1f - f) + v.bar[i + 1] * f).coerceAtLeast(0f)
-        val a = (u * 2f * PI + v.turn).toFloat()
-        val r = base + thick + lv * size.minDimension * 0.14f
-        val x = c.x + cos(a) * r
-        val y = c.y + sin(a) * r
-        if (s == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    val n = bands * 2
+    val base = m * 0.1f * (1f + 0.3f * v.bass.coerceIn(-0.3f, 1.3f))
+    fun pt(i: Int): Offset {
+        val k = i % n
+        val lv = v.bar[if (k < bands) k else n - 1 - k].coerceAtLeast(0f)
+        val a = k.toFloat() / n * 2f * PI.toFloat() - PI.toFloat() / 2f + v.turn * 0.3f
+        val r = base * 1.55f + m * 0.075f * lv
+        return Offset(c.x + cos(a) * r, c.y + sin(a) * r)
+    }
+    val path = Path()
+    for (i in 0..n) {
+        val p0 = pt(i)
+        val p1 = pt(i + 1)
+        val mx = (p0.x + p1.x) / 2f
+        val my = (p0.y + p1.y) / 2f
+        if (i == 0) path.moveTo(mx, my) else path.quadraticTo(p0.x, p0.y, mx, my)
     }
     path.close()
-    path.addOval(androidx.compose.ui.geometry.Rect(c, base - thick))
-    drawPath(path, ink)
+    drawPath(path, ink, style = Stroke(m * 0.016f, join = StrokeJoin.Round))
+    drawCircle(ink, base, c)
 }
 
 /**

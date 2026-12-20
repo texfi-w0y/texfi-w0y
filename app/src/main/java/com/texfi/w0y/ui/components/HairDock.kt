@@ -63,6 +63,7 @@ import com.texfi.w0y.data.DockShape
 import com.texfi.w0y.data.DockTint
 import com.texfi.w0y.ui.icons.HairGlyph
 import com.texfi.w0y.ui.icons.HairIcon
+import com.texfi.w0y.ui.icons.HairIcons
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.isSpecified
 import kotlin.math.sin
@@ -108,6 +109,13 @@ fun HairDock(
     config: DockConfig = DockConfig(),
     /** almost: при листании вниз вкладки прячутся, остаётся мини-плеер. */
     tucked: Boolean = false,
+    /**
+     * almost: круги у сложенной панели — быстрый переход. Слева соседняя вкладка (на главной —
+     * «Моё», в «Моё» — главная), справа поиск; на самом поиске — главная и «Моё».
+     */
+    searchIndex: Int = -1,
+    homeIndex: Int = 0,
+    libraryIndex: Int = -1,
     mini: @Composable () -> Unit,
 ) {
     val colors = LocalW0yColors.current
@@ -124,7 +132,12 @@ fun HairDock(
     val tinted = config.tint != DockTint.NONE
 
     var position by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(state.isPlaying, song?.id) {
+    val uiVisible = rememberUiVisible()
+    val island = com.texfi.w0y.ui.theme.isIsland
+    LaunchedEffect(state.isPlaying, song?.id, uiVisible) {
+        position = positionProvider()
+        // almost: хода трека на панели нет — и опрашивать нечего.
+        if (!uiVisible || island) return@LaunchedEffect
         // На паузе тоже опрашиваем, но редко: перемотка на паузе должна сдвинуть контур.
         while (true) {
             position = positionProvider()
@@ -141,22 +154,55 @@ fun HairDock(
     }
 
     val bar = config.shape == DockShape.BAR
-    val island = com.texfi.w0y.ui.theme.isIsland
     val radius = when {
         bar -> 0.dp
         look.corners == CornerStyle.SHARP -> 10.dp
         else -> 28.dp
     }
     val shape = RoundedCornerShape(radius)
+    // Вкладки складываются на пружине и уходят вниз; в almost корпус ещё и сжимается в капсулу
+    // мини-плеера между двумя кругами.
+    val hideState = animateFloatAsState(
+        if (tucked) 1f else 0f,
+        if (look.motion.moves) spring(dampingRatio = 0.78f, stiffness = 380f) else snap(),
+        label = "dockTuck",
+    )
+    val hide by hideState
+    val side = TUCK_CIRCLE + TUCK_GAP
 
     Box(
         modifier
             .fillMaxWidth()
     ) {
+        if (island && hide > 0.01f) {
+            val frame = lerp(colors.outline, tint, if (tinted) 0.2f else 0f)
+            val leftIndex = if (selected == homeIndex) libraryIndex else homeIndex
+            val rightIndex = if (selected == searchIndex) libraryIndex else searchIndex
+            if (leftIndex >= 0) {
+                val leftGlyph = HairIcons.forSprite(items[leftIndex].sprite) ?: HairGlyph.HOME
+                TuckCircle(leftGlyph, items[leftIndex].label, frame, hideState, -1f, Modifier.align(Alignment.BottomStart)) { onSelect(leftIndex) }
+            }
+            if (rightIndex >= 0) {
+                val rightGlyph = HairIcons.forSprite(items[rightIndex].sprite) ?: HairGlyph.SEARCH
+                TuckCircle(rightGlyph, items[rightIndex].label, frame, hideState, 1f, Modifier.align(Alignment.BottomEnd)) { onSelect(rightIndex) }
+            }
+        }
         Column(
             Modifier
                 .fillMaxWidth()
                 .padding(start = if (bar) 0.dp else 12.dp, end = if (bar) 0.dp else 12.dp, top = if (bar) 0.dp else 6.dp, bottom = if (bar) 0.dp else 10.dp)
+                .then(
+                    if (island) {
+                        // Бока сжимаются в фазе раскладки: кадр анимации не пересобирает строки.
+                        Modifier.layout { measurable, constraints ->
+                            val inset = (side.toPx() * hideState.value).toInt()
+                            val p = measurable.measure(constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth - 2 * inset).coerceAtLeast(0)))
+                            layout(constraints.maxWidth, p.height) { p.placeRelative(inset, 0) }
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
                 .graphicsLayer {
                     translationY = rise.value * 96.dp.toPx()
                     alpha = 1f - rise.value * 0.6f
@@ -172,13 +218,7 @@ fun HairDock(
                 // almost: ход трека — толстой линией внутри мини-плеера, как в самом плеере, а не по краю корпуса.
                 .dockFrame(radius, if (island) ({ 0f }) else progress, lerp(colors.outline, tint, if (tinted) 0.2f else 0f), toneAccent),
         ) {
-            mini()
-            // Вкладки складываются на пружине и уходят вниз; мини-плеер остаётся.
-            val hide by animateFloatAsState(
-                if (tucked) 1f else 0f,
-                if (look.motion.moves) spring(dampingRatio = 0.78f, stiffness = 380f) else snap(),
-                label = "dockTuck",
-            )
+            androidx.compose.runtime.CompositionLocalProvider(LocalDockTuck provides if (island) hide else 0f) { mini() }
             Box(
                 Modifier
                     .layout { measurable, constraints ->
@@ -193,6 +233,49 @@ fun HairDock(
                 DockNav(items, selected, onSelect, tint, tinted, config.labels, radius)
             }
         }
+    }
+}
+
+/** Насколько панель сложена в капсулу: мини-плеер по нему уменьшается и прячет «дальше». */
+val LocalDockTuck = androidx.compose.runtime.compositionLocalOf { 0f }
+
+/**
+ * Круг у сложенной панели almost. Выезжает из-под капсулы в свою сторону ([dir]) и растёт
+ * на той же пружине, что сжимает корпус.
+ */
+@Composable
+private fun TuckCircle(
+    glyph: HairGlyph,
+    label: String,
+    frame: Color,
+    hide: androidx.compose.runtime.State<Float>,
+    dir: Float,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = LocalW0yColors.current
+    val circle = androidx.compose.foundation.shape.CircleShape
+    Box(
+        modifier
+            .padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
+            .size(TUCK_CIRCLE)
+            .graphicsLayer {
+                val t = hide.value
+                alpha = ((t - 0.25f) / 0.75f).coerceIn(0f, 1f)
+                scaleX = 0.6f + 0.4f * t
+                scaleY = 0.6f + 0.4f * t
+                translationX = -dir * (1f - t) * TUCK_GAP.toPx() * 2f
+            }
+            .matte(circle, com.texfi.w0y.ui.theme.LocalBarBackdrop.current, fill = colors.surface, edge = false)
+            .drawBehind {
+                val line = 1.dp.toPx()
+                drawCircle(frame, radius = size.minDimension / 2f - line / 2f, style = Stroke(line))
+            }
+            .semantics { contentDescription = label; role = Role.Button }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        HairIcon(glyph, colors.text, Modifier.size(24.dp), weight = 2.dp)
     }
 }
 
@@ -395,6 +478,10 @@ private fun DockNav(
 }
 
 private val NAV_ITEM_HEIGHT = 48.dp
+
+/** Круги у сложенной панели — ровно по высоте капсулы мини-плеера. */
+private val TUCK_CIRCLE = 52.dp
+private val TUCK_GAP = 8.dp
 private val LENS_MAX = 104.dp
 private val LENS_RADIUS = 10.dp
 private const val PROGRESS_POLL_MS = 400L

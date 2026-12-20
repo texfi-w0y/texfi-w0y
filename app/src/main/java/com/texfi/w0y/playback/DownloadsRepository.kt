@@ -14,6 +14,7 @@ import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.Requirements
+import com.texfi.w0y.data.CoverStore
 import com.texfi.w0y.data.LibraryRepository
 import com.texfi.w0y.data.SettingsRepository
 import com.texfi.w0y.data.SongItem
@@ -166,11 +167,28 @@ class DownloadsRepository @Inject constructor(
 
                 override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) {
                     publish(downloadManager)
-                    scope.launch { library.markDownload(download.request.id, SongEntity.DOWNLOAD_NONE) }
+                    scope.launch {
+                        library.markDownload(download.request.id, SongEntity.DOWNLOAD_NONE)
+                        library.songOnce(download.request.id)?.let { CoverStore.delete(it.thumbnailUrl) }
+                    }
                 }
             },
         )
         publish(manager)
+        saveMissingCovers()
+    }
+
+    /**
+     * Треки, скачанные до того, как обложки стали сохраняться: их обложки
+     * докачиваются в фоне. Без сети — молча до следующего запуска.
+     */
+    private fun saveMissingCovers() {
+        scope.launch {
+            for (id in library.downloadedIds()) {
+                val url = library.songOnce(id)?.thumbnailUrl
+                if (CoverStore.fileFor(url) == null) CoverStore.save(url)
+            }
+        }
     }
 
     /**
@@ -188,6 +206,7 @@ class DownloadsRepository @Inject constructor(
         }
         library.markDownload(id, SongEntity.DOWNLOAD_DONE)
         library.markDownloadError(id, null)
+        library.songOnce(id)?.let { CoverStore.save(it.thumbnailUrl) }
         if (settings.autoExport) {
             library.songOnce(id)?.let { song -> runCatching { exporter.export(listOf(song)) } }
         }

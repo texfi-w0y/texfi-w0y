@@ -999,6 +999,9 @@
     <string name="update_dialog_hint">If you pick Later, the update stays in Settings → App.</string>
     <string name="whatsnew_dialog_label">What\'s new</string>
     <string name="whatsnew_ok">Got it</string>
+    <string name="whatsnew_headline">Something new</string>
+    <string name="whatsnew_ok_almost">Got it</string>
+    <string name="whatsnew_next_almost">Next</string>
 
     <!-- Hairline: сезонные эффекты, визуализаторы, текст песни -->
     <string name="viz_pulse">Pulse</string>
@@ -1055,10 +1058,10 @@
     <string name="island_saved">Saved</string>
     <string name="common_back">Back</string>
     <string name="island_offer_label">New look · beta</string>
-    <string name="island_offer_title">Try Hairline New?</string>
-    <string name="island_offer_text">Matte islands, new fonts, a poster player and full-screen lyrics. It is a beta: switch back any time in Settings → Look → Style.</string>
-    <string name="island_offer_try">Try the new look</string>
-    <string name="island_offer_stay">Keep the current one</string>
+    <string name="island_offer_title">Switch to almost?</string>
+    <string name="island_offer_text">A mini player that tucks into a capsule as you scroll, a poster player, full-screen lyrics and new fonts. You can go back any time in Settings → Look → Style.</string>
+    <string name="island_offer_try">Switch to almost</string>
+    <string name="island_offer_stay">Stay</string>
     <string name="home_my_playlists">My playlists</string>
     <string name="settings_search_hint">For example: quality, cache, lyrics, account</string>
     <string name="create_title">Create</string>
@@ -1160,6 +1163,6 @@
     <string name="viz_almost_pillars">Pillars</string>
     <string name="viz_almost_bounce">Bounce</string>
     <string name="viz_almost_string">String</string>
-    <string name="viz_almost_loop">Ring</string>
+    <string name="viz_almost_loop">Pulse</string>
     <string name="lyrics_source_file">From the file</string>
 </resources>

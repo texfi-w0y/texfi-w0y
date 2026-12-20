@@ -75,9 +75,10 @@ fun LyricsView(
     val lag = LocalLyricsDelayMs.current
     val shifted = { (positionProvider() - lag).coerceAtLeast(0L) }
     var position by remember { mutableLongStateOf(shifted()) }
-    LaunchedEffect(playing, lines) {
+    val uiVisible = rememberUiVisible()
+    LaunchedEffect(playing, lines, uiVisible) {
         position = shifted()
-        while (playing) {
+        while (playing && uiVisible) {
             delay(TICK_MS)
             position = shifted()
         }
@@ -257,9 +258,10 @@ fun LyricsTicker(
     val lag = LocalLyricsDelayMs.current
     val shifted = { (positionProvider() - lag).coerceAtLeast(0L) }
     var position by remember { mutableLongStateOf(shifted()) }
-    LaunchedEffect(playing, lines) {
+    val uiVisible = rememberUiVisible()
+    LaunchedEffect(playing, lines, uiVisible) {
         position = shifted()
-        while (playing) {
+        while (playing && uiVisible) {
             delay(TICK_MS)
             position = shifted()
         }

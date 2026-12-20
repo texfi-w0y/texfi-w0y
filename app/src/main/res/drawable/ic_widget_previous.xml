@@ -1,21 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Контурный знак Hairline, тот же контур, что рисует HairIcon в приложении:
-     линия 1,7 dp без заливки. Цвет задаётся tint-ом. -->
+<!-- Сплошной знак almost: два треугольника назад. Цвет задаётся tint-ом. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M18,5 L9,12 L18,19 Z"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.7"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:pathData="M5.5,5 V19"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.7"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M21.5,6.6 C21.5,5.8 20.6,5.3 19.9,5.8 L12.7,11.2 C12.2,11.6 12.2,12.4 12.7,12.8 L19.9,18.2 C20.6,18.7 21.5,18.2 21.5,17.4 Z M11.5,6.6 C11.5,5.8 10.6,5.3 9.9,5.8 L2.7,11.2 C2.2,11.6 2.2,12.4 2.7,12.8 L9.9,18.2 C10.6,18.7 11.5,18.2 11.5,17.4 Z" />
 </vector>
