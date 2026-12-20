@@ -209,6 +209,29 @@ class PlayerShotsTest {
     }
 
     @Test
+    fun miniDock() {
+        compose.mainClock.autoAdvance = false
+        val st = com.texfi.w0y.playback.PlayerUiState(song = song.copy(title = "Бандана", artist = "Платина"), isPlaying = false, durationMs = 180_000)
+        compose.setContent {
+            W0yTheme(style = UiStyle.ISLAND) {
+                Box(Modifier.fillMaxSize().background(Color(0xFF22232A))) {
+                    com.texfi.w0y.ui.components.HairDock(
+                        state = st,
+                        positionProvider = { 70_000L },
+                        items = listOf(com.texfi.w0y.ui.components.NavItem("Главная", emptyList()), com.texfi.w0y.ui.components.NavItem("Поиск", emptyList()), com.texfi.w0y.ui.components.NavItem("Моё", emptyList())),
+                        selected = 2,
+                        onSelect = {},
+                        modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
+                    ) {
+                        com.texfi.w0y.ui.components.MiniPlayer(st, { 70_000L }, {}, {}, {}, {}, docked = true)
+                    }
+                }
+            }
+        }
+        shot("mini")
+    }
+
+    @Test
     fun trackMenuMarksPlaylists() {
         compose.mainClock.autoAdvance = false
         val removed = mutableListOf<Long>()

@@ -166,7 +166,8 @@ fun HairDock(
                         Modifier.clip(shape).background(colors.surface)
                     },
                 )
-                .dockFrame(radius, progress, lerp(colors.outline, tint, if (tinted) 0.2f else 0f), toneAccent),
+                // almost: ход трека — толстой линией внутри мини-плеера, как в самом плеере, а не по краю корпуса.
+                .dockFrame(radius, if (island) ({ 0f }) else progress, lerp(colors.outline, tint, if (tinted) 0.2f else 0f), toneAccent),
         ) {
             mini()
             DockNav(items, selected, onSelect, tint, tinted, config.labels, radius)

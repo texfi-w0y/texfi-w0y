@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -524,11 +525,12 @@ fun HairMiniPlayer(
         modifier = modifier,
     ) {
         val song = state.song ?: return@AnimatedVisibility
+        val almost = docked && com.texfi.w0y.ui.theme.isIsland
         var position by remember { mutableLongStateOf(0L) }
         LaunchedEffect(state.isPlaying, song.id) {
             position = positionProvider()
             while (state.isPlaying) {
-                delay(500)
+                delay(if (almost) 250 else 500)
                 position = positionProvider()
             }
         }
@@ -700,6 +702,7 @@ fun HairMiniPlayer(
                                         scaleX = bump.value
                                         scaleY = bump.value
                                     }.coverFlightMini(LocalCoverFlight.current, 44.dp)
+                                    .then(if (almost) Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) else Modifier)
                                     .clickable(onClick = onExpand),
                         )
                     } else {
@@ -716,7 +719,7 @@ fun HairMiniPlayer(
                     ) {
                         Text(
                             text = song.title,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = if (almost) MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontSize = 17.sp) else MaterialTheme.typography.bodyMedium,
                             color = colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -724,7 +727,7 @@ fun HairMiniPlayer(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = if (state.isBuffering) stringResource(R.string.common_loading) else song.artist,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = if (almost) MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium) else MaterialTheme.typography.bodySmall,
                                 color = colors.textMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -732,10 +735,24 @@ fun HairMiniPlayer(
                         }
                     }
                   }
-                    HairPlayButton(playing = state.isPlaying, onClick = onToggle, size = 46.dp)
-                    HairIconButton(HairGlyph.NEXT, stringResource(R.string.hl_cd_next), onNext, tint = colors.text)
+                    if (almost) {
+                        // Те же знаки и пружины, что в большом плеере.
+                        com.texfi.w0y.ui.screens.AlmostMiniKeys(state.isPlaying, onToggle, onNext)
+                    } else {
+                        HairPlayButton(playing = state.isPlaying, onClick = onToggle, size = 46.dp)
+                        HairIconButton(HairGlyph.NEXT, stringResource(R.string.hl_cd_next), onNext, tint = colors.text)
+                    }
                 }
-            if (docked) {
+            if (almost) {
+                // Ход трека той же толстой скруглённой линией, что перемотка в плеере.
+                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 4.dp).height(5.dp)) {
+                    val y = size.height / 2f
+                    val w = size.height
+                    drawLine(colors.text.copy(alpha = 0.18f), Offset(w / 2f, y), Offset(size.width - w / 2f, y), w, cap = StrokeCap.Round)
+                    val p = progress().coerceIn(0f, 1f)
+                    if (p > 0f) drawLine(colors.text, Offset(w / 2f, y), Offset(w / 2f + (size.width - w) * p, y), w, cap = StrokeCap.Round)
+                }
+            } else if (docked) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(colors.border.copy(alpha = 0.7f)))
             }
         }

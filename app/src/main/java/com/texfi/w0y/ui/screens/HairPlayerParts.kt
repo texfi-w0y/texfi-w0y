@@ -1057,6 +1057,16 @@ internal fun AlmostKeys(playing: Boolean, onPrevious: () -> Unit, onToggle: () -
     }
 }
 
+/** Мини-плеер: Play и «вперёд» теми же знаками и пружинами, мельче. */
+@Composable
+internal fun AlmostMiniKeys(playing: Boolean, onToggle: () -> Unit, onNext: () -> Unit) {
+    val colors = LocalW0yColors.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AlmostPlayButton(playing, stringResource(if (playing) R.string.hl_cd_pause else R.string.hl_cd_play), onToggle, colors.text, box = 52.dp, glyph = 26.dp)
+        AlmostSkipButton(AlmostKey.NEXT, stringResource(R.string.hl_cd_next), onNext, colors.text, scale = 0.62f)
+    }
+}
+
 /** Пружина приземления: заметный, но короткий отскок. */
 private fun <T> landing() = androidx.compose.animation.core.spring<T>(dampingRatio = 0.42f, stiffness = 520f)
 
@@ -1140,7 +1150,8 @@ private fun AlmostSkipButton(key: AlmostKey, description: String, onClick: () ->
         }) { AlmostSkipGlyph(key, ink) }
         Box(Modifier.graphicsLayer {
             val d = drop.value
-            translationY = d * size.height * 2.2f
+            // Уменьшение идёт к нижнему краю (там «земля») — поднимаем обратно в середину.
+            translationY = d * size.height * 2.2f - (1f - scale) * size.height / 2f
             alpha = (1f + d * 1.6f).coerceIn(0f, 1f)
             val squash = (d * 2.2f).coerceIn(0f, 0.14f)
             scaleX = scale * (1f + squash); scaleY = scale * (1f - squash)
