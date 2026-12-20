@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.LaunchedEffect
 import com.texfi.w0y.ui.components.trackTouchOrigin
 import androidx.compose.animation.core.VisibilityThreshold
@@ -315,6 +316,24 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
         }
     }
     val density = androidx.compose.ui.platform.LocalDensity.current
+    // almost: листаешь вниз — вкладки прячутся, вверх — возвращаются. Ловится любая прокрутка
+    // вложенных списков; смена вкладки или страницы возвращает их сразу.
+    var dockTucked by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(tab, browseStack.size, settingsOpen) { dockTucked = false }
+    val tuckStep = with(density) { 28.dp.toPx() }
+    val dockScroll = remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            var run = 0f
+            override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                val dy = consumed.y
+                if (dy == 0f) return androidx.compose.ui.geometry.Offset.Zero
+                run = if (kotlin.math.sign(dy) == kotlin.math.sign(run)) run + dy else dy
+                if (run < -tuckStep) dockTucked = true
+                if (run > tuckStep) dockTucked = false
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+        }
+    }
     var barsHeightPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val barsHeightTarget = with(density) { barsHeightPx.toDp() }
     // Мини-плеер появляется и исчезает: отступ списков едет плавно, а не рывком.
@@ -364,6 +383,7 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
                     },
                     modifier = Modifier.navigationBarsPadding(),
                     config = dockConfig,
+                    tucked = island && dockTucked && playerState.song != null,
                     mini = mini,
                 )
             } else {
@@ -427,7 +447,8 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
                 .fillMaxSize()
                 // Строку состояния каждый слой отступает сам: шапки артиста и плейлиста в Hairline New
                 // заходят под неё до самого верха экрана, остальные экраны начинаются ниже, как раньше.
-                .padding(bottom = if (cutBars) barsHeight else 0.dp),
+                .padding(bottom = if (cutBars) barsHeight else 0.dp)
+                .then(if (island) Modifier.nestedScroll(dockScroll) else Modifier),
         ) {
             CompositionLocalProvider(com.texfi.w0y.ui.components.LocalBottomInset provides if (cutBars) 0.dp else barsHeight, com.texfi.w0y.ui.components.LocalCutBottom provides if (cutBars) barsHeight else 0.dp) {
                 // Смена вкладки — спокойное ступенчатое проявление: экран стоит

@@ -215,15 +215,19 @@ class PlayerShotsTest {
         compose.setContent {
             W0yTheme(style = UiStyle.ISLAND) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF22232A))) {
-                    com.texfi.w0y.ui.components.HairDock(
-                        state = st,
-                        positionProvider = { 70_000L },
-                        items = listOf(com.texfi.w0y.ui.components.NavItem("Главная", emptyList()), com.texfi.w0y.ui.components.NavItem("Поиск", emptyList()), com.texfi.w0y.ui.components.NavItem("Моё", emptyList())),
-                        selected = 2,
-                        onSelect = {},
-                        modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
-                    ) {
-                        com.texfi.w0y.ui.components.MiniPlayer(st, { 70_000L }, {}, {}, {}, {}, docked = true)
+                    androidx.compose.foundation.layout.Column(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) {
+                        listOf(false, true).forEach { tucked ->
+                            com.texfi.w0y.ui.components.HairDock(
+                                state = st,
+                                positionProvider = { 70_000L },
+                                items = listOf(com.texfi.w0y.ui.components.NavItem("ГЛАВНАЯ", emptyList()), com.texfi.w0y.ui.components.NavItem("ПОИСК", emptyList()), com.texfi.w0y.ui.components.NavItem("МОЁ", emptyList())),
+                                selected = 2,
+                                onSelect = {},
+                                tucked = tucked,
+                            ) {
+                                com.texfi.w0y.ui.components.MiniPlayer(st, { 70_000L }, {}, {}, {}, {}, docked = true)
+                            }
+                        }
                     }
                 }
             }

@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -105,6 +106,8 @@ fun HairDock(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     config: DockConfig = DockConfig(),
+    /** almost: при листании вниз вкладки прячутся, остаётся один мини-плеер. */
+    tucked: Boolean = false,
     mini: @Composable () -> Unit,
 ) {
     val colors = LocalW0yColors.current
@@ -160,17 +163,41 @@ fun HairDock(
                 }
                 .then(
                     if (island) {
-                        // Hairline New: тот же корпус, но матовый — размывает экран под собой, сверху зерно.
-                        Modifier.matte(shape, com.texfi.w0y.ui.theme.LocalBarBackdrop.current, fill = colors.surface, edge = false)
+                        // almost: плоский корпус в цвет обложки, как фон плеера: без рамки, зерна и стекла.
+                        Modifier.clip(RoundedCornerShape(ALMOST_RADIUS)).background(lerp(colors.background, cover, 0.32f).copy(alpha = 0.97f))
                     } else {
                         Modifier.clip(shape).background(colors.surface)
                     },
                 )
-                // almost: ход трека — толстой линией внутри мини-плеера, как в самом плеере, а не по краю корпуса.
-                .dockFrame(radius, if (island) ({ 0f }) else progress, lerp(colors.outline, tint, if (tinted) 0.2f else 0f), toneAccent),
+                .then(if (island) Modifier else Modifier.dockFrame(radius, progress, lerp(colors.outline, tint, if (tinted) 0.2f else 0f), toneAccent)),
         ) {
             mini()
-            DockNav(items, selected, onSelect, tint, tinted, config.labels, radius)
+            if (island) {
+                // Вкладки уезжают вниз и складываются на пружине; мини-плеер остаётся.
+                val hide by animateFloatAsState(
+                    if (tucked) 1f else 0f,
+                    if (look.motion.moves) spring(dampingRatio = 0.78f, stiffness = 380f) else snap(),
+                    label = "dockTuck",
+                )
+                Box(
+                    Modifier
+                        .layout { measurable, constraints ->
+                            val p = measurable.measure(constraints)
+                            val h = (p.height * (1f - hide)).toInt().coerceAtLeast(0)
+                            layout(p.width, h) { p.placeRelative(0, 0) }
+                        }
+                        .graphicsLayer {
+                            alpha = (1f - hide * 1.6f).coerceIn(0f, 1f)
+                            translationY = hide * 18.dp.toPx()
+                            val k = 1f - 0.08f * hide
+                            scaleX = k; scaleY = k
+                        },
+                ) {
+                    AlmostDockNav(items, selected, onSelect)
+                }
+            } else {
+                DockNav(items, selected, onSelect, tint, tinted, config.labels, radius)
+            }
         }
     }
 }
@@ -370,6 +397,58 @@ private fun DockNav(
     }
 }
 
+/**
+ * Вкладки almost: значок и обычное слово тем же шрифтом, что плеер. Выбранная — в полный
+ * цвет, значок подпрыгивает; остальные тише. Без черты и линзы.
+ */
+@Composable
+private fun AlmostDockNav(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit) {
+    val colors = LocalW0yColors.current
+    val look = hairLook
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).padding(bottom = 4.dp).height(44.dp)) {
+        items.forEachIndexed { index, item ->
+            val active = index == selected
+            val interaction = remember { MutableInteractionSource() }
+            val ink by animateColorAsState(if (active) colors.text else colors.text.copy(alpha = 0.5f), tween(HairTokens.SHORT_MS), label = "almostTab")
+            val hop = remember { Animatable(0f) }
+            LaunchedEffect(active) {
+                if (!active || !look.motion.moves) return@LaunchedEffect
+                hop.snapTo(-1f)
+                hop.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = 600f))
+            }
+            val glyph = when (index) {
+                0 -> HairGlyph.HOME
+                1 -> HairGlyph.SEARCH
+                else -> HairGlyph.YOURS
+            }
+            Row(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .semantics {
+                        contentDescription = item.label
+                        role = Role.Tab
+                        this.selected = active
+                    }
+                    .pressScale(interaction, pressed = 0.92f)
+                    .clickable(interactionSource = interaction, indication = null) { onSelect(index) },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HairIcon(glyph, ink, Modifier.size(20.dp).graphicsLayer { translationY = hop.value * 6.dp.toPx() }, weight = 2.2.dp)
+                Text(
+                    item.label.lowercase().replaceFirstChar { it.uppercaseChar() },
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 14.sp),
+                    color = ink,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 7.dp),
+                )
+            }
+        }
+    }
+}
+
+private val ALMOST_RADIUS = 24.dp
 private val NAV_ITEM_HEIGHT = 48.dp
 private val LENS_MAX = 104.dp
 private val LENS_RADIUS = 10.dp

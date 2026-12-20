@@ -636,7 +636,7 @@ fun HairMiniPlayer(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = if (docked) 16.dp else 12.dp, end = 4.dp, top = if (docked) 12.dp else 2.dp, bottom = if (docked) 10.dp else 6.dp),
+                        .padding(start = if (almost) 10.dp else if (docked) 16.dp else 12.dp, end = 4.dp, top = if (almost) 8.dp else if (docked) 12.dp else 2.dp, bottom = if (almost) 6.dp else if (docked) 10.dp else 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                   Row(
@@ -697,7 +697,7 @@ fun HairMiniPlayer(
                             px = Thumbnails.ROW,
                             modifier =
                                 Modifier
-                                    .size(44.dp)
+                                    .size(if (almost) 40.dp else 44.dp)
                                     .graphicsLayer {
                                         scaleX = bump.value
                                         scaleY = bump.value
@@ -719,7 +719,7 @@ fun HairMiniPlayer(
                     ) {
                         Text(
                             text = song.title,
-                            style = if (almost) MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontSize = 17.sp) else MaterialTheme.typography.bodyMedium,
+                            style = if (almost) MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 19.sp) else MaterialTheme.typography.bodyMedium,
                             color = colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -727,7 +727,7 @@ fun HairMiniPlayer(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = if (state.isBuffering) stringResource(R.string.common_loading) else song.artist,
-                                style = if (almost) MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium) else MaterialTheme.typography.bodySmall,
+                                style = if (almost) MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 13.sp) else MaterialTheme.typography.bodySmall,
                                 color = colors.textMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -745,7 +745,7 @@ fun HairMiniPlayer(
                 }
             if (almost) {
                 // Ход трека той же толстой скруглённой линией, что перемотка в плеере.
-                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 4.dp).height(5.dp)) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 8.dp).height(4.dp)) {
                     val y = size.height / 2f
                     val w = size.height
                     drawLine(colors.text.copy(alpha = 0.18f), Offset(w / 2f, y), Offset(size.width - w / 2f, y), w, cap = StrokeCap.Round)

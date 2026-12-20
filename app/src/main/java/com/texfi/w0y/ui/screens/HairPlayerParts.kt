@@ -1062,8 +1062,8 @@ internal fun AlmostKeys(playing: Boolean, onPrevious: () -> Unit, onToggle: () -
 internal fun AlmostMiniKeys(playing: Boolean, onToggle: () -> Unit, onNext: () -> Unit) {
     val colors = LocalW0yColors.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        AlmostPlayButton(playing, stringResource(if (playing) R.string.hl_cd_pause else R.string.hl_cd_play), onToggle, colors.text, box = 52.dp, glyph = 26.dp)
-        AlmostSkipButton(AlmostKey.NEXT, stringResource(R.string.hl_cd_next), onNext, colors.text, scale = 0.62f)
+        AlmostPlayButton(playing, stringResource(if (playing) R.string.hl_cd_pause else R.string.hl_cd_play), onToggle, colors.text, box = 46.dp, glyph = 22.dp)
+        AlmostSkipButton(AlmostKey.NEXT, stringResource(R.string.hl_cd_next), onNext, colors.text, scale = 0.55f)
     }
 }
 
@@ -1138,7 +1138,7 @@ private fun AlmostSkipButton(key: AlmostKey, description: String, onClick: () ->
             kotlinx.coroutines.delay(70)
             drop.animateTo(0f, landing())
         }
-    }, 64.dp * scale) {
+    }, maxOf(48.dp, 64.dp * scale)) {
         Box(Modifier.graphicsLayer {
             val t = fly.value
             if (t >= 1f) { alpha = 0f; return@graphicsLayer }
