@@ -194,7 +194,7 @@ object EmbeddedLyrics {
     private fun decode(b: ByteArray, from: Int, to: Int, enc: Int): String {
         if (from >= to || from >= b.size) return ""
         val text = String(b, from, to.coerceAtMost(b.size) - from, charset(enc))
-        return text.trimStart('﻿').trimEnd('\u0000')
+        return text.trimStart('\uFEFF').trimEnd('\u0000')
     }
 
     private fun unsync(b: ByteArray): ByteArray {
