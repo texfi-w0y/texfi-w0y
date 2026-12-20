@@ -33,4 +33,13 @@ object SyncMerge {
             pullRemove = if (trusted) ((base - remote) intersect local) - (local - base) else emptySet(),
         )
     }
+
+    /**
+     * Снимок после сверки. Убранное здесь, но ещё видное в аккаунте, остаётся в снимке:
+     * YouTube отдаёт плейлисты и лайки с запозданием, и без этого следующая сверка
+     * приняла бы трек за добавленный в аккаунте и вернула. Пока он виден там, сверка
+     * снова отправляет «убрать»; когда пропадёт — выпадет из снимка сам.
+     */
+    fun nextBase(base: Set<String>, local: Set<String>, remote: Set<String>, finalLocal: Set<String>, failedAdds: Set<String>, failedRemoves: Set<String>): Set<String> =
+        (finalLocal - failedAdds) + failedRemoves + (((base - local) intersect remote) - finalLocal)
 }

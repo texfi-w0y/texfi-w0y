@@ -57,4 +57,20 @@ class SyncMergeTest {
         assertEquals(s("c"), plan.pullAdd)
         assertEquals(s(), plan.pullRemove)
     }
+
+    @Test
+    fun removedHereStaysRemovedWhileAccountLags() {
+        // Убрали здесь, аккаунт ещё показывает трек: в снимке он остаётся,
+        // и следующая сверка снова убирает его там, а не возвращает сюда.
+        val base = s("a", "b")
+        val local = s("a")
+        val remote = s("a", "b")
+        val next = SyncMerge.nextBase(base, local, remote, finalLocal = local, failedAdds = s(), failedRemoves = s())
+        assertEquals(s("a", "b"), next)
+        val again = SyncMerge.plan(next, local, remote, remoteComplete = true)
+        assertEquals(s(), again.pullAdd)
+        assertEquals(s("b"), again.pushRemove)
+        // Аккаунт догнал: трек выпадает из снимка.
+        assertEquals(s("a"), SyncMerge.nextBase(next, local, s("a"), local, s(), s()))
+    }
 }

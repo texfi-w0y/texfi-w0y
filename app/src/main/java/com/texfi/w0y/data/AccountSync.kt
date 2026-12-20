@@ -205,7 +205,7 @@ class AccountSync @Inject constructor(
 
         if (!writeBack) return
         val finalIds = dao.playlistSongIds(playlist.id).toSet()
-        val newBase = (finalIds - failedAdds) + failedRemoves
+        val newBase = SyncMerge.nextBase(base, localSet, remoteSet, finalIds, failedAdds, failedRemoves)
         dao.markSynced(playlist.id, pulled.editable, newBase.joinToString("\n"), stamp, pulled.cover)
     }
 
@@ -261,11 +261,7 @@ class AccountSync @Inject constructor(
         plan.pushRemove.forEach { if (!remote.like(it, false)) failedRemoves += it }
 
         val finalLocal = dao.likedIds().toSet()
-        // Снятый здесь лайк остаётся в снимке, пока аккаунт его ещё показывает: список лайков
-        // у YouTube обновляется с запозданием, и без этого следующая сверка приняла бы его за
-        // новый лайк из аккаунта и вернула. Так она снова отправит снятие.
-        val stillRemote = (baseSet - localSet) intersect remoteSet
-        account.setLikesBase((finalLocal - failed) + failedRemoves + (stillRemote - finalLocal))
+        account.setLikesBase(SyncMerge.nextBase(baseSet, localSet, remoteSet, finalLocal, failed, failedRemoves))
     }
 
     private fun PlaylistCard.remoteId(): String = browseId.removePrefix("VL")
