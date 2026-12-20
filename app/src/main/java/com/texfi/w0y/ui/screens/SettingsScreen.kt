@@ -445,8 +445,9 @@ private fun IslandSettingsRoot(rows: List<SettingRow>, onBack: () -> Unit, onSea
     val colors = LocalW0yColors.current
     val order =
         listOf(
-            SettingsCategory.PLAYBACK, SettingsCategory.SOUND, SettingsCategory.LOOK, SettingsCategory.SEARCH_FEEDS,
-            SettingsCategory.STORAGE, SettingsCategory.STAND, SettingsCategory.ACCOUNT, SettingsCategory.DATA,
+            // Сверху то, куда заходят чаще: язык и тема живут в «Виде», качество — в «Звуке».
+            SettingsCategory.LOOK, SettingsCategory.SOUND, SettingsCategory.PLAYBACK, SettingsCategory.STORAGE,
+            SettingsCategory.SEARCH_FEEDS, SettingsCategory.ACCOUNT, SettingsCategory.STAND, SettingsCategory.DATA,
         )
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = com.texfi.w0y.ui.components.bottomContentPadding()) {
@@ -1021,7 +1022,7 @@ private fun AlmostRowLine(title: String, control: SettingControl, value: String?
         when (control) {
             is SettingControl.Toggle -> AlmostDot(control.checked)
             is SettingControl.Choice<*> -> {
-                val v = value.orEmpty().let { if (it == it.uppercase()) sentenceCase(it) else it }
+                val v = value.orEmpty().let { if (it == it.uppercase() && it.none(Char::isDigit)) sentenceCase(it) else it.replaceFirstChar { c -> c.titlecase() } }
                 Text(v, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = 170.dp))
             }
             is SettingControl.Action ->
@@ -2698,6 +2699,40 @@ private fun AppIconPicker(selected: com.texfi.w0y.data.AppIcon, onPick: (com.tex
         ) {
             com.texfi.w0y.data.AppIcon.entries.forEach { icon ->
                 val on = icon == selected
+                if (com.texfi.w0y.ui.theme.isIsland) {
+                    // almost: один значок как на рабочем столе, выбранный — в кольце чернил; без рамок и капса.
+                    val ring by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, androidx.compose.animation.core.tween(140), label = "iconRing")
+                    Column(
+                        Modifier
+                            .width(76.dp)
+                            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { if (!on) pending = icon },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(60.dp)
+                                .border(1.5.dp, colors.text.copy(alpha = ring), androidx.compose.foundation.shape.RoundedCornerShape(38))
+                                .padding(5.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(38))
+                                .background(Color(ICON_BG)),
+                        ) {
+                            icon.background?.let { bg ->
+                                androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(bg), contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            }
+                            androidx.compose.foundation.Image(painter = androidx.compose.ui.res.painterResource(icon.foreground), contentDescription = null, modifier = Modifier.fillMaxSize())
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            sentenceCase(stringResource(icon.label)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (on) colors.text else colors.textMuted,
+                            maxLines = 2,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
+                    return@forEach
+                }
                 Column(
                     Modifier
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(look.cardRadius.coerceAtMost(16.dp)))

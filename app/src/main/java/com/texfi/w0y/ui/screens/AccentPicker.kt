@@ -1,5 +1,6 @@
 package com.texfi.w0y.ui.screens
 
+import androidx.compose.ui.draw.drawBehind
 import com.texfi.w0y.ui.theme.styledSurface
 import com.texfi.w0y.ui.theme.styledClip
 import com.texfi.w0y.ui.theme.styledBorder
@@ -61,6 +62,10 @@ internal fun AccentPicker(
     onCustom: (Int) -> Unit,
 ) {
     val colors = LocalW0yColors.current
+    if (com.texfi.w0y.ui.theme.isIsland) {
+        AlmostAccentPicker(selected, customArgb, onSelect, onCustom)
+        return
+    }
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Accent.entries.forEach { entry ->
@@ -82,6 +87,47 @@ internal fun AccentPicker(
         )
         Spacer(Modifier.height(10.dp))
         Preview()
+        if (selected == Accent.CUSTOM) {
+            Spacer(Modifier.height(12.dp))
+            CustomEditor(customArgb, onCustom)
+        }
+    }
+}
+
+/**
+ * Цвета в манере almost: круглые капли в ряд, выбранная обведена кольцом чернил с зазором и чуть
+ * подрастает. Под рядом — имя цвета обычным текстом; без образца с кнопкой и капсом.
+ */
+@Composable
+private fun AlmostAccentPicker(selected: Accent, customArgb: Int, onSelect: (Accent) -> Unit, onCustom: (Int) -> Unit) {
+    val colors = LocalW0yColors.current
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Accent.entries.forEach { entry ->
+                val fill = if (entry == Accent.CUSTOM) Color(customArgb) else Color(entry.accent)
+                val on = entry == selected
+                val grow by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 600f), label = "accentGrow")
+                val interaction = remember { MutableInteractionSource() }
+                Box(
+                    Modifier
+                        .size(34.dp)
+                        .pressScale(interaction, pressed = 0.85f)
+                        .clickable(interactionSource = interaction, indication = null) { onSelect(entry) }
+                        .drawBehind {
+                            val r = size.minDimension / 2f
+                            if (grow > 0f) drawCircle(colors.text.copy(alpha = grow), r - 1.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+                            drawCircle(fill, r - 5.dp.toPx() + grow * 1.dp.toPx())
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (entry == Accent.CUSTOM && !on) Text("+", style = MaterialTheme.typography.bodyMedium, color = colors.background)
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        androidx.compose.animation.AnimatedContent(targetState = selected, label = "accentName") { now ->
+            Text(stringResource(now.label).lowercase().replaceFirstChar { it.titlecase() }, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
+        }
         if (selected == Accent.CUSTOM) {
             Spacer(Modifier.height(12.dp))
             CustomEditor(customArgb, onCustom)
