@@ -2125,8 +2125,8 @@ private fun settingsRows(
         // HAIRLINE
         addHairRows(viewModel, settings, context)
 
-        // ВИД
-        add(
+        // ВИД. В виде с островом переключателя стилей нет: стиль один, и образец с капсом ему чужой.
+        if (settings.uiStyle != com.texfi.w0y.data.UiStyle.ISLAND) add(
             SettingRow(
                 id = "settings_style_title",
                 title = stringResource(R.string.settings_style_title),
