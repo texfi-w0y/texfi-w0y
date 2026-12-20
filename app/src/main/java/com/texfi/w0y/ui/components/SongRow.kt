@@ -399,6 +399,35 @@ val LocalSongActions = androidx.compose.runtime.staticCompositionLocalOf<SongAct
 
 
 /**
+ * Отметка играющего трека в манере almost: обложка чуть темнеет, на ней бумажный кружок с тремя
+ * точками чернилами, точки по очереди поднимаются и опускаются, как дыхание. На больших обложках
+ * кружок в левом нижнем углу, чтобы не закрывать картинку; на маленьких — по центру. Без обложки
+ * (в плеере) — только три точки цветом текста.
+ */
+@Composable
+private fun AlmostPlayingMark(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, boxed: Boolean, phase: androidx.compose.runtime.FloatState) {
+    val colors = LocalW0yColors.current
+    Canvas(if (boxed) modifier.clip(shape).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.22f)) else modifier) {
+        val big = size.minDimension > 96.dp.toPx()
+        val disc = if (!boxed) 0f else if (big) 15.dp.toPx() else (size.minDimension * 0.24f).coerceIn(9.dp.toPx(), 14.dp.toPx())
+        val c =
+            when {
+                !boxed || !big -> Offset(size.width / 2f, size.height / 2f)
+                else -> Offset(12.dp.toPx() + disc, size.height - 12.dp.toPx() - disc)
+            }
+        if (boxed) drawCircle(colors.text, disc, c)
+        val dot = if (boxed) disc * 0.15f else size.minDimension * 0.09f
+        val gap = dot * 2.9f
+        val lift = if (boxed) disc * 0.32f else size.minDimension * 0.22f
+        val ink = if (boxed) colors.background else colors.text
+        repeat(3) { i ->
+            val y = c.y + lift * 0.4f - lift * kotlin.math.max(0f, sin(phase.floatValue * 1.4f - i * 0.8f))
+            drawCircle(ink, dot, Offset(c.x + (i - 1) * gap, y))
+        }
+    }
+}
+
+/**
  * Отметка играющего трека в Hairline: обложка затемняется, по центру
  * четыре тонкие линии качаются. Только на видимых строках, 30 кадров, на
  * паузе стоят; на «Без движения» — просто стоят.
@@ -411,6 +440,10 @@ internal fun HairPlayingMark(modifier: Modifier, rect: Boolean, boxed: Boolean =
     val live = playing && look.motion.moves
     val phase = rememberAnimationPhase(MARK_PERIOD_MS, MARK_FPS, enabled = live)
     val shape = com.texfi.w0y.ui.theme.styleTokens.cover.takeIf { !rect } ?: androidx.compose.foundation.shape.RoundedCornerShape(percent = 8)
+    if (com.texfi.w0y.ui.theme.isIsland) {
+        AlmostPlayingMark(modifier, shape, boxed, phase)
+        return
+    }
     val tone = com.texfi.w0y.ui.theme.Contrast.ensure(colors.accent, if (boxed) androidx.compose.ui.graphics.Color.Black else colors.background)
     Canvas(if (boxed) modifier.clip(shape).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.58f)) else modifier) {
         val w = look.line.toPx()

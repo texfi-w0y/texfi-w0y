@@ -432,7 +432,7 @@ data class W0ySettings(
     // ── Плейлисты и быстрый набор ────────────────────────────────────────
     val showPlaylistRecommendations: Boolean = false,
     /** Со скольких прослушиваний трек попадает в быстрый набор. */
-    val dialMinPlays: Int = 2,
+    val dialMinPlays: Int = 1,
     // ── Стиль ────────────────────────────────────────────────────────────
     /** По умолчанию — Hairline New. Кто ставил приложение раньше и стиль не трогал, остаётся на Hairline. */
     val uiStyle: UiStyle = UiStyle.ISLAND,
@@ -608,7 +608,7 @@ class SettingsRepository @Inject constructor(
                     autoDownloadPlaylists =
                         prefs[Keys.AUTO_DL_PLAYLISTS].orEmpty().split(',').mapNotNull { it.toLongOrNull() }.toSet(),
                     showPlaylistRecommendations = prefs[Keys.PLAYLIST_RECS] ?: d.showPlaylistRecommendations,
-                    dialMinPlays = (prefs[Keys.DIAL_MIN_PLAYS] ?: 2).coerceIn(1, 20),
+                    dialMinPlays = (prefs[Keys.DIAL_MIN_PLAYS] ?: 1).coerceIn(1, 20),
                     uiStyle =
                         if (prefs[Keys.UI_STYLE] == null && prefs[Keys.WELCOME_SEEN] == true) {
                             UiStyle.HAIRLINE

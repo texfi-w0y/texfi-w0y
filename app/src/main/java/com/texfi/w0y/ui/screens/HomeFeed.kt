@@ -125,7 +125,13 @@ internal fun HomeFeed(
         item(key = "dial", contentType = "dial") { dial() }
 
         coverRow("recent", R.string.home_t_continue, continueList, shown, onPlayRecent)
-        songList("quick", R.string.home_quick_picks, sections.quick, shown, onPlay)
+        // Первый запуск: истории ещё нет, и «Быстрый выбор» встаёт рядом больших обложек,
+        // иначе сверху была бы одна сетка и список, как на старой главной.
+        if (continueList.isEmpty()) {
+            coverRow("quick-big", R.string.home_quick_picks, sections.quick, shown, onPlay)
+        } else {
+            songList("quick", R.string.home_quick_picks, sections.quick, shown, onPlay)
+        }
         if (myPlaylists != null) {
             item(key = "my-playlists", contentType = "playlists") {
                 Box(Modifier.firstShow("my-playlists", shown)) { myPlaylists() }

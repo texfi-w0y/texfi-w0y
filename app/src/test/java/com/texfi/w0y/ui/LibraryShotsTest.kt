@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.Modifier
@@ -87,4 +88,19 @@ class LibraryShotsTest {
         show { LazyColumn(Modifier.padding(horizontal = 18.dp)) { islandStats(stats, {}, {}) } }
         shot("stats")
     }
+
+    @Test
+    fun playingMark() {
+        show {
+            androidx.compose.runtime.CompositionLocalProvider(com.texfi.w0y.ui.components.LocalIsPlaying provides true) {
+                androidx.compose.foundation.layout.Row(Modifier.padding(18.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+                    Box(Modifier.size(170.dp).background(androidx.compose.ui.graphics.Color(0xFF6B6F78))) { com.texfi.w0y.ui.components.HairPlayingMark(Modifier.size(170.dp), rect = false) }
+                    Box(Modifier.size(52.dp).background(androidx.compose.ui.graphics.Color(0xFF8A5A44))) { com.texfi.w0y.ui.components.HairPlayingMark(Modifier.size(52.dp), rect = false) }
+                    com.texfi.w0y.ui.components.HairPlayingMark(Modifier.size(24.dp), rect = true, boxed = false)
+                }
+            }
+        }
+        shot("playing-mark")
+    }
+
 }

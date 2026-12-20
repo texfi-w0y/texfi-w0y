@@ -50,7 +50,7 @@
 | 4. ПОИСК И ЛЕНТЫ | Listening history (`settings_history_title`) | `keep_history` | true |  |
 | 4. ПОИСК И ЛЕНТЫ | Recommendation shelves (`settings_shelves_title`) | `show_recommendations` | true |  |
 | 4. ПОИСК И ЛЕНТЫ | Recommendations in playlists (`settings_playlist_recs`) | `playlist_recommendations` | false |  |
-| 4. ПОИСК И ЛЕНТЫ | Speed dial threshold (`settings_dial_min_title`) | `dial_min_plays` | 2 |  |
+| 4. ПОИСК И ЛЕНТЫ | Speed dial threshold (`settings_dial_min_title`) | `dial_min_plays` | 1 |  |
 | 4. ПОИСК И ЛЕНТЫ | Picks on Home (`home_rec_blocks`) | `home_rec_blocks` | true |  |
 | 4. ПОИСК И ЛЕНТЫ | My playlists on Home (`set_home_my_playlists`) | `home_my_playlists` | true |  |
 | 4. ПОИСК И ЛЕНТЫ | Artist in Speed dial (`set_dial_artist`) | `dial_artist` | true |  |

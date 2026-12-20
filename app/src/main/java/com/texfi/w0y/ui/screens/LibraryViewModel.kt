@@ -198,7 +198,8 @@ class LibraryViewModel @Inject constructor(
             library.pins,
             dialSongs,
             library.playlists,
-        ) { pins, played, playlists ->
+            library.playlistCovers,
+        ) { pins, played, playlists, covers ->
             val pinned =
                 pins.map { pin ->
                     DialItem(
@@ -206,7 +207,7 @@ class LibraryViewModel @Inject constructor(
                         id = pin.targetId,
                         title = pin.title,
                         subtitle = pin.subtitle,
-                        thumbnailUrl = pin.thumbnailUrl,
+                        thumbnailUrl = pin.thumbnailUrl ?: pin.targetId.toLongOrNull()?.let { covers[it] },
                         pinned = true,
                         // Закреплённый трек играет из самого снимка: он мог
                         // быть закреплён из поиска и в локальной базе не лежать.
@@ -246,6 +247,8 @@ class LibraryViewModel @Inject constructor(
                         id = playlist.id.toString(),
                         title = playlist.name,
                         subtitle = context.getString(R.string.library_own_playlist),
+                        // Обложка как в библиотеке: своя, из аккаунта или первого трека.
+                        thumbnailUrl = covers[playlist.id],
                         localPlaylistId = playlist.id,
                     )
                 }
