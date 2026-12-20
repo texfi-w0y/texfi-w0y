@@ -994,7 +994,7 @@ fun PlayerScreen(
                     },
                     titleBlock = { m ->
                         if (island) {
-                            IslandTitleRow(liked, { haptic(if (liked) Buzz.OFF else Buzz.LIKE); viewModel.toggleLike(song) }, m) { tm ->
+                            IslandTitleRow(liked, { haptic(if (liked) Buzz.OFF else Buzz.LIKE); viewModel.toggleLike(song) }, m, onMenu = { panel = PlayerPanel.TRACK }) { tm ->
                                 HairTitleBlock(song, com.texfi.w0y.data.PlayerLayout.RING, trackSound, tm, openArtist, openAlbum)
                             }
                         } else {
@@ -1002,7 +1002,12 @@ fun PlayerScreen(
                         }
                     },
                     actions = {
-                        // Hairline New: ряд действий живёт в панели «Трек» (⋯ и удержание на обложке).
+                        // almost: вместо ряда действий строка текста, которую поют сейчас.
+                        if (island) {
+                            val now = dragPosition ?: position
+                            val line = lyrics?.synced?.lastOrNull { it.timeMs <= now }?.text?.takeIf { it.isNotBlank() }
+                            AlmostLyricLine(line) { lyricsOn = true; videoOn = false }
+                        }
                         if (!island) HairActionsRow(
                             song = song,
                             liked = liked,
@@ -1036,12 +1041,12 @@ fun PlayerScreen(
                     },
                     plate = {
                         if (island) {
-                            IslandPlayerTabs(
+                            AlmostPlayerDock(
                                 lyricsOn = lyricsOn,
                                 onLyrics = { lyricsOn = !lyricsOn; videoOn = false },
+                                output = output?.takeIf { it.kind != OutputKind.SPEAKER }?.let { it.name ?: stringResource(it.kind.label) },
+                                onOutput = { openOutputSwitcher(context) },
                                 onQueue = { queueTab = QueueTab.QUEUE; PlayerPanelMemory.queueTab = QueueTab.QUEUE; panel = PlayerPanel.QUEUE },
-                                onSimilar = { queueTab = QueueTab.SIMILAR; PlayerPanelMemory.queueTab = QueueTab.SIMILAR; panel = PlayerPanel.QUEUE },
-                                similar = true,
                             )
                             return@CoverPlayerPage
                         }

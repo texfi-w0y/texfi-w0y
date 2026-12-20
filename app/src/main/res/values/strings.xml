@@ -343,6 +343,9 @@
     <string name="settings_haptics_desc">A short response to button and switch presses.</string>
     <string name="settings_devices_empty">The system named no audio outputs. That happens — so this list is honestly empty.</string>
     <string name="settings_devices_active">PLAYING</string>
+    <string name="player_cd_volume">Volume</string>
+    <string name="player_cd_output">Where it plays</string>
+    <string name="player_output_phone">This phone</string>
     <string name="device_speaker">Phone speaker</string>
     <string name="device_earpiece">Earpiece</string>
     <string name="device_wired">Wired headphones</string>

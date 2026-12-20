@@ -343,6 +343,9 @@
     <string name="settings_haptics_desc">Krótka odpowiedź na naciśnięcie przycisków i przełączników.</string>
     <string name="settings_devices_empty">System nie podał żadnego wyjścia dźwięku. Bywa — wtedy ta lista jest uczciwie pusta.</string>
     <string name="settings_devices_active">GRA</string>
+    <string name="player_cd_volume">Głośność</string>
+    <string name="player_cd_output">Gdzie gra</string>
+    <string name="player_output_phone">Ten telefon</string>
     <string name="device_speaker">Głośnik telefonu</string>
     <string name="device_earpiece">Głośnik rozmów</string>
     <string name="device_wired">Słuchawki przewodowe</string>

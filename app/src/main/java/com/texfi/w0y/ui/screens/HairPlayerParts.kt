@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
@@ -144,24 +145,12 @@ internal fun IslandPlayerHeader(
     onToggleVideo: () -> Unit,
 ) {
     val colors = LocalW0yColors.current
-    val backdrop = com.texfi.w0y.ui.theme.LocalIslandBackdrop.current
-    val circle = androidx.compose.foundation.shape.CircleShape
-    val on = Contrast.ensure(colors.accent, colors.background)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).matte(circle, backdrop), contentAlignment = Alignment.Center) {
-            HairIconButton(HairGlyph.COLLAPSE, stringResource(R.string.player_collapse), onCollapse, tint = colors.text, size = 20.dp)
-        }
-        // Посередине пусто: что заиграет следом, видно в очереди внизу.
+    // almost: просто знаки на обложке, без кружков; читаются за счёт вуали под шапкой.
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        HairIconButton(HairGlyph.COLLAPSE, stringResource(R.string.player_collapse), onCollapse, tint = colors.text, size = 24.dp)
         Spacer(Modifier.weight(1f))
-        Spacer(Modifier.width(10.dp))
         if (videoAvailable) {
-            Box(Modifier.size(44.dp).matte(circle, backdrop), contentAlignment = Alignment.Center) {
-                HairIconButton(HairGlyph.VIDEO, stringResource(R.string.hl_cd_video), onToggleVideo, tint = if (videoOn) on else colors.text, size = 20.dp)
-            }
-            Spacer(Modifier.width(8.dp))
-        }
-        Box(Modifier.size(44.dp).matte(circle, backdrop), contentAlignment = Alignment.Center) {
-            HairIconButton(HairGlyph.DOTS, stringResource(R.string.player_menu), onMenu, tint = colors.text, size = 20.dp)
+            HairIconButton(HairGlyph.VIDEO, stringResource(R.string.hl_cd_video), onToggleVideo, tint = if (videoOn) colors.text else colors.text.copy(alpha = 0.6f), size = 22.dp)
         }
     }
 }
@@ -172,47 +161,59 @@ internal fun IslandTitleRow(
     liked: Boolean,
     onLike: () -> Unit,
     modifier: Modifier = Modifier,
+    onMenu: (() -> Unit)? = null,
     title: @Composable (Modifier) -> Unit,
 ) {
     val colors = LocalW0yColors.current
-    val tone = Contrast.ensure(colors.accent, colors.background)
     val likeFill by animateFloatAsState(if (liked) 1f else 0f, hairSpec(HairTokens.MID_MS), label = "islandLike")
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+    // Лайк и «…» справа от названия, как у Apple; оба в цвет текста.
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         title(Modifier.weight(1f))
-        Box(Modifier.padding(top = 2.dp)) {
-            HairIconButton(HairGlyph.HEART, stringResource(R.string.player_cd_like), onLike, tint = if (liked) tone else colors.text, size = 24.dp, fill = { likeFill })
-        }
+        HairIconButton(HairGlyph.HEART, stringResource(R.string.player_cd_like), onLike, tint = colors.text, size = 24.dp, fill = { likeFill })
+        if (onMenu != null) HairIconButton(HairGlyph.DOTS, stringResource(R.string.player_menu), onMenu, tint = colors.text, size = 24.dp)
     }
 }
 
 /**
- * Низ постера: «Текст · Очередь · Похожее» — подписи моно через тонкие черты, без коробки.
- * «Текст» включает текст песни на месте обложки (точка акцента — включён), остальные
- * открывают панель очереди на своей вкладке.
+ * Низ плеера almost, как у Apple: три знака, текст, куда играет, очередь. Под средним
+ * подписано устройство, если звук идёт не в динамик телефона. Включённый текст
+ * отмечен мягким кругом под знаком.
  */
 @Composable
-internal fun IslandPlayerTabs(lyricsOn: Boolean, onLyrics: () -> Unit, onQueue: () -> Unit, onSimilar: () -> Unit, similar: Boolean = true) {
+internal fun AlmostPlayerDock(
+    lyricsOn: Boolean,
+    onLyrics: () -> Unit,
+    output: String?,
+    onOutput: () -> Unit,
+    onQueue: () -> Unit,
+) {
     val colors = LocalW0yColors.current
-    val tone = Contrast.ensure(colors.accent, colors.background)
-    // У fl0w «Похожее» нет: дальше играет то, что собрал он.
-    val labels = listOfNotNull(stringResource(R.string.island_text), stringResource(R.string.sheet_queue), if (similar) stringResource(R.string.sheet_similar) else null)
-    val actions = listOfNotNull(onLyrics, onQueue, if (similar) onSimilar else null)
-    val dot by animateFloatAsState(if (lyricsOn) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "islandTabDot")
-    Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-        labels.forEachIndexed { i, label ->
-            if (i > 0) Box(Modifier.width(1.dp).height(14.dp).background(colors.text.copy(alpha = 0.16f)))
-            val active = i == 0 && lyricsOn
-            Row(
-                Modifier.weight(1f).fillMaxHeight().clickable(onClick = actions[i]),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (i == 0) {
-                    Box(Modifier.size(4.dp * dot).background(tone, androidx.compose.foundation.shape.CircleShape))
-                    Spacer(Modifier.width(8.dp * dot))
-                }
-                Text(label.asLabel(), style = com.texfi.w0y.ui.theme.HairLabelStyle, color = if (active) colors.text else colors.textMuted, maxLines = 1)
+    val on by animateFloatAsState(if (lyricsOn) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "dockLyrics")
+    Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .graphicsLayer { alpha = on; scaleX = 0.7f + 0.3f * on; scaleY = 0.7f + 0.3f * on }
+                    .background(colors.text.copy(alpha = 0.14f), androidx.compose.foundation.shape.CircleShape),
+            )
+            HairIconButton(HairGlyph.LYRICS, stringResource(R.string.player_lyrics), onLyrics, tint = androidx.compose.ui.graphics.lerp(colors.text.copy(alpha = 0.7f), colors.text, on), size = 22.dp)
+        }
+        Column(Modifier.weight(1.4f), horizontalAlignment = Alignment.CenterHorizontally) {
+            HairIconButton(HairGlyph.HEADPHONES, stringResource(R.string.player_cd_output), onOutput, tint = colors.text.copy(alpha = if (output != null) 1f else 0.7f), size = 22.dp)
+            androidx.compose.animation.AnimatedVisibility(output != null) {
+                Text(
+                    output.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.text.copy(alpha = 0.7f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.offset(y = (-6).dp),
+                )
             }
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            HairIconButton(HairGlyph.QUEUE, stringResource(R.string.sheet_queue), onQueue, tint = colors.text.copy(alpha = 0.7f), size = 22.dp)
         }
     }
 }
@@ -279,6 +280,8 @@ internal fun HairTitleBlock(
     onAlbum: (() -> Unit)? = null,
 ) {
     val colors = LocalW0yColors.current
+    // almost: исполнитель того же размера, что название, только тоньше и тише.
+    val artistStyle = if (com.texfi.w0y.ui.theme.isIsland) MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, lineHeight = 26.sp) else MaterialTheme.typography.bodyMedium
     // Hairline New: постер выровнен влево — подпись, название и линейка по одному краю.
     val centered = layout == PlayerLayout.RING && !com.texfi.w0y.ui.theme.isIsland
     val align = if (centered) Alignment.CenterHorizontally else Alignment.Start
@@ -307,7 +310,7 @@ internal fun HairTitleBlock(
             Text(
                 text = song.title,
                 // Hairline New: название — заголовок постера, крупно и в одну строку; длинное едет.
-                style = if (com.texfi.w0y.ui.theme.isIsland) HairTitleStyle.copy(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp) else HairTitleStyle.copy(fontSize = 21.sp, lineHeight = 28.sp),
+                style = if (com.texfi.w0y.ui.theme.isIsland) HairTitleStyle.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp) else HairTitleStyle.copy(fontSize = 21.sp, lineHeight = 28.sp),
                 // Долгое нажатие копирует название — чтобы найти трек где-то ещё.
                 modifier = Modifier.copyOnLongPress(song.title, toAlbum).testTag("player-title").then(if (overflows) Modifier.fadeEdges() else Modifier).basicMarquee(),
                 onTextLayout = { overflows = it.size.width > roomPx },
@@ -322,7 +325,7 @@ internal fun HairTitleBlock(
             if (links.isEmpty()) {
                 Text(
                     text = song.artist,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = artistStyle,
                     color = colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -335,13 +338,13 @@ internal fun HairTitleBlock(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     links.forEachIndexed { i, link ->
-                        if (i > 0) Text(", ", style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
+                        if (i > 0) Text(", ", style = artistStyle, color = colors.textMuted)
                         Text(
                             text = link.name,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            style = artistStyle.copy(fontWeight = FontWeight.Medium),
                             color = colors.text.copy(alpha = 0.9f),
                             maxLines = 1,
-                            modifier = Modifier.copyOnLongPress(link.name) { onArtist?.invoke(link) }.testTag("player-artist-$i").padding(vertical = 6.dp),
+                            modifier = Modifier.copyOnLongPress(link.name) { onArtist?.invoke(link) }.testTag("player-artist-$i").padding(vertical = if (com.texfi.w0y.ui.theme.isIsland) 0.dp else 6.dp),
                         )
                     }
                 }
@@ -424,7 +427,7 @@ internal fun HairSleepButton(leftMs: Long?, onClick: () -> Unit) {
 @Composable
 internal fun HairSeekLine(positionMs: Long, durationMs: Long, onDrag: (Long) -> Unit, onDragEnd: () -> Unit) {
     if (com.texfi.w0y.ui.theme.isIsland) {
-        IslandRuler(positionMs, durationMs, onDrag, onDragEnd)
+        AlmostSeekLine(positionMs, durationMs, onDrag, onDragEnd)
         return
     }
     val colors = LocalW0yColors.current
@@ -467,6 +470,72 @@ internal fun HairSeekLine(positionMs: Long, durationMs: Long, onDrag: (Long) -> 
         val r = (6.dp.toPx() + 3.dp.toPx() * grow)
         drawCircle(colors.background, r, Offset(x, y))
         drawCircle(colors.progress, r, Offset(x, y), style = Stroke(look.line.toPx() * (1f + grow)))
+    }
+}
+
+/**
+ * Перемотка almost: ровная линия со скруглёнными концами, без бегунка. Под пальцем она
+ * становится толще, а время под ней ярче, чтобы было видно, куда попадёшь.
+ */
+@Composable
+internal fun AlmostSeekLine(positionMs: Long, durationMs: Long, onDrag: (Long) -> Unit, onDragEnd: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalW0yColors.current
+    var dragging by remember { mutableStateOf(false) }
+    val grow by animateFloatAsState(if (dragging) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "almostSeek")
+    val progress = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    val seekLabel = stringResource(R.string.island_seek)
+    val times = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
+    Column(modifier.fillMaxWidth()) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(32.dp)
+                .semantics {
+                    contentDescription = seekLabel
+                    progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                    setProgress { target ->
+                        if (durationMs <= 0) return@setProgress false
+                        onDrag((target.coerceIn(0f, 1f) * durationMs).toLong())
+                        onDragEnd()
+                        true
+                    }
+                }
+                .pointerInput(durationMs) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { at ->
+                            dragging = true
+                            if (durationMs > 0) onDrag(((at.x / size.width).coerceIn(0f, 1f) * durationMs).toLong())
+                        },
+                        onDragEnd = { dragging = false; onDragEnd() },
+                        onDragCancel = { dragging = false; onDragEnd() },
+                    ) { change, _ ->
+                        change.consume()
+                        if (durationMs > 0) onDrag(((change.position.x / size.width).coerceIn(0f, 1f) * durationMs).toLong())
+                    }
+                }
+                .pointerInput(durationMs) {
+                    detectTapGestures { at ->
+                        if (durationMs > 0) {
+                            onDrag(((at.x / size.width).coerceIn(0f, 1f) * durationMs).toLong())
+                            onDragEnd()
+                        }
+                    }
+                },
+        ) {
+            val w = 4.dp.toPx() + 5.dp.toPx() * grow
+            val y = size.height / 2f
+            val half = w / 2f
+            drawLine(colors.text.copy(alpha = 0.2f), Offset(half, y), Offset(size.width - half, y), w, StrokeCap.Round)
+            val x = half + (size.width - w) * progress
+            if (progress > 0f) drawLine(colors.text.copy(alpha = 0.75f + 0.25f * grow), Offset(half, y), Offset(x, y), w, StrokeCap.Round)
+        }
+        Row(Modifier.fillMaxWidth().offset(y = (-4).dp)) {
+            val ink = colors.text.copy(alpha = 0.6f + 0.4f * grow)
+            Text(HairMath.formatTime(positionMs), style = times, color = ink)
+            Spacer(Modifier.weight(1f))
+            val left = if (durationMs > 0) durationMs - positionMs else 0L
+            Text(if (durationMs > 0) "-" + HairMath.formatTime(left.coerceAtLeast(0L)) else HairMath.formatTime(durationMs), style = times, color = ink)
+        }
     }
 }
 
@@ -560,6 +629,8 @@ internal fun HairTimeRow(
     onBack: () -> Unit,
     onForward: () -> Unit,
 ) {
+    // almost: время уже под линией перемотки, а пилюли «−10/+10» там не нужны.
+    if (com.texfi.w0y.ui.theme.isIsland) return
     val colors = LocalW0yColors.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(HairMath.formatTime(positionMs), style = MaterialTheme.typography.labelMedium, color = colors.progress.let { Contrast.ensure(it, colors.background) })
@@ -617,6 +688,10 @@ internal fun HairTransport(
     /** У fl0w «перемешать» нет: порядок собран под настроение. Место остаётся — ряд не сдвигается. */
     showShuffle: Boolean = true,
 ) {
+    if (com.texfi.w0y.ui.theme.isIsland) {
+        AlmostTransport(playing, shuffle, repeatActive, repeatOne, onShuffle, onPrevious, onToggle, onNext, onRepeat, showShuffle)
+        return
+    }
     val colors = LocalW0yColors.current
     val tone = Contrast.ensure(colors.accent, colors.background)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -918,3 +993,281 @@ internal fun IslandTrackPanel(
 
 private const val TRACK_COLUMNS = 4
 
+
+/**
+ * Системный выбор, куда играть: с Android 14 это окно самой системы, раньше панель
+ * «Вывод звука» из настроек; если нет ни того, ни другого, открываются настройки Bluetooth.
+ */
+internal fun openOutputSwitcher(context: android.content.Context) {
+    if (android.os.Build.VERSION.SDK_INT >= 34) {
+        val shown = runCatching { android.media.MediaRouter2.getInstance(context).showSystemOutputSwitcher() }.getOrDefault(false)
+        if (shown) return
+    }
+    val panel =
+        android.content.Intent("com.android.settings.panel.action.MEDIA_OUTPUT")
+            .putExtra("com.android.settings.panel.extra.PACKAGE_NAME", context.packageName)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (runCatching { context.startActivity(panel) }.isSuccess) return
+    runCatching {
+        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+private enum class AlmostKey { PREV, NEXT }
+
+/**
+ * Кнопки almost: сплошные знаки без кругов, как у Apple. «Назад» и «вперёд» — два
+ * треугольника, Play крупнее. Под пальцем знак сжимается и за ним проступает мягкий
+ * круг; Play и пауза меняются поворотом с растворением. Перемешать и повтор по краям,
+ * тише; включённые — в полный цвет с точкой под знаком.
+ */
+@Composable
+private fun AlmostTransport(
+    playing: Boolean,
+    shuffle: Boolean,
+    repeatActive: Boolean,
+    repeatOne: Boolean,
+    onShuffle: () -> Unit,
+    onPrevious: () -> Unit,
+    onToggle: () -> Unit,
+    onNext: () -> Unit,
+    onRepeat: () -> Unit,
+    showShuffle: Boolean,
+) {
+    val colors = LocalW0yColors.current
+    Row(Modifier.fillMaxWidth().height(84.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        AlmostSideToggle(HairGlyph.SHUFFLE, stringResource(R.string.player_cd_shuffle), shuffle && showShuffle, if (showShuffle) onShuffle else ({}), Modifier.graphicsLayer { alpha = if (showShuffle) 1f else 0f })
+        AlmostKeyButton(stringResource(R.string.hl_cd_prev), onPrevious, 64.dp) { AlmostSkipGlyph(AlmostKey.PREV, colors.text) }
+        val playLabel = stringResource(if (playing) R.string.hl_cd_pause else R.string.hl_cd_play)
+        AlmostKeyButton(playLabel, onToggle, 84.dp) {
+            val fade = hairSpec<Float>(HairTokens.SHORT_MS)
+            androidx.compose.animation.AnimatedContent(
+                targetState = playing,
+                transitionSpec = {
+                    (androidx.compose.animation.fadeIn(fade) + androidx.compose.animation.scaleIn(fade, initialScale = 0.6f))
+                        .togetherWith(androidx.compose.animation.fadeOut(fade) + androidx.compose.animation.scaleOut(fade, targetScale = 0.6f))
+                },
+                label = "almostPlay",
+            ) { on -> AlmostPlayGlyph(on, colors.text) }
+        }
+        AlmostKeyButton(stringResource(R.string.hl_cd_next), onNext, 64.dp) { AlmostSkipGlyph(AlmostKey.NEXT, colors.text) }
+        AlmostSideToggle(
+            if (repeatOne) HairGlyph.REPEAT_ONE else HairGlyph.REPEAT,
+            stringResource(if (repeatOne) R.string.player_repeat_one else R.string.player_cd_repeat),
+            repeatActive,
+            onRepeat,
+        )
+    }
+}
+
+@Composable
+private fun AlmostKeyButton(description: String, onClick: () -> Unit, size: Dp, content: @Composable () -> Unit) {
+    val colors = LocalW0yColors.current
+    val tap = com.texfi.w0y.ui.components.rememberTapHaptic()
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "almostKey")
+    Box(
+        Modifier
+            .size(size)
+            .semantics { contentDescription = description }
+            .clickable(interactionSource = interaction, indication = null) { tap(); onClick() }
+            .drawBehind { if (press > 0f) drawCircle(colors.text.copy(alpha = 0.12f * press), this.size.minDimension / 2f * (0.7f + 0.3f * press)) }
+            .graphicsLayer { val k = 1f - 0.12f * press; scaleX = k; scaleY = k },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+@Composable
+private fun AlmostSideToggle(glyph: HairGlyph, description: String, active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalW0yColors.current
+    val on by animateFloatAsState(if (active) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "almostSide")
+    Box(modifier.size(HairTokens.TOUCH), contentAlignment = Alignment.Center) {
+        HairIconButton(glyph, description, onClick, tint = androidx.compose.ui.graphics.lerp(colors.text.copy(alpha = 0.5f), colors.text, on), size = 20.dp)
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp * on).background(colors.text, androidx.compose.foundation.shape.CircleShape))
+    }
+}
+
+/** Play — треугольник со скруглёнными углами, пауза — две закруглённые черты. */
+@Composable
+private fun AlmostPlayGlyph(playing: Boolean, ink: androidx.compose.ui.graphics.Color) {
+    Canvas(Modifier.size(40.dp)) {
+        val w = size.width
+        if (playing) {
+            val bar = w * 0.22f
+            val r = androidx.compose.ui.geometry.CornerRadius(bar * 0.3f)
+            drawRoundRect(ink, Offset(w * 0.2f, w * 0.1f), Size(bar, w * 0.8f), r)
+            drawRoundRect(ink, Offset(w * 0.58f, w * 0.1f), Size(bar, w * 0.8f), r)
+        } else {
+            drawPath(roundedTriangle(Offset(w * 0.2f, w * 0.08f), w * 0.84f, w * 0.72f), ink)
+        }
+    }
+}
+
+/** Два треугольника вплотную: «назад» смотрят влево, «вперёд» — вправо. */
+@Composable
+private fun AlmostSkipGlyph(key: AlmostKey, ink: androidx.compose.ui.graphics.Color) {
+    Canvas(Modifier.size(width = 40.dp, height = 26.dp)) {
+        val h = size.height
+        val tw = size.width / 2f
+        val flip = key == AlmostKey.PREV
+        scaleFlip(flip) {
+            drawPath(roundedTriangle(Offset(0f, 0f), h, tw), ink)
+            drawPath(roundedTriangle(Offset(tw, 0f), h, tw), ink)
+        }
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.scaleFlip(flip: Boolean, block: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) {
+    if (flip) scale(-1f, 1f, center) { block() } else block()
+}
+
+/** Треугольник остриём вправо со слегка скруглёнными вершинами: [h] — высота, [w] — ширина. */
+private fun roundedTriangle(at: Offset, h: Float, w: Float): androidx.compose.ui.graphics.Path {
+    val r = h * 0.09f
+    val a = Offset(at.x, at.y)
+    val b = Offset(at.x + w, at.y + h / 2f)
+    val c = Offset(at.x, at.y + h)
+    fun towards(p: Offset, q: Offset, d: Float): Offset {
+        val dx = q.x - p.x
+        val dy = q.y - p.y
+        val len = kotlin.math.sqrt(dx * dx + dy * dy)
+        return Offset(p.x + dx / len * d, p.y + dy / len * d)
+    }
+    return androidx.compose.ui.graphics.Path().apply {
+        moveTo(towards(a, b, r).x, towards(a, b, r).y)
+        lineTo(towards(b, a, r).x, towards(b, a, r).y)
+        quadraticTo(b.x, b.y, towards(b, c, r).x, towards(b, c, r).y)
+        lineTo(towards(c, b, r).x, towards(c, b, r).y)
+        quadraticTo(c.x, c.y, towards(c, a, r).x, towards(c, a, r).y)
+        lineTo(towards(a, c, r).x, towards(a, c, r).y)
+        quadraticTo(a.x, a.y, towards(a, b, r).x, towards(a, b, r).y)
+        close()
+    }
+}
+
+/**
+ * Громкость телефона (музыкальный поток): та же линия, что у перемотки, с тихим и громким
+ * динамиком по краям. Следит за кнопками громкости, пока плеер открыт.
+ */
+@Composable
+internal fun AlmostVolume(modifier: Modifier = Modifier) {
+    val colors = LocalW0yColors.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val audio = remember { context.getSystemService(android.media.AudioManager::class.java) }
+    val max = remember { audio?.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)?.coerceAtLeast(1) ?: 1 }
+    var level by remember { mutableStateOf(audio?.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) ?: 0) }
+    var drag by remember { mutableStateOf<Float?>(null) }
+    androidx.compose.runtime.DisposableEffect(audio) {
+        val receiver =
+            object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
+                    level = audio?.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) ?: level
+                }
+            }
+        androidx.core.content.ContextCompat.registerReceiver(context, receiver, android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION"), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+    fun set(f: Float) {
+        val v = (f.coerceIn(0f, 1f) * max).let { kotlin.math.round(it).toInt() }
+        if (v != level) {
+            runCatching { audio?.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, v, 0) }
+            level = v
+        }
+    }
+    val shown = drag ?: (level.toFloat() / max)
+    val grow by animateFloatAsState(if (drag != null) 1f else 0f, hairSpec(HairTokens.SHORT_MS), label = "almostVolume")
+    val label = stringResource(R.string.player_cd_volume)
+    Row(modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
+        AlmostSpeaker(0, colors.text.copy(alpha = 0.6f))
+        Canvas(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .padding(horizontal = 12.dp)
+                .semantics {
+                    contentDescription = label
+                    progressBarRangeInfo = ProgressBarRangeInfo(shown, 0f..1f, max - 1)
+                    setProgress { t -> set(t); true }
+                }
+                .pointerInput(max) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { at -> drag = (at.x / size.width).coerceIn(0f, 1f); set(drag!!) },
+                        onDragEnd = { drag = null },
+                        onDragCancel = { drag = null },
+                    ) { change, _ ->
+                        change.consume()
+                        drag = (change.position.x / size.width).coerceIn(0f, 1f)
+                        set(drag!!)
+                    }
+                }
+                .pointerInput(max) { detectTapGestures { at -> set(at.x / size.width) } },
+        ) {
+            val w = 4.dp.toPx() + 5.dp.toPx() * grow
+            val y = size.height / 2f
+            val half = w / 2f
+            drawLine(colors.text.copy(alpha = 0.2f), Offset(half, y), Offset(size.width - half, y), w, StrokeCap.Round)
+            if (shown > 0f) drawLine(colors.text.copy(alpha = 0.75f + 0.25f * grow), Offset(half, y), Offset(half + (size.width - w) * shown, y), w, StrokeCap.Round)
+        }
+        AlmostSpeaker(2, colors.text.copy(alpha = 0.6f))
+    }
+}
+
+/** Динамик с [waves] дугами звука. */
+@Composable
+private fun AlmostSpeaker(waves: Int, ink: androidx.compose.ui.graphics.Color) {
+    Canvas(Modifier.size(width = 22.dp, height = 16.dp)) {
+        val h = size.height
+        val body = androidx.compose.ui.graphics.Path().apply {
+            moveTo(0f, h * 0.34f)
+            lineTo(h * 0.28f, h * 0.34f)
+            lineTo(h * 0.62f, h * 0.06f)
+            lineTo(h * 0.62f, h * 0.94f)
+            lineTo(h * 0.28f, h * 0.66f)
+            lineTo(0f, h * 0.66f)
+            close()
+        }
+        drawPath(body, ink)
+        for (i in 1..waves) {
+            val r = h * (0.16f + 0.2f * i)
+            drawArc(ink, -50f, 100f, false, Offset(h * 0.62f - r, h / 2f - r), Size(r * 2f, r * 2f), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+        }
+    }
+}
+
+/**
+ * Строка, которую поют сейчас, над перемоткой. Новая строка поднимается снизу, старая
+ * уходит вверх; касание открывает весь текст. Без синхронного текста строки нет.
+ */
+@Composable
+internal fun AlmostLyricLine(line: String?, onClick: () -> Unit) {
+    val colors = LocalW0yColors.current
+    val slide = hairSpec<androidx.compose.ui.unit.IntOffset>(HairTokens.MID_MS)
+    val fadeIn = hairSpec<Float>(HairTokens.MID_MS)
+    val fadeOut = hairSpec<Float>(HairTokens.SHORT_MS)
+    androidx.compose.animation.AnimatedVisibility(line != null) {
+        Row(
+            Modifier.fillMaxWidth().height(32.dp).clickable(onClick = onClick),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.animation.AnimatedContent(
+                targetState = line.orEmpty(),
+                transitionSpec = {
+                    (androidx.compose.animation.slideInVertically(slide) { it / 2 } + androidx.compose.animation.fadeIn(fadeIn))
+                        .togetherWith(androidx.compose.animation.slideOutVertically(slide) { -it / 2 } + androidx.compose.animation.fadeOut(fadeOut))
+                },
+                modifier = Modifier.weight(1f),
+                label = "almostLyricLine",
+            ) { text ->
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                    color = colors.text.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            HairIconButton(HairGlyph.CHEVRON_RIGHT, stringResource(R.string.player_lyrics), onClick, tint = colors.text.copy(alpha = 0.6f), size = 16.dp)
+        }
+    }
+}

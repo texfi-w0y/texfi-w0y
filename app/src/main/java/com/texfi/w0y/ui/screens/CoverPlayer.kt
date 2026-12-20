@@ -1,6 +1,7 @@
 package com.texfi.w0y.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.MaterialTheme
 
 import androidx.compose.foundation.layout.offset
 
@@ -233,7 +234,7 @@ internal fun IslandFlowBackdrop(url: String?, playing: Boolean, modifier: Modifi
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.18f), 0.5f to Color.Black.copy(alpha = 0.32f), 1f to Color.Black.copy(alpha = 0.66f))),
+                .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.1f), 0.5f to Color.Black.copy(alpha = 0.2f), 1f to Color.Black.copy(alpha = 0.34f))),
         )
     }
 }
@@ -672,9 +673,8 @@ private fun PosterPlayerPage(
 }
 
 /**
- * Низ постера Hairline New, по макету: шапка из трёх островов; подпись «№ 11 —— альбом»,
- * которая прочерчивается у каждого трека; название с лайком; линейка, время и строка звука;
- * тихий ряд действий; кнопки в матовом острове; «Текст · Очередь · Похожее».
+ * Низ плеера almost: название с лайком, линия перемотки со временем, строка звука, если
+ * скорость или тон не обычные, кнопки прямо на обложке и три знака внизу.
  */
 @Composable
 private fun IslandPosterControls(
@@ -705,22 +705,6 @@ private fun IslandPosterControls(
                 .onSizeChanged { onControlsHeight(it.height) }
                 .padding(horizontal = 20.dp),
         ) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).hairEnter(2), verticalAlignment = Alignment.CenterVertically) {
-                if (number != null) {
-                    Text(number, style = HairLabelStyle, color = colors.text, maxLines = 1)
-                    Spacer(Modifier.width(12.dp))
-                }
-                // Линия прочерчивается заново у каждого трека — слева направо, за 360 мс.
-                val draw = remember(song.id) { androidx.compose.animation.core.Animatable(if (look.motion.draws) 0f else 1f) }
-                androidx.compose.runtime.LaunchedEffect(song.id) { if (draw.value < 1f) draw.animateTo(1f, tween(HairTokens.LONG_MS, easing = HairTokens.EaseOut)) }
-                val lineInk = colors.text.copy(alpha = 0.22f)
-                Box(Modifier.weight(1f).height(1.dp).drawBehind { drawLine(lineInk, Offset(0f, size.height / 2f), Offset(size.width * draw.value, size.height / 2f), size.height) })
-                val album = song.album?.takeIf { al -> al.any(Char::isLetterOrDigit) }
-                if (album != null) {
-                    Spacer(Modifier.width(12.dp))
-                    Text(album.asLabel(), style = HairLabelStyle, color = colors.textMuted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 200.dp))
-                }
-            }
             // Смена трека: название въезжает справа и проявляется — видно, что сменилось, а не мигнуло.
             val swap = remember { androidx.compose.animation.core.Animatable(1f) }
             var shownId by remember { androidx.compose.runtime.mutableStateOf(song.id) }
@@ -741,26 +725,23 @@ private fun IslandPosterControls(
                         translationX = (1f - swap.value) * 18.dp.toPx()
                     },
             ) { titleBlock(Modifier.fillMaxWidth()) }
-            Column(Modifier.padding(top = 10.dp).hairEnter(3)) {
+            // Строка текста песни над перемоткой: что поют сейчас; касание открывает весь текст.
+            Box(Modifier.fillMaxWidth().padding(top = 10.dp).hairEnter(3)) { actions() }
+            Column(Modifier.padding(top = 4.dp).hairEnter(3)) {
                 HairSeekLine(positionMs = positionMs, durationMs = durationMs, onDrag = onDrag, onDragEnd = onDragEnd)
-                Row(Modifier.fillMaxWidth().offset(y = (-6).dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(HairMath.formatTime(positionMs), style = HairLabelStyle, color = colors.text.copy(alpha = 0.8f))
-                    Spacer(Modifier.weight(1f))
-                    if (soundLine != null) {
-                        Text(soundLine.asLabel(), style = HairLabelStyle, color = colors.textMuted, maxLines = 1, modifier = Modifier.clickable(onClick = onSoundLine).padding(horizontal = 8.dp, vertical = 4.dp))
-                        Spacer(Modifier.weight(1f))
-                    }
-                    Text(HairMath.formatTime(durationMs), style = HairLabelStyle, color = colors.text.copy(alpha = 0.8f))
+                if (soundLine != null) {
+                    Text(
+                        soundLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).clickable(onClick = onSoundLine).padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
                 }
             }
-            Box(Modifier.fillMaxWidth().hairEnter(4)) { actions() }
-            Box(
-                Modifier
-                    .padding(top = 4.dp, bottom = 6.dp)
-                    .hairEnter(5)
-                    .matte(androidx.compose.foundation.shape.RoundedCornerShape(50), backdrop)
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-            ) { transport() }
+            // Кнопки прямо на фоне, без подложки и кругов.
+            Box(Modifier.padding(top = 4.dp).hairEnter(4)) { transport() }
+            Box(Modifier.hairEnter(5)) { AlmostVolume() }
             Box(Modifier.hairEnter(6)) { plate() }
         }
     }

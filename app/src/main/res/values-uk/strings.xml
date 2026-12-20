@@ -343,6 +343,9 @@
     <string name="settings_haptics_desc">Короткий відгук на натискання кнопок і перемикачів.</string>
     <string name="settings_devices_empty">Система не назвала жодного виходу звуку. Буває — тоді тут чесно порожньо.</string>
     <string name="settings_devices_active">ГРАЄ</string>
+    <string name="player_cd_volume">Гучність</string>
+    <string name="player_cd_output">Де грає</string>
+    <string name="player_output_phone">Цей телефон</string>
     <string name="device_speaker">Динамік телефона</string>
     <string name="device_earpiece">Розмовний динамік</string>
     <string name="device_wired">Дротові навушники</string>

@@ -31,7 +31,8 @@ import com.texfi.w0y.ui.screens.IslandTrackPanel
 import com.texfi.w0y.ui.screens.HairTitleBlock
 import com.texfi.w0y.ui.screens.HairTransport
 import com.texfi.w0y.ui.screens.IslandPlayerHeader
-import com.texfi.w0y.ui.screens.IslandPlayerTabs
+import com.texfi.w0y.ui.screens.AlmostPlayerDock
+import com.texfi.w0y.ui.screens.AlmostLyricLine
 import com.texfi.w0y.ui.screens.IslandTitleRow
 import com.texfi.w0y.ui.theme.W0yTheme
 import java.io.File
@@ -54,7 +55,12 @@ class PlayerShotsTest {
 
     @Composable
     private fun Cover() {
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF6E4A2E), Color(0xFF1C2A44), Color(0xFF0E0E12)))))
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(com.texfi.w0y.R.drawable.settings_peak),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 
     private fun shot(name: String) {
@@ -80,19 +86,21 @@ class PlayerShotsTest {
                     durationMs = 192_000,
                     stage = { Cover() },
                     number = "№ 11 / 40",
-                    soundLine = null,
+                    soundLine = "1.2×",
                     header = { IslandPlayerHeader(onCollapse = {}, onMenu = {}, videoAvailable = true, videoOn = false, onToggleVideo = {}) },
-                    titleBlock = { m -> IslandTitleRow(true, {}, m) { tm -> HairTitleBlock(song, PlayerLayout.RING, null, tm) } },
-                    actions = {},
+                    titleBlock = { m -> IslandTitleRow(true, {}, m, onMenu = {}) { tm -> HairTitleBlock(song, PlayerLayout.RING, null, tm) } },
+                    actions = { AlmostLyricLine("Как Алла Пугачёва, миллионы алых роз") {} },
                     transport = {
                         HairTransport(playing = true, shuffle = false, repeatActive = false, repeatOne = false, onShuffle = {}, onPrevious = {}, onToggle = {}, onNext = {}, onRepeat = {}, playSize = 76.dp)
                     },
-                    plate = { IslandPlayerTabs(lyricsOn = false, onLyrics = {}, onQueue = {}, onSimilar = {}) },
+                    plate = { AlmostPlayerDock(lyricsOn = false, onLyrics = {}, output = "JBL Flip 6", onOutput = {}, onQueue = {}) },
                     onCoverTap = { taps++ },
                     onSwipe = {},
                     onDrag = {},
                     onDragEnd = {},
                     onCoverLongPress = { panel = true },
+                    // Размытая обложка в тестах не грузится: её цвет подставлен рукой.
+                    underlay = { Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xFF5E6470), Color(0xFF4C4652))))) },
                 )
                 IslandTrackPanel(
                     visible = panel,

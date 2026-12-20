@@ -343,6 +343,9 @@
     <string name="settings_haptics_desc">Короткий отклик на нажатие кнопок и переключателей.</string>
     <string name="settings_devices_empty">Система не назвала ни одного выхода звука. Бывает — тогда здесь честно пусто.</string>
     <string name="settings_devices_active">ИГРАЕТ</string>
+    <string name="player_cd_volume">Громкость</string>
+    <string name="player_cd_output">Куда играет</string>
+    <string name="player_output_phone">Этот телефон</string>
     <string name="device_speaker">Динамик телефона</string>
     <string name="device_earpiece">Разговорный динамик</string>
     <string name="device_wired">Проводные наушники</string>
