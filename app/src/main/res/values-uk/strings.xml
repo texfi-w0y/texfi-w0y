@@ -1161,4 +1161,5 @@
     <string name="viz_almost_bounce">Точки</string>
     <string name="viz_almost_string">Лінія</string>
     <string name="viz_almost_loop">Кільце</string>
+    <string name="lyrics_source_file">З файлу</string>
 </resources>

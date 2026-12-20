@@ -165,7 +165,8 @@ internal fun IslandLyricsPage(
             }
         }
         Column(Modifier.fillMaxWidth().hairEnter(2).padding(start = 24.dp, end = 16.dp, top = 4.dp)) {
-            lyrics?.source?.let {
+            lyrics?.source?.let { src ->
+                val it = if (src == com.texfi.w0y.data.EmbeddedLyrics.SOURCE) stringResource(R.string.lyrics_source_file) else src
                 Text(it, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = colors.textMuted, maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
             }
             translate()

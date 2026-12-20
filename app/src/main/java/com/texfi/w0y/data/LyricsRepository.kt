@@ -37,6 +37,7 @@ data class Lyrics(
 @Singleton
 class LyricsRepository @Inject constructor(
     private val okHttp: OkHttpClient,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) {
     private val cache = ConcurrentHashMap<String, Lyrics>()
     private val translations = ConcurrentHashMap<String, List<String>>()
@@ -101,6 +102,13 @@ class LyricsRepository @Inject constructor(
     suspend fun lyrics(song: SongItem, allSources: Boolean = true): Lyrics? = withContext(Dispatchers.IO) {
         val key = if (allSources) song.id else "${song.id}|lrclib"
         cache[key]?.let { return@withContext it }
+        // Свой файл: текст, вшитый в него, главнее поиска — он точно от этой записи.
+        if (LocalMusic.isLocal(song.id)) {
+            EmbeddedLyrics.read(LocalMusic.file(context, song.id))?.let { found ->
+                cache[key] = found
+                return@withContext found
+            }
+        }
         val cleanTitle = cleanTitle(song.title)
         val artist = song.artist.substringBefore(',').substringBefore(" & ").trim()
         val found =

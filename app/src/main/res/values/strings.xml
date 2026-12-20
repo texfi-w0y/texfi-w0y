@@ -1161,4 +1161,5 @@
     <string name="viz_almost_bounce">Bounce</string>
     <string name="viz_almost_string">String</string>
     <string name="viz_almost_loop">Ring</string>
+    <string name="lyrics_source_file">From the file</string>
 </resources>
