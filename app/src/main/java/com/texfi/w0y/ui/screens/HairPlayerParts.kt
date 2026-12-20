@@ -1057,10 +1057,55 @@ internal fun AlmostKeys(playing: Boolean, onPrevious: () -> Unit, onToggle: () -
     }
 }
 
-/** «Вперёд» для мини-плеера: тот же знак и полёт, что в плеере, мельче. */
+/**
+ * Мини-плеер: Play/пауза и «вперёд» теми же сплошными знаками, что в плеере. Смена
+ * play/пауза — переворот знака монетой (пол-оборота), «вперёд» по нажатию делает полный
+ * оборот. Пока знак повёрнут, за ним сбоку виден тёмный дубль — толщина.
+ */
 @Composable
-internal fun AlmostMiniNext(onNext: () -> Unit) {
-    AlmostSkipButton(AlmostKey.NEXT, stringResource(R.string.hl_cd_next), onNext, LocalW0yColors.current.text, scale = 0.55f)
+internal fun AlmostMiniKeys(playing: Boolean, onToggle: () -> Unit, onNext: () -> Unit) {
+    val colors = LocalW0yColors.current
+    val still = com.texfi.w0y.ui.theme.hairLook.motion == com.texfi.w0y.ui.theme.MotionLevel.OFF
+    val pi = kotlin.math.PI.toFloat()
+    val flip = remember { androidx.compose.animation.core.Animatable(if (playing) pi else 0f) }
+    androidx.compose.runtime.LaunchedEffect(playing) {
+        val target = if (playing) pi else 0f
+        if (still) flip.snapTo(target) else flip.animateTo(target, androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    val spin = remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AlmostKeyButton(stringResource(if (playing) R.string.hl_cd_pause else R.string.hl_cd_play), onToggle, 48.dp) {
+            Box(contentAlignment = Alignment.Center) {
+                FlipLayer(flip.value, colors.text) { ink -> AlmostPlayGlyph(kotlin.math.cos(flip.value) < 0f, ink, 24.dp) }
+            }
+        }
+        AlmostKeyButton(stringResource(R.string.hl_cd_next), {
+            onNext()
+            if (!still) scope.launch {
+                spin.snapTo(0f)
+                spin.animateTo(2f * pi, androidx.compose.animation.core.tween(460, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                spin.snapTo(0f)
+            }
+        }, 48.dp) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.graphicsLayer { scaleX = 0.62f; scaleY = 0.62f }) {
+                FlipLayer(spin.value, colors.text) { ink -> AlmostSkipGlyph(AlmostKey.NEXT, ink) }
+            }
+        }
+    }
+}
+
+/** Знак, повёрнутый на [angle] вокруг вертикальной оси: сжат по |cos|, сбоку тёмная толщина. */
+@Composable
+private fun FlipLayer(angle: Float, ink: androidx.compose.ui.graphics.Color, glyph: @Composable (androidx.compose.ui.graphics.Color) -> Unit) {
+    val squeeze = kotlin.math.abs(kotlin.math.cos(angle)).coerceAtLeast(0.04f)
+    val side = kotlin.math.sin(angle)
+    Box(contentAlignment = Alignment.Center) {
+        if (kotlin.math.abs(side) > 0.02f) {
+            Box(Modifier.graphicsLayer { scaleX = squeeze; translationX = side * 3.dp.toPx() }) { glyph(ink.copy(alpha = 0.4f)) }
+        }
+        Box(Modifier.graphicsLayer { scaleX = squeeze }) { glyph(ink) }
+    }
 }
 
 /** Пружина приземления: заметный, но короткий отскок. */
