@@ -142,13 +142,13 @@ private fun StatsHeroCard(stats: ListeningStats, modifier: Modifier) {
             .background(colors.accent)
             .padding(horizontal = 20.dp, vertical = 22.dp),
     ) {
-        Text(stringResource(R.string.stats_minutes).let { t -> if (t == t.uppercase()) t.lowercase().replaceFirstChar { it.uppercaseChar() } else t }, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.85f))
+        Text(stringResource(R.string.stats_minutes).let { t -> if (t == t.uppercase()) t.lowercase().replaceFirstChar { it.uppercaseChar() } else t }, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.onAccent.copy(alpha = 0.85f))
         Spacer(Modifier.height(6.dp))
-        Text(minutes, style = BigNumber, color = Color.White, maxLines = 1)
+        Text(minutes, style = BigNumber, color = colors.onAccent, maxLines = 1)
         val hours = stats.minutes / 60
         if (hours > 0) {
             Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.stats_hours_note, hours), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f))
+            Text(stringResource(R.string.stats_hours_note, hours), style = MaterialTheme.typography.bodyMedium, color = colors.onAccent.copy(alpha = 0.8f))
         }
     }
 }

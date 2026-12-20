@@ -261,7 +261,11 @@ class AccountSync @Inject constructor(
         plan.pushRemove.forEach { if (!remote.like(it, false)) failedRemoves += it }
 
         val finalLocal = dao.likedIds().toSet()
-        account.setLikesBase((finalLocal - failed) + failedRemoves)
+        // Снятый здесь лайк остаётся в снимке, пока аккаунт его ещё показывает: список лайков
+        // у YouTube обновляется с запозданием, и без этого следующая сверка приняла бы его за
+        // новый лайк из аккаунта и вернула. Так она снова отправит снятие.
+        val stillRemote = (baseSet - localSet) intersect remoteSet
+        account.setLikesBase((finalLocal - failed) + failedRemoves + (stillRemote - finalLocal))
     }
 
     private fun PlaylistCard.remoteId(): String = browseId.removePrefix("VL")

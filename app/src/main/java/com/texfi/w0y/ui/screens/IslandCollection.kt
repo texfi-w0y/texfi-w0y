@@ -206,7 +206,7 @@ private fun GlyphCover(glyph: HairGlyph, modifier: Modifier) {
             .background(colors.accent),
         contentAlignment = Alignment.Center,
     ) {
-        HairIcon(glyph, Color.White, Modifier.size(92.dp))
+        HairIcon(glyph, colors.onAccent, Modifier.size(92.dp))
     }
 }
 
