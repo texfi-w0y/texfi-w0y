@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
@@ -16,7 +17,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.test.platform.app.InstrumentationRegistry
 import com.texfi.w0y.data.LyricLine
 import com.texfi.w0y.data.Lyrics
 import com.texfi.w0y.data.SongItem
@@ -28,6 +28,8 @@ import com.texfi.w0y.ui.theme.LocalW0yColors
 import com.texfi.w0y.ui.theme.W0yTheme
 import com.texfi.w0y.ui.tv.TvCard
 import com.texfi.w0y.ui.tv.TvCollection
+import com.texfi.w0y.ui.tv.TvKeys
+import com.texfi.w0y.ui.tv.TvOverlay
 import com.texfi.w0y.ui.tv.TvPlayerContent
 import com.texfi.w0y.ui.tv.TvShelf
 import java.io.File
@@ -52,9 +54,7 @@ class TvTest {
     private val songs = List(12) { SongItem(id = "s$it", title = "Трек номер $it", artist = "Исполнитель", durationText = "2:4${it % 10}") }
 
     private fun show(content: @Composable () -> Unit) {
-        // У телевизора нет касаний: в сенсорном режиме Compose не даёт фокус кнопкам.
-        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
-        compose.setContent { W0yTheme(style = UiStyle.ISLAND) { Box(Modifier.fillMaxSize().background(LocalW0yColors.current.background)) { content() } } }
+        compose.setContent { W0yTheme(style = UiStyle.ISLAND) { Box(Modifier.fillMaxSize().background(LocalW0yColors.current.background)) { TvKeys(content) } } }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(300)
         compose.waitForIdle()
@@ -67,6 +67,7 @@ class TvTest {
 
     private fun press(keys: List<Key>) = keys.forEach { k ->
         compose.onRoot().performKeyInput { pressKey(k) }
+        compose.mainClock.advanceTimeBy(200)
         compose.waitForIdle()
     }
 
@@ -104,6 +105,31 @@ class TvTest {
         press(listOf(Key.DirectionUp, Key.DirectionRight, Key.DirectionLeft))
         assertEquals(listOf(10_000L, -10_000L), seeks)
         shot("tv-player")
+    }
+
+    /** Плеер поверх списка: стрелки не выводят пульт под него, а после закрытия он стоит на том же треке. */
+    @Test
+    fun remoteComesBackToTheSameTrack() {
+        val shown = mutableStateOf(false)
+        val played = mutableListOf<Int>()
+        show {
+            TvOverlay(shown.value, over = {
+                TvPlayerContent(PlayerUiState(song = songs[1], isPlaying = true, durationMs = 160_000, queue = songs, currentIndex = 1), 0, false, null, {}, {}, {}, {}, {}, {}, {}, {})
+            }) { TvCollection("Вечер", "12 треков", null, songs, false, null, { played += it }, {}) }
+        }
+        press(listOf(Key.DirectionRight, Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter))
+        assertEquals(1, played.size)
+        shown.value = true
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(400)
+        press(List(4) { Key.DirectionLeft } + List(3) { Key.DirectionDown })
+        shown.value = false
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(400)
+        press(listOf(Key.DirectionCenter))
+        assertEquals(2, played.size)
+        assertEquals(played[0], played[1])
+        shot("tv-back")
     }
 
     @Test

@@ -47,7 +47,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -119,24 +118,18 @@ fun TvShell(shell: ShellViewModel) {
     var loginError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { shell.onUpdatesLaunch() }
 
-    val content = remember { FocusRequester() }
     val open: (TvPage) -> Unit = { pages += it }
-    val playing: () -> Unit = {
-        runCatching { content.saveFocusedChild() }
-        player = true
-    }
+    val playing: () -> Unit = { player = true }
 
     // Плеер открывается, когда трек уже известен: до этого на экране остаётся список.
     val playerShown = player && state.song != null
-    // Плеер закрыли: пульт снова стоит там же, где стоял.
-    LaunchedEffect(playerShown) { if (!playerShown) runCatching { content.restoreFocusedChild() } }
     BackHandler(enabled = !login && !playerShown && (pages.isNotEmpty() || tab != TvTab.HOME)) {
         if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) else tab = TvTab.HOME
     }
     val colors = LocalW0yColors.current
     Box(Modifier.fillMaxSize().background(colors.background).testTag("tv-shell")) {
         if (!login) {
-            Row(Modifier.fillMaxSize().graphicsLayer { alpha = if (playerShown) 0f else 1f }.focusRequester(content).focusGroup()) {
+            TvOverlay(playerShown, over = { TvPlayer(state, shell.player, onClose = { player = false }) }) { Row(Modifier.fillMaxSize().focusGroup()) {
                 TvRail(tab, state, onTab = { pages.clear(); tab = it }, onPlayer = playing)
                 Box(Modifier.weight(1f).fillMaxHeight().focusGroup()) {
                     val page = pages.lastOrNull()
@@ -152,10 +145,7 @@ fun TvShell(shell: ShellViewModel) {
                         }
                     }
                 }
-            }
-        }
-        AnimatedVisibility(playerShown, enter = fadeIn(tween(140)), exit = fadeOut(tween(100))) {
-            TvPlayer(state, shell.player, onClose = { player = false })
+            } }
         }
         if (login) {
             BackHandler { login = false }
@@ -209,7 +199,7 @@ private fun RailRow(glyph: HairGlyph, label: String, chosen: Boolean, onClick: (
             .height(44.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(if (focused) colors.text else Color.Transparent)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .tvRemembered().clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -231,7 +221,7 @@ private fun NowCard(song: SongItem, playing: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(if (focused) colors.text else colors.text.copy(alpha = 0.07f))
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .tvRemembered().clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

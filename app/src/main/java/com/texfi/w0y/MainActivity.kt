@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
             // Телевизор: свой интерфейс под пульт, всегда тёмный. В телефонную сборку он не попадает.
             if (BuildConfig.TV) {
                 W0yTheme(mode = com.texfi.w0y.data.ThemeMode.DARK, accent = com.texfi.w0y.data.Accent.BLUE, style = com.texfi.w0y.data.UiStyle.ISLAND) {
-                    com.texfi.w0y.ui.tv.TvShell(shellViewModel)
+                    com.texfi.w0y.ui.tv.TvKeys { com.texfi.w0y.ui.tv.TvShell(shellViewModel) }
                 }
                 return@setContent
             }

@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -39,7 +38,6 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
@@ -133,8 +131,7 @@ internal fun TvPlayerContent(
         runCatching { play.requestFocus() }
     }
     BackHandler(queueOpen) { queueOpen = false }
-    // Стрелки не уводят фокус под плеер, на список, который остался под ним.
-    Box(Modifier.fillMaxSize().focusProperties { onExit = { cancelFocusChange() } }.focusGroup().background(Color(0xFF0B0B0D)).testTag("tv-player")) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).testTag("tv-player")) {
         // Цвет обложки фоном. Крошечная картинка растягивается и так мягкая: старым приставкам без
         // размытия хватает её самой, новым её ещё размывает система.
         AsyncImage(Thumbnails.sized(song.thumbnailUrl, 24), null, Modifier.fillMaxSize().blur(48.dp), contentScale = ContentScale.Crop)

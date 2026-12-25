@@ -1,10 +1,14 @@
 package com.texfi.w0y.ui.tv
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -26,14 +30,27 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -64,6 +81,70 @@ internal object TvType {
     val small = TextStyle(fontFamily = GeologicaFamily, fontSize = 13.sp, lineHeight = 18.sp)
 }
 
+/**
+ * Управление только клавишами. В сенсорном режиме Compose не даёт фокус кнопкам, а часть приставок
+ * его включает (мышь-пульт, случайное касание): без этого пульт оставался бы ни на чём.
+ */
+@Composable
+internal fun TvKeys(content: @Composable () -> Unit) {
+    val keys = remember {
+        object : InputModeManager {
+            override val inputMode = InputMode.Keyboard
+
+            override fun requestInputMode(inputMode: InputMode) = inputMode == InputMode.Keyboard
+        }
+    }
+    CompositionLocalProvider(LocalInputModeManager provides keys, content = content)
+}
+
+/** Помнит, на чём стоял пульт под плеером. */
+internal class TvLastFocus {
+    var under by mutableStateOf(true)
+    var last: FocusRequester? = null
+}
+
+private val LocalTvLastFocus = staticCompositionLocalOf<TvLastFocus?> { null }
+
+/** Кнопка, к которой пульт вернётся, когда плеер закроют. */
+@Composable
+internal fun Modifier.tvRemembered(): Modifier {
+    val memory = LocalTvLastFocus.current ?: return this
+    val own = remember { FocusRequester() }
+    return focusRequester(own).onFocusChanged { if (it.isFocused && memory.under) memory.last = own }
+}
+
+/**
+ * Экран и то, что открывается поверх него. Экран остаётся собранным: лента не прыгает в начало,
+ * а пульт после «Назад» стоит там же, где стоял.
+ */
+@Composable
+internal fun TvOverlay(shown: Boolean, over: @Composable () -> Unit, under: @Composable () -> Unit) {
+    val memory = remember { TvLastFocus() }
+    LaunchedEffect(shown) {
+        if (shown) {
+            memory.under = false
+        } else if (!memory.under) {
+            memory.under = true
+            runCatching { memory.last?.requestFocus() }
+        }
+    }
+    CompositionLocalProvider(LocalTvLastFocus provides memory) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (shown) 0f else 1f }) { under() }
+    }
+    AnimatedVisibility(shown, enter = fadeIn(tween(140)), exit = fadeOut(tween(100))) {
+        // Стрелки не уводят пульт под плеер, на экран, который остался под ним.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .focusProperties {
+                    onExit = {
+                        if (requestedFocusDirection in listOf(FocusDirection.Left, FocusDirection.Right, FocusDirection.Up, FocusDirection.Down)) cancelFocusChange()
+                    }
+                }.focusGroup(),
+        ) { over() }
+    }
+}
+
 private const val FOCUS_MS = 120
 
 /** Плоская кнопка под пульт: в фокусе светлая заливка и тёмный текст. */
@@ -84,7 +165,7 @@ internal fun TvButton(
             .height(44.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(if (focused) colors.text else colors.text.copy(alpha = 0.08f))
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .tvRemembered().clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -121,7 +202,7 @@ internal fun TvRound(
             }.clip(CircleShape)
             .background(if (focused) colors.text else colors.text.copy(alpha = 0.1f))
             .semantics { contentDescription = label }
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+            .tvRemembered().clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { HairIcon(glyph, ink, Modifier.size(side * 0.4f), fill = { fill }) }
 }
@@ -149,7 +230,7 @@ internal fun TvCard(
             .graphicsLayer {
                 scaleX = grow
                 scaleY = grow
-            }.clickable(interactionSource = interaction, indication = null, onClick = onClick),
+            }.tvRemembered().clickable(interactionSource = interaction, indication = null, onClick = onClick),
         horizontalAlignment = if (circle) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Box(
@@ -197,7 +278,7 @@ internal fun TvSongRow(song: SongItem, onClick: () -> Unit, modifier: Modifier =
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(if (focused) colors.text else Color.Transparent)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .tvRemembered().clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
