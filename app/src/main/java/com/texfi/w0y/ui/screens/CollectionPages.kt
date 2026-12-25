@@ -429,11 +429,11 @@ internal fun HistoryPageContent(
                     song = song,
                     onClick = { onPlay(flat, from + i) },
                     modifier = Modifier.animateItem(),
+                    // Здесь важнее, когда трек играл, чем сколько он длится.
+                    badge = times[song.id]?.let { at ->
+                        { Text(Instant.ofEpochMilli(at).atZone(zone).format(timeFormat), style = MaterialTheme.typography.bodySmall, color = colors.textMuted) }
+                    },
                     actions = {
-                        times[song.id]?.let { at ->
-                            Text(Instant.ofEpochMilli(at).atZone(zone).format(timeFormat), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
-                            Spacer(Modifier.width(10.dp))
-                        }
                         DownloadButton(song.id, onDownload = { onDownload(song) })
                     },
                 )

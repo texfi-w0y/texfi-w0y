@@ -180,7 +180,7 @@ fun SongRow(
                 if (tag != null) {
                     Text(
                         text = tag,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = if (com.texfi.w0y.ui.theme.isIsland) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall,
                         color = if (tagWarn) colors.secondary else colors.textMuted,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.test.platform.app.InstrumentationRegistry
 import com.texfi.w0y.data.LyricLine
 import com.texfi.w0y.data.Lyrics
 import com.texfi.w0y.data.SongItem
@@ -51,6 +52,8 @@ class TvTest {
     private val songs = List(12) { SongItem(id = "s$it", title = "Трек номер $it", artist = "Исполнитель", durationText = "2:4${it % 10}") }
 
     private fun show(content: @Composable () -> Unit) {
+        // У телевизора нет касаний: в сенсорном режиме Compose не даёт фокус кнопкам.
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         compose.setContent { W0yTheme(style = UiStyle.ISLAND) { Box(Modifier.fillMaxSize().background(LocalW0yColors.current.background)) { content() } } }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(300)
@@ -71,6 +74,7 @@ class TvTest {
     fun collectionIsDrivenByRemote() {
         val played = mutableListOf<Int>()
         show { TvCollection("Вечер", "12 треков", null, songs, false, "s2", { played += it }, {}) }
+        shot("tv-collection-start")
         // Пульт сразу стоит на «Включить», вправо список треков.
         press(listOf(Key.DirectionCenter))
         assertEquals(listOf(0), played)
@@ -92,6 +96,7 @@ class TvTest {
                 9_000, true, lyrics, { toggled++ }, { next++ }, {}, { seeks += it }, {}, {}, {}, {},
             )
         }
+        shot("tv-player-start")
         press(listOf(Key.DirectionCenter))
         assertEquals(1, toggled)
         press(listOf(Key.DirectionRight, Key.DirectionCenter))
