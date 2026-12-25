@@ -32,7 +32,7 @@ class Updater(private val app: AppState, private val scope: CoroutineScope) {
     private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build()
 
     /** Файл релиза, который нужен этой ОС. Установщик раньше portable-архива. */
-    private val suffixes: List<String> get() = if (Platform.isWindows) listOf("-setup.exe", ".exe") else listOf(".appimage", ".tar.gz")
+    private val suffixes: List<String> get() = if (Platform.isWindows) listOf("-setup.exe", ".exe") else if (Platform.isMac) listOf(if (System.getProperty("os.arch") == "aarch64") "-arm64.dmg" else "-x64.dmg", ".dmg") else listOf(".appimage", ".tar.gz")
 
     /** На запуске: если включено и прошло шесть часов. Тихо: «обновлений нет» ничего не показывает. */
     fun checkOnStart() {

@@ -235,9 +235,9 @@ object Actions {
             Action.SLEEP -> if (p.sleepRemaining != null || p.sleepAfterTrack) p.cancelSleep() else p.startSleep(app.st.sleepTimerDefaultMin)
             Action.STAND -> app.stand.toggle()
             Action.VISUALIZER -> app.setSt { it.copy(playerArt = if (it.playerArt == PlayerArt.COVER) PlayerArt.VISUALIZER else PlayerArt.COVER) }
-            Action.LYRICS -> app.setSt { it.copy(showLyrics = !it.showLyrics) }
+            Action.LYRICS -> if (Look.almost) { Now.tab = NowTab.LYRICS; Now.open = !Now.open } else app.setSt { it.copy(showLyrics = !it.showLyrics) }
             Action.SEARCH -> {
-                app.tab(Screen.Search)
+                if (!Look.almost) app.tab(Screen.Search) else Now.open = false
                 searchFocusTick++
             }
             Action.TAB_HOME -> app.tab(Screen.Home)

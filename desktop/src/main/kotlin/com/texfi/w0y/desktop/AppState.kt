@@ -13,6 +13,7 @@ import com.texfi.w0y.desktop.i18n.Strings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 data class DialEntry(val key: String, val title: String, val subtitle: String?, val thumb: String?, val song: SongItem?, val artistId: String?, val pinned: Boolean = false) {
@@ -43,8 +44,8 @@ sealed interface Screen {
 }
 
 /** Всё состояние приложения в одном месте: экран, библиотека, аккаунт, плеер. */
-class AppState(val scope: CoroutineScope, val yt: Yt, private val store: Store) {
-    var lib by mutableStateOf(store.load())
+class AppState(val scope: CoroutineScope, val yt: Yt, private val store: Store, loaded: Library = store.load()) {
+    var lib by mutableStateOf(loaded)
         private set
     val player = PlayerCtl(scope, yt, this)
     val downloads = Downloads(scope, yt, this)
@@ -112,18 +113,30 @@ class AppState(val scope: CoroutineScope, val yt: Yt, private val store: Store) 
     val signedIn: Boolean get() = !lib.cookie.isNullOrBlank()
     val likedIds: Set<String> get() = lib.liked.mapTo(HashSet()) { it.id }
 
-    fun start() {
+    fun start(later: Boolean = false) {
+        // Новое окно ПК включается всем один раз; прежние виды остаются в настройках.
+        if (st.deskLook < 1) {
+            update { it.copy(settings = it.settings.copy(deskLook = 1, uiStyle = UiStyle.ALMOST)) }
+        }
         applyTheme()
-        yt.setLanguage(Strings.tag)
         // Куда попасть при запуске: выбранная вкладка или та, где закрыли в прошлый раз.
         when (if (st.startTab == StartTab.LAST) st.lastTab else st.startTab) {
             StartTab.SEARCH -> { stack.clear(); stack.add(Screen.Search) }
             StartTab.LIBRARY -> { stack.clear(); stack.add(Screen.Library) }
             else -> Unit
         }
+        player.restore(lib.queue.map { it.toItem() }, if (lib.queue.isEmpty()) -1 else lib.queueIndex, lib.volume)
+        // Только при запуске окна: там остальное ждёт первый кадр. Тестам и проверкам нужно всё сразу.
+        if (!later) wake()
+    }
+
+    /** Сеть, звук и связь с системой: после первого кадра. */
+    fun wake() {
+        AppIcons.applyLauncher(st.appIcon)
+        yt.setLanguage(Strings.tag)
         lib.cookie?.let { yt.applySession(it) }
-        player.start(lib.queue.map { it.toItem() }, if (lib.queue.isEmpty()) -1 else lib.queueIndex, lib.volume)
-        mpris = if (Platform.isLinux) Mpris(this, scope).takeIf { it.start() } else null
+        player.startEngine()
+        if (Platform.isLinux) scope.launch(Dispatchers.IO) { mpris = Mpris(this@AppState, scope).takeIf { it.start() } }
         loadHome()
         weeklyIfDue()
         if (signedIn) syncAccount(force = true)
@@ -147,12 +160,13 @@ class AppState(val scope: CoroutineScope, val yt: Yt, private val store: Store) 
     fun shutdown() {
         mpris?.stop()
         player.shutdown()
+        store.flush()
         store.save(lib)
     }
 
     fun update(block: (Library) -> Library) {
         lib = block(lib)
-        store.save(lib)
+        store.saveSoon(lib)
     }
 
     // ---- навигация
@@ -160,7 +174,21 @@ class AppState(val scope: CoroutineScope, val yt: Yt, private val store: Store) 
     var navForward by mutableStateOf(true)
         private set
 
+    /** Экраны, с которых ушли «Назад»: кнопка «Вперёд» возвращает к ним. */
+    val ahead = mutableStateListOf<Screen>()
+
+    fun forward() {
+        val s = ahead.removeLastOrNull() ?: return
+        val rest = ahead.toList()
+        open(s)
+        ahead.addAll(rest)
+    }
+
     fun open(screen: Screen) {
+        // В окне almost плеер не экран, а колонка справа: она раскрывается на всё окно.
+        if (Look.almost && (screen == Screen.Player || screen == Screen.Queue)) { Now.open = !Now.open; return }
+        Now.open = false
+        ahead.clear()
         selection.clear()
         playlistEditing = false
         localEditing = null
@@ -170,6 +198,11 @@ class AppState(val scope: CoroutineScope, val yt: Yt, private val store: Store) 
     }
 
     fun tab(screen: Screen) {
+        if (Look.almost && (screen == Screen.Player || screen == Screen.Queue)) { Now.open = !Now.open; return }
+        Now.open = false
+        ahead.clear()
+        // Ушли из поиска в раздел: строка сверху снова пустая.
+        if (Look.almost && screen != Screen.Search) searchModel.clear()
         navForward = true
         Anim.screenAt = System.currentTimeMillis()
         stack.clear()
@@ -189,7 +222,9 @@ class AppState(val scope: CoroutineScope, val yt: Yt, private val store: Store) 
         // Открытый редактор (плейлиста или своего файла) закрывается первым «Назад»: экран под ним остаётся.
         if (screen is Screen.LocalFiles && localEditing != null) { localEditing = null; return }
         if (screen is Screen.Local && playlistEditing) { playlistEditing = false; return }
+        if (Look.almost && Now.open) { Now.open = false; return }
         navForward = false
+        if (stack.size > 1) ahead.add(stack.last())
         Anim.screenAt = System.currentTimeMillis()
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
     }
@@ -322,7 +357,7 @@ class AppState(val scope: CoroutineScope, val yt: Yt, private val store: Store) 
         queueSave =
             scope.launch {
                 delay(400)
-                update { it.copy(queue = queue.map { s -> s.stored() }, queueIndex = index) }
+                update { it.copy(queue = queue.map { s -> s.stored() }, queueIndex = index, queueSimilar = player.similar.toList(), queueOrder = player.plainOrder) }
             }
     }
 

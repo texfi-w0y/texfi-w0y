@@ -10,6 +10,7 @@ import com.texfi.w0y.desktop.i18n.S
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -86,7 +87,8 @@ class PlayerCtl(
                                 next(auto = true)
                             }
                         }
-                    "error" -> {
+                    // Ссылка могла устареть или оборваться: один раз берём новую и начинаем заново.
+                    "error" -> if (!retryFresh()) {
                         loading = false
                         playing = false
                         error = S("d_err_play")
@@ -98,6 +100,8 @@ class PlayerCtl(
                 loading = false
                 loaded = true
                 playing = true
+                if (resumeAt > 1.0) mpv.seek(resumeAt)
+                resumeAt = 0.0
                 if (loadStartedAt > 0) {
                     val ms = ((System.nanoTime() - loadStartedAt) / 1_000_000).toInt()
                     loadStartedAt = 0
@@ -150,11 +154,22 @@ class PlayerCtl(
     }
 
     fun start(restored: List<SongItem>, restoredIndex: Int, volume: Int) {
-        mpvOk = mpv.start()
-        if (!mpvOk) error = S("d_err_mpv")
+        restore(restored, restoredIndex, volume)
+        startEngine()
+    }
+
+    /** Очередь и громкость прошлого раза: нужны уже первому кадру. */
+    fun restore(restored: List<SongItem>, restoredIndex: Int, volume: Int) {
         queue = restored
+        similar = app.lib.queueSimilar.toSet()
+        plainOrder = app.lib.queueOrder
         index = restoredIndex.coerceIn(-1, restored.lastIndex)
         this.volume = volume
+    }
+
+    fun startEngine() {
+        mpvOk = mpv.start()
+        if (!mpvOk) error = S("d_err_mpv")
         mpv.setVolume(volume)
         if (app.st.audioDevice != "auto") mpv.setAudioDevice(app.st.audioDevice)
     }
@@ -164,27 +179,25 @@ class PlayerCtl(
         mpv.shutdown()
     }
 
-    fun play(songs: List<SongItem>, at: Int) {
+    /** [own]: это плейлист, альбом или свой список. В очередь идут только его треки, даже когда включены рекомендации. */
+    fun play(songs: List<SongItem>, at: Int, own: Boolean = false) {
         val first = songs.getOrNull(at.coerceIn(0, songs.lastIndex)) ?: return
+        Flight.launch(first, current)
         // Режим «что играет дальше»: по очереди, вперемешку или рекомендации.
-        val mode = if (app.st.recInsteadOfList) QueueMode.RADIO else app.st.queueMode
+        val mode = if (app.st.recInsteadOfList) QueueMode.RADIO else if (own && app.st.queueMode == QueueMode.RADIO) QueueMode.ORDER else app.st.queueMode
+        similar = emptySet()
+        plainOrder = emptyList()
+        if (app.lib.queueOwn != own) app.update { it.copy(queueOwn = own) }
         when (mode) {
-            QueueMode.ORDER -> {
+            QueueMode.ORDER, QueueMode.SHUFFLE -> {
                 queue = songs
                 index = at.coerceIn(0, songs.lastIndex)
+                if (shuffled) mix()
             }
-            QueueMode.SHUFFLE -> {
-                queue = listOf(first) + songs.filterIndexed { i, _ -> i != at.coerceIn(0, songs.lastIndex) }.shuffled()
-                index = 0
-            }
+            // Похожие допишет extend(), как только трек начнёт грузиться.
             QueueMode.RADIO -> {
                 queue = listOf(first)
                 index = 0
-                scope.launch {
-                    val more = runCatching { app.recommender.forSeed(first, exclude = setOf(first.id)) }.getOrDefault(emptyList())
-                    if (current?.id == first.id) queue = queue + more.filter { m -> m.id != first.id }
-                    app.saveQueue(queue, index)
-                }
             }
         }
         loadCurrent()
@@ -228,9 +241,31 @@ class PlayerCtl(
         lastTick = -1.0
     }
 
+    private var retried: String? = null
+
+    /** Где оборвалось: после новой ссылки трек продолжается отсюда. */
+    private var resumeAt = 0.0
+
+    /** Повтор с новой ссылкой; false: уже пробовали или трек играет с диска. */
+    private fun retryFresh(): Boolean {
+        val song = current ?: return false
+        if (retried == song.id || LocalFiles.isLocal(song.id) || app.downloadedPath(song.id) != null) return false
+        retried = song.id
+        resumeAt = position
+        yt.forget(song.id)
+        scope.launch { if (current?.id == song.id) loadCurrent() }
+        return true
+    }
+
     private fun loadCurrent() {
+        if (retried != current?.id) {
+            retried = null
+            resumeAt = 0.0
+        }
         finishPlay()
         if (current == null) return
+        // Последний трек: похожие ищем заранее, чтобы между ними не было тишины.
+        if (index == queue.lastIndex) extend()
         startJob?.cancel()
         error = null
         loading = true
@@ -280,17 +315,19 @@ class PlayerCtl(
                     watchSwear(song)
                     return@launch
                 }
-                runCatching { yt.stream(song.id, app.st.quality) }
+                runCatching { yt.playable(song, app.st.quality) }
                     .onSuccess {
                         val gain = (if (app.st.normalizeVolume) it.loudnessDb?.let { db -> (-db).coerceIn(-10.0, 3.0) } else null).also { g -> gainNow = g }
                         mpv.applyAudio(profile, gain, app.st.skipSilence, eqNow())
-                        mpv.load(it.audioUrl, it.headers)
+                        mpv.load(it.url, it.headers)
                         app.remember(song)
                         notifyTrack(song)
                         watchSwear(song)
                         // Следующий трек греем заранее: старт без паузы.
                         if (app.st.preloadNext) queue.getOrNull(index + 1)?.takeIf { n -> !LocalFiles.isLocal(n.id) }?.let { n -> launch { runCatching { yt.stream(n.id, app.st.quality) } } }
                     }.onFailure {
+                        // Трек переключили, пока ждали ссылку: это не ошибка.
+                        ensureActive()
                         loading = false
                         error = S("d_err_stream")
                         delay(1500)
@@ -375,21 +412,20 @@ class PlayerCtl(
             app.saveQueue(queue, index)
             return
         }
-        // Что дальше, решает «Когда список кончился»: похожее (как радио), список сначала или тишина.
+        // Что дальше, решает «Без конца»: похожее, список сначала или тишина.
         if (app.st.recEndMode == RecEndMode.REPEAT) {
             index = 0
             loadCurrent()
             app.saveQueue(queue, index)
             return
         }
-        if (app.st.recEndMode == RecEndMode.STOP && app.st.queueMode != QueueMode.RADIO && !app.st.recInsteadOfList) {
+        if (!endless) {
             playing = false
             return
         }
-        val last = current ?: return
-        val more = runCatching { app.recommender.forSeed(last, exclude = queue.map { it.id }.toSet()) }.getOrDefault(emptyList())
-        if (more.isNotEmpty()) {
-            queue = queue + more
+        if (current == null) return
+        extend()?.join()
+        if (index < queue.lastIndex) {
             index += 1
             loadCurrent()
             app.saveQueue(queue, index)
@@ -430,6 +466,8 @@ class PlayerCtl(
         val list = queue.toMutableList()
         val item = list.removeAt(from)
         list.add(to, item)
+        // Похожий трек, поднятый к своим, становится своим.
+        if (item.id in similar && list.getOrNull(to + 1)?.let { it.id !in similar } == true) similar = similar - item.id
         // Индекс играющего трека едет вместе с ним.
         index =
             when {
@@ -453,12 +491,10 @@ class PlayerCtl(
             play(listOf(song), 0)
             return
         }
-        queue =
-            if (next) {
-                queue.toMutableList().apply { add(index + 1, song) }
-            } else {
-                queue + song
-            }
+        // Своё встаёт перед похожими, а не после них.
+        val tail = queue.indices.firstOrNull { it > index && queue[it].id in similar } ?: queue.size
+        similar = similar - song.id
+        queue = queue.toMutableList().apply { add(if (next) index + 1 else tail, song) }
         app.saveQueue(queue, index)
     }
 
@@ -482,10 +518,12 @@ class PlayerCtl(
     }
 
     /** Для съёмки и проверок интерфейса: поставить очередь и играющий трек, не загружая звук. */
-    internal fun demoShow(songs: List<SongItem>, at: Int, isPlaying: Boolean) {
+    internal fun demoShow(songs: List<SongItem>, at: Int, isPlaying: Boolean, fromSimilar: Set<String> = emptySet()) {
         queue = songs
         index = at
         playing = isPlaying
+        similar = fromSimilar
+        plainOrder = emptyList()
     }
 
     /** Убрать из очереди всё, что идёт после играющего трека. */
@@ -496,6 +534,7 @@ class PlayerCtl(
     }
 
     fun jump(to: Int) {
+        queue.getOrNull(to)?.let { Flight.launch(it, current) }
         index = to
         loadCurrent()
         app.saveQueue(queue, index)
@@ -503,20 +542,90 @@ class PlayerCtl(
 
     // ---- перемешивание, повтор, скорость, перемотка шагом
 
-    /** Перемешать то, что ещё не играло; играющий трек остаётся на месте. */
-    fun setShuffle(on: Boolean) {
-        app.setSt { it.copy(shuffle = on) }
-        if (on && queue.size > 2) {
-            val head = queue.take(index + 1)
-            queue = head + queue.drop(index + 1).shuffled()
-            app.saveQueue(queue, index)
-        }
+    /** Вперемешку ли идёт очередь: кнопкой над ней или выбором в настройках. */
+    val shuffled: Boolean get() = app.st.shuffle || app.st.queueMode == QueueMode.SHUFFLE
+
+    /** Играющий трек первым, остальной список вперемешку. Похожие остаются хвостом: с ними список не смешивается. */
+    private fun mix() {
+        val now = queue.getOrNull(index) ?: return
+        plainOrder = queue.filter { it.id !in similar }.map { it.id }
+        val rest = queue.filterIndexed { i, _ -> i != index }
+        queue = listOf(now) + rest.filter { it.id !in similar }.shuffled() + rest.filter { it.id in similar }
+        index = 0
     }
 
-    fun toggleShuffle() = setShuffle(!app.st.shuffle)
+    /** Вернуть порядок, каким он был до «Перемешать». Добавленное с тех пор встаёт в конец списка. */
+    private fun unmix() {
+        val now = queue.getOrNull(index) ?: return
+        if (plainOrder.isEmpty()) return
+        val left = queue.filter { it.id !in similar }.toMutableList()
+        val back = plainOrder.mapNotNull { id -> left.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let(left::removeAt) }
+        queue = back + left + queue.filter { it.id in similar }
+        index = queue.indexOfFirst { it === now }.takeIf { it >= 0 } ?: queue.indexOfFirst { it.id == now.id }
+        plainOrder = emptyList()
+    }
 
-    fun cycleRepeat() = app.setSt {
-        it.copy(repeat = when (it.repeat) { RepeatMode.OFF -> RepeatMode.ALL; RepeatMode.ALL -> RepeatMode.ONE; RepeatMode.ONE -> RepeatMode.OFF })
+    fun setShuffle(on: Boolean) {
+        if (on == shuffled) return
+        app.setSt { it.copy(shuffle = on, queueMode = if (!on && it.queueMode == QueueMode.SHUFFLE) QueueMode.ORDER else it.queueMode) }
+        if (on) mix() else unmix()
+        app.saveQueue(queue, index)
+    }
+
+    fun toggleShuffle() = setShuffle(!shuffled)
+
+    fun cycleRepeat() {
+        val to = when (app.st.repeat) { RepeatMode.OFF -> RepeatMode.ALL; RepeatMode.ALL -> RepeatMode.ONE; RepeatMode.ONE -> RepeatMode.OFF }
+        // «По кругу» и «без конца» вместе не бывают: включили одно, другое гаснет.
+        if (to == RepeatMode.ALL && endless) changeEndless(false)
+        app.setSt { it.copy(repeat = to) }
+    }
+
+    // ---- «Без конца»: список кончился, дальше похожие
+
+    /** Что дописали рекомендации. В сам плейлист это не попадает никогда, только в очередь и только после его треков. */
+    var similar by mutableStateOf(emptySet<String>())
+        private set
+
+    var plainOrder: List<String> = emptyList()
+        private set
+
+    val endless: Boolean
+        get() = app.st.recEndMode == RecEndMode.CONTINUE || app.st.recInsteadOfList || (app.st.queueMode == QueueMode.RADIO && !app.lib.queueOwn)
+
+    fun changeEndless(on: Boolean) {
+        if (on) {
+            app.setSt { it.copy(recEndMode = RecEndMode.CONTINUE, repeat = if (it.repeat == RepeatMode.ALL) RepeatMode.OFF else it.repeat) }
+            extend()
+            return
+        }
+        app.setSt { it.copy(recEndMode = RecEndMode.STOP, recInsteadOfList = false, queueMode = if (it.queueMode == QueueMode.RADIO) QueueMode.ORDER else it.queueMode) }
+        extendJob?.cancel()
+        queue = queue.filterIndexed { i, s -> i <= index || s.id !in similar }
+        app.saveQueue(queue, index)
+    }
+
+    private var extendJob: Job? = null
+    private var extendFor: String? = null
+
+    /** Дописать похожие в конец очереди. Сам список при этом не меняется. */
+    private fun extend(): Job? {
+        val seed = queue.lastOrNull { it.id !in similar }?.takeIf { index < queue.lastIndex } ?: current ?: return null
+        if (!endless || app.st.repeat == RepeatMode.ALL || queue.drop(index + 1).any { it.id in similar }) return null
+        extendJob?.takeIf { it.isActive && extendFor == seed.id }?.let { return it }
+        extendJob?.cancel()
+        extendFor = seed.id
+        val was = current?.id
+        return scope.launch {
+            val more = runCatching { app.recommender.forSeed(seed, exclude = queue.map { it.id }.toSet()) }.getOrDefault(emptyList())
+            // Пока искали, могли включить другое или выключить «без конца».
+            if (more.isEmpty() || !endless || queue.none { it.id == was }) return@launch
+            val here = queue.map { it.id }.toSet()
+            val fresh = more.filter { it.id !in here }.distinctBy { it.id }
+            similar = similar + fresh.map { it.id }
+            queue = queue + fresh
+            app.saveQueue(queue, index)
+        }.also { extendJob = it }
     }
 
     fun seekBy(seconds: Double) {

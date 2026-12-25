@@ -297,7 +297,7 @@ private fun artistMatch(name: String, query: String): Int {
 }
 
 /** Свои плейлисты, в названии которых есть запрос. */
-private fun playlistMatches(app: AppState, query: String): List<StoredPlaylist> {
+internal fun playlistMatches(app: AppState, query: String): List<StoredPlaylist> {
     val q = norm(query)
     if (q.isEmpty()) return emptyList()
     return app.lib.playlists.filter { q in norm(it.name) }.take(3)
@@ -616,7 +616,7 @@ fun WideCover(url: String?, width: androidx.compose.ui.unit.Dp) {
     }
 }
 
-private const val SEARCH_DEBOUNCE_MS = 280L
-private const val SUGGEST_DEBOUNCE_MS = 160L
+internal const val SEARCH_DEBOUNCE_MS = 280L
+internal const val SUGGEST_DEBOUNCE_MS = 160L
 private const val ARTISTS_IN_MIX = 3
 private const val RANDOM_MIN = 8

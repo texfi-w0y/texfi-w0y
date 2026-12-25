@@ -107,12 +107,15 @@ fun PlGlyphIcon(glyph: PlGlyph, color: Color, box: Dp, modifier: Modifier = Modi
 @Composable
 fun PlaylistTile(pl: StoredPlaylist, box: Dp, modifier: Modifier = Modifier) {
     val accent = pl.accent?.let { Color(it) }
-    val url = pl.customCover ?: pl.cover ?: pl.songs.firstOrNull()?.thumb
+    // Ссылка на обложку плейлиста со временем перестаёт открываться: тогда берём обложку первого трека.
+    val urls = listOfNotNull(pl.customCover, pl.cover, pl.songs.firstOrNull()?.thumb).distinct()
+    var tried by remember(urls) { mutableStateOf(0) }
+    val url = urls.getOrNull(tried)
     val glyph = PlGlyph.of(pl.glyph)
     val shape = RoundedCornerShape(Look.cover)
     Box(modifier.size(box), contentAlignment = Alignment.Center) {
         if (url != null) {
-            Cover(url, box)
+            Cover(url, box, onFail = { tried++ })
         } else {
             Box(Modifier.size(box).clip(shape).background(C.SurfaceHigh), contentAlignment = Alignment.Center) {
                 if (glyph != null) PlGlyphIcon(glyph, accent ?: C.Muted, box / 2.4f) else Icon(Glyph.Queue, C.Border, box / 3)

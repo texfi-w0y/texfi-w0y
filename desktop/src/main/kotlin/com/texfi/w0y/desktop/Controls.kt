@@ -44,7 +44,8 @@ import androidx.compose.ui.unit.sp
 /** Переключатель: у Pixel — квадратный, без морфинга; у Smooth — таблетка с плавным бегунком. */
 @Composable
 fun AppToggle(checked: Boolean, onChange: (Boolean) -> Unit) {
-    if (Look.hair) {
+    if (Look.almost) DotToggle(checked, onChange)
+    else if (Look.hair) {
         // Hairline: линия вместо заливки, бегунок-точка; включённый — акцентный.
         val knob by animateDpAsState(if (checked) 21.dp else 4.dp, tween(Motion.ms(160)))
         val shape = RoundedCornerShape(50)

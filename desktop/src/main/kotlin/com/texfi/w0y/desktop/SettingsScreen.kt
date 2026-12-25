@@ -1,5 +1,6 @@
 package com.texfi.w0y.desktop
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -147,8 +148,8 @@ fun SettingsScreen(app: AppState) {
             else -> emptyList()
         }
 
-    ScreenFrame(if (Look.hair) S("settings_title") else section?.title ?: S("settings_title"), app, canBack = false, actions = {
-        if (!Look.hair && section != null && q.isEmpty()) IconButton(Glyph.ChevronLeft, onClick = { section = null }, color = C.Muted, size = 20.dp)
+    ScreenFrame(if (Look.hair || Look.almost) S("settings_title") else section?.title ?: S("settings_title"), app, canBack = false, actions = {
+        if (!Look.hair && !Look.almost && section != null && q.isEmpty()) IconButton(Glyph.ChevronLeft, onClick = { section = null }, color = C.Muted, size = 20.dp)
     }) {
         Column(Modifier.fillMaxSize()) {
             AppTextField(query, { query = it }, S("settings_search_placeholder"), leading = Glyph.Search, size = 14, onClear = { query = "" })
@@ -172,7 +173,7 @@ fun SettingsScreen(app: AppState) {
                 }
             }
             Gap(h = 12)
-            if (Look.hair) {
+            if (Look.hair || Look.almost) {
                 HairSettingsBody(rows, q, shown, tab) { tab = it }
                 return@Column
             }
@@ -215,15 +216,16 @@ private fun HairSettingsBody(rows: List<Setting>, q: String, shown: List<Setting
                 val shape = RoundedCornerShape(3.dp)
                 RowCenter(
                     Modifier.fillMaxWidth().padding(vertical = 1.dp).hoverable(source).clip(shape)
-                        .background(if (active) C.SurfaceHigh else hoverBackground(source))
+                        .background(if (active && !Look.almost) C.SurfaceHigh else hoverBackground(source))
                         .then(if (focused) Modifier.border(1.dp, C.Blue, shape) else Modifier)
-                        .drawBehind { if (active) drawRect(C.Blue, Offset.Zero, Size(2.dp.toPx(), size.height)) }
+                        .drawBehind { if (active && !Look.almost) drawRect(C.Blue, Offset.Zero, Size(2.dp.toPx(), size.height)) }
                         .focusable(interactionSource = source)
                         .clickable { onTab(t) }.padding(horizontal = 12.dp, vertical = 11.dp),
                 ) {
-                    Icon(t.glyph, if (active) C.Blue else C.Muted, 18.dp)
+                    Icon(t.glyph, if (active) (if (Look.almost) C.Text else C.Blue) else C.Muted, 18.dp)
                     Gap(w = 10)
-                    Txt(t.title, pixel = true, size = 11, color = if (active) C.Text else C.Muted, maxLines = 2)
+                    if (Look.almost) Txt(plain(t.title), size = 15, weight = FontWeight.Medium, color = if (active) C.Text else C.Muted, maxLines = 2, modifier = Modifier.activeLine(active))
+                    else Txt(t.title, pixel = true, size = 11, color = if (active) C.Text else C.Muted, maxLines = 2)
                 }
             }
         }
@@ -232,7 +234,10 @@ private fun HairSettingsBody(rows: List<Setting>, q: String, shown: List<Setting
         val list = if (q.isNotEmpty()) shown else rows.filter { it.section in tab.sections }
         // Вкладка сменилась — список начинается сверху.
         LaunchedEffect(tab, q) { state.scrollToItem(0) }
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        // Раздел проявляется с коротким подъёмом, как в настройках телефона.
+        val enter = remember { androidx.compose.animation.core.Animatable(1f) }
+        LaunchedEffect(tab) { if (Motion.full) { enter.snapTo(0f); enter.animateTo(1f, androidx.compose.animation.core.tween(220, easing = EaseOut)) } }
+        Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 10.dp.toPx() }) {
             LazyColumn(Modifier.fillMaxSize().padding(start = 24.dp, end = 14.dp), state = state, contentPadding = PaddingValues(bottom = 32.dp)) {
                 if (list.isEmpty()) {
                     item {

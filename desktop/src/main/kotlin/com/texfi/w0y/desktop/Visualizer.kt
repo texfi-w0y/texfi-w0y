@@ -167,6 +167,7 @@ fun Visualizer(
     fps: Int,
     modifier: Modifier = Modifier,
 ) {
+    val physics = remember { AlmostViz(BANDS) }
     val analyzer = remember { SpectrumAnalyzer(size = 1024, bands = BANDS) }
     val levels = remember { FloatArray(BANDS) }
     val wave = remember { FloatArray(WAVE_POINTS) }
@@ -186,8 +187,11 @@ fun Visualizer(
         val frameMs = 1000L / fps.coerceIn(30, 60)
         withContext(Dispatchers.Default) {
             var idle = 0
+            var last = System.nanoTime()
             while (isActive) {
                 val started = System.nanoTime()
+                val dt = (started - last) / 1e9f
+                last = started
                 if (isPlaying) {
                     SpectrumCapture.latest(analyzer.samples)
                     analyzer.analyze(SpectrumCapture.SAMPLE_RATE, gain)
@@ -198,6 +202,7 @@ fun Visualizer(
                 }
                 synchronized(levels) {
                     analyzer.levels.copyInto(levels)
+                    physics.step(levels, dt)
                     for (i in 0 until BANDS) peaks[i] = maxOf(levels[i], peaks[i] - PEAK_FALL)
                     if (frame % HISTORY_EVERY == 0L) {
                         historyHead++
@@ -226,6 +231,7 @@ fun Visualizer(
                 VisualizerStyle.LINES -> hairLines(levels, peaks, C.Text, C.Blue, C.Border, Look.line.toPx())
                 VisualizerStyle.ORBIT -> hairOrbit(levels, analyzer.bass, frame, C.Text, C.Blue, C.Blue, C.Border, Look.line.toPx())
                 VisualizerStyle.TERRAIN -> hairTerrain(history, historyHead, C.Text, C.Blue, C.Background, Look.line.toPx())
+                else -> almostViz(style.forUi(ThemeState.style), physics, C.Text)
             }
         }
     }

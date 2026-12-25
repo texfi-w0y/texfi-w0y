@@ -67,6 +67,13 @@ fun App(app: AppState) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     val backdrop = if (Look.glass) rememberBackdrop() else null
+    if (Look.almost) {
+        Box(Modifier.fillMaxSize().paper().focusRequester(focus).focusable().appKeys(app)) {
+            AlmostShell(app)
+            Overlays(app)
+        }
+        return
+    }
     val screens: @Composable () -> Unit = {
         // Смена экрана — мягкое наплывание: у Smooth дольше, у Pixel короче.
         androidx.compose.animation.AnimatedContent(

@@ -99,8 +99,9 @@ class LibMpv(
      * разбор настроек), а JVM на Linux берёт локаль пользователя. LC_NUMERIC на glibc — категория 1.
      */
     private fun forceNumericLocaleC() {
-        if (System.getProperty("os.name").lowercase().contains("win")) return
-        runCatching { Native.load("c", LibC::class.java).setlocale(1, "C") }
+        if (Platform.isWindows) return
+        // Номер LC_NUMERIC у систем разный: в glibc это 1, в macOS 4.
+        runCatching { Native.load("c", LibC::class.java).setlocale(if (Platform.isMac) 4 else 1, "C") }
     }
 
     private fun observe(handle: Pointer, id: Long, property: String, format: Int) {
@@ -241,7 +242,7 @@ class LibMpv(
             QuickJsFirst.ensure()
             val options = mapOf(Library.OPTION_STRING_ENCODING to "UTF-8")
             val bundled = bundledDirs().flatMap { dir -> libraryFiles().map { File(dir, it) } }.filter { it.isFile }
-            val candidates = bundled.map { it.absolutePath } + listOf("mpv", "libmpv.so.2", "libmpv-2", "mpv-2")
+            val candidates = bundled.map { it.absolutePath } + listOf("mpv", "libmpv.so.2", "libmpv-2", "mpv-2", "/opt/homebrew/lib/libmpv.dylib", "/usr/local/lib/libmpv.dylib")
             for (name in candidates) {
                 val lib = runCatching { Native.load(name, MpvApi::class.java, options) }
                 if (lib.isSuccess) return lib.getOrNull()
@@ -250,7 +251,7 @@ class LibMpv(
             return null
         }
 
-        private fun libraryFiles() = listOf("libmpv-2.dll", "mpv-2.dll", "libmpv.dll", "libmpv.so.2", "libmpv.so", "libmpv.dylib")
+        private fun libraryFiles() = listOf("libmpv-2.dll", "mpv-2.dll", "libmpv.dll", "libmpv.so.2", "libmpv.so", "libmpv.2.dylib", "libmpv.dylib")
 
         /** Где искать встроенную библиотеку: каталог ресурсов Compose, `app/` и `lib/` рядом с jar. */
         private fun bundledDirs(): List<File> {

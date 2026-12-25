@@ -41,6 +41,8 @@ data class StoredPlaylist(
     val accent: Int? = null,
     val glyph: String? = null,
     val customCover: String? = null,
+    /** Плейлист убрали в аккаунте, а здесь он остался из-за своих файлов: обратно его не отправляем. */
+    val detached: Boolean = false,
 )
 
 @Serializable
@@ -56,6 +58,12 @@ data class Library(
     val playlists: List<StoredPlaylist> = emptyList(),
     val queue: List<StoredSong> = emptyList(),
     val queueIndex: Int = 0,
+    /** Очередь это плейлист или альбом: рекомендации в неё не подмешиваются. Помнится и после перезапуска. */
+    val queueOwn: Boolean = false,
+    /** Что в очереди дописано рекомендациями: по ним видно, где кончается свой список. */
+    val queueSimilar: List<String> = emptyList(),
+    /** Порядок до «Перемешать»: выключили, и он возвращается. */
+    val queueOrder: List<String> = emptyList(),
     val cookie: String? = null,
     val accountName: String? = null,
     val accountAvatar: String? = null,
@@ -117,6 +125,17 @@ class Store {
 
     /** Раз за запуск откладывает копию рабочего файла: на случай, если что-то пойдёт не так позже. */
     private var backedUp = false
+
+    private val writer by lazy { java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "library-writer").apply { isDaemon = true } } }
+    private val waiting = java.util.concurrent.atomic.AtomicReference<Library?>()
+
+    /** Записать чуть позже и не в потоке интерфейса: громкость и перестановки меняют библиотеку много раз в секунду. */
+    fun saveSoon(library: Library) {
+        if (waiting.getAndSet(library) == null) writer.schedule({ flush() }, 400, java.util.concurrent.TimeUnit.MILLISECONDS)
+    }
+
+    /** Дописать отложенное сейчас: перед выходом. */
+    fun flush() { waiting.getAndSet(null)?.let(::save) }
 
     @Synchronized
     fun save(library: Library) {

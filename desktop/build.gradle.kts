@@ -37,7 +37,7 @@ val sharedSources = tasks.register<Sync>("sharedSources") {
 // Иконки обоих стилей — те же, что на телефоне: пиксельные сетки и контуры Material Rounded.
 val sharedIcons = tasks.register<Sync>("sharedIcons") {
     from("../app/src/main/java/com/texfi/w0y/ui/components") { include("Sprites.kt") }
-    from("../app/src/main/java/com/texfi/w0y/ui/icons") { include("SmoothIcons.kt") }
+    from("../app/src/main/java/com/texfi/w0y/ui/icons") { include("SmoothIcons.kt", "HairGlyph.kt") }
     into(layout.buildDirectory.dir("generated/shared/com/texfi/w0y/ui"))
 }
 // Разбор спектра для визуализатора — тот же код, что на телефоне.
@@ -50,7 +50,7 @@ tasks.named("compileKotlin") { dependsOn(sharedSources, sharedIcons, sharedPlayb
 
 // Шрифты Hairline — те же файлы, что у телефона (Unbounded, JetBrains Mono).
 val androidFonts = tasks.register<Sync>("androidFonts") {
-    from("../app/src/main/res/font") { include("unbounded_semibold.ttf", "unbounded_extrabold.ttf", "jetbrains_mono_medium.ttf") }
+    from("../app/src/main/res/font") { include("unbounded_semibold.ttf", "unbounded_extrabold.ttf", "jetbrains_mono_medium.ttf", "geologica.ttf") }
     // Карта контуров для фона «Контуры» — тот же файл, что у телефона.
     from("../app/src/main/res/drawable-nodpi") { include("backdrop_topo.webp") }
     into(layout.buildDirectory.dir("generated/fonts"))
@@ -92,7 +92,7 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.foundation)
     implementation(compose.components.resources)
-    implementation("com.github.MetrolistGroup.innertubex:innertubex:v0.7.0")
+    implementation("com.github.MetrolistGroup.innertubex:innertubex:v0.7.4")
     // Тот же QuickJS, что у innertubex (решает шифр ссылок): нужен напрямую, чтобы загрузить его до libmpv, см. Warmup.kt.
     implementation("io.github.dokar3:quickjs-kt-jvm:1.0.14")
     implementation("io.ktor:ktor-client-core:3.6.0")
@@ -134,6 +134,9 @@ tasks.test {
 compose.desktop {
     application {
         mainClass = "com.texfi.w0y.desktop.MainKt"
+        // Только быстрый компилятор: окно открывается на 0,6 с раньше, а считать интерфейсу нечего.
+        // Serial GC: меньше памяти и потоков, паузы на такой куче в пределах кадра.
+        jvmArgs("-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=25", "-Xms32m", "-Xmx384m")
         nativeDistributions {
             // AppImage здесь — папка-приложение (app-image jpackage); из неё CI собирает установщик, zip, tar.gz и .AppImage.
             targetFormats(TargetFormat.AppImage)
@@ -143,8 +146,16 @@ compose.desktop {
             modules("java.net.http", "java.naming", "jdk.crypto.ec", "jdk.unsupported", "jdk.security.auth")
             packageName = "w0y"
             packageVersion = installerVersion
-            description = "TexFi w0y — клиент YouTube Music"
+            copyright = "almost"
+            description = "w0y: YouTube Music player"
             linux { iconFile.set(project.file("src/main/resources/icon.png")) }
+            macOS {
+                iconFile.set(project.file("src/main/resources/icon.icns"))
+                bundleID = "com.texfi.w0y.desktop"
+                dockName = "w0y"
+                // jpackage на macOS не принимает версии, что начинаются с нуля; настоящая видна в настройках приложения.
+                packageVersion = "1" + installerVersion.dropWhile { it != '.' }
+            }
             windows { iconFile.set(project.file("src/main/resources/icon.ico")) }
         }
     }

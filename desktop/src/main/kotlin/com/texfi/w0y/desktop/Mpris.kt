@@ -66,7 +66,7 @@ class Mpris(private val app: AppState, private val scope: CoroutineScope) : Medi
         if (!ok) return false
         started.set(true)
         scope.launch {
-            snapshotFlow { Snapshot(app.player.current?.id, app.player.playing, app.player.loading, app.player.duration > 0, app.st.shuffle, app.st.repeat) }
+            snapshotFlow { Snapshot(app.player.current?.id, app.player.playing, app.player.loading, app.player.duration > 0, app.player.shuffled, app.st.repeat) }
                 .distinctUntilChanged()
                 .collect { notifyChanged() }
         }
@@ -111,7 +111,7 @@ class Mpris(private val app: AppState, private val scope: CoroutineScope) : Medi
             "MinimumRate" to Variant(1.0),
             "MaximumRate" to Variant(1.0),
             "LoopStatus" to Variant(when (app.st.repeat) { RepeatMode.OFF -> "None"; RepeatMode.ALL -> "Playlist"; RepeatMode.ONE -> "Track" }),
-            "Shuffle" to Variant(app.st.shuffle),
+            "Shuffle" to Variant(app.player.shuffled),
             "CanGoNext" to Variant(p.queue.isNotEmpty()),
             "CanGoPrevious" to Variant(p.queue.isNotEmpty()),
             "CanPlay" to Variant(p.current != null),

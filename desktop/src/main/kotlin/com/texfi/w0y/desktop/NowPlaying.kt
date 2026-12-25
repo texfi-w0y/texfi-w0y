@@ -1,5 +1,6 @@
 package com.texfi.w0y.desktop
 
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
@@ -67,6 +68,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -229,8 +231,9 @@ private fun SpreadRow(modifier: Modifier, content: @Composable androidx.compose.
 
 // ---- текст песни
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-internal fun LyricsPane(app: AppState) {
+internal fun LyricsPane(app: AppState, scale: Float = 1f) {
     val song = app.player.current
     if (song == null) {
         Empty(S("d_lyrics_idle"))
@@ -264,13 +267,15 @@ internal fun LyricsPane(app: AppState) {
     val state = rememberLazyListState()
     LaunchedEffect(song.id) { state.scrollToItem(0) }
     // Строка, что звучит, стоит чуть выше середины: сверху остаётся прошедшее, снизу видно, что дальше.
+    // Прокрутили текст колесом: три с половиной секунды не тянем его обратно.
+    val touched = remember(song.id) { longArrayOf(0L) }
     LaunchedEffect(active) {
-        if (active >= 0) if (Motion.full) state.animateScrollToItem(active) else state.scrollToItem(active)
+        if (active >= 0 && System.currentTimeMillis() - touched[0] > 3500) if (Motion.full) state.animateScrollToItem(active) else state.scrollToItem(active)
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val base = app.st.lyricsSize.sp + (if (synced) 14 else 6)
+        val base = ((app.st.lyricsSize.sp + (if (synced) 14 else 6)) * scale).toInt()
         LazyColumn(
-            Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            Modifier.fillMaxSize().onPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Scroll) { touched[0] = System.currentTimeMillis() }.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
                     // Края текста растворяются, а не обрезаются.
@@ -280,6 +285,11 @@ internal fun LyricsPane(app: AppState) {
             contentPadding = PaddingValues(top = if (synced) maxHeight * 0.28f else 24.dp, bottom = maxHeight * 0.55f, end = 28.dp),
         ) {
             itemsIndexed(lines) { i, line ->
+                if (Look.almost && synced) {
+                    val place = if (i == active) 0 else if (i < active) -1 else if (i == active + 1) 1 else 2
+                    SungLine(app, data.synced[i], data.synced.getOrNull(i + 1)?.timeMs, place, translated?.getOrNull(i)?.takeIf { it.isNotBlank() && it != line }, base) { app.player.seekSeconds(data.synced[i].timeMs / 1000.0) }
+                    return@itemsIndexed
+                }
                 LyricLineView(
                     text = line,
                     translation = translated?.getOrNull(i)?.takeIf { it.isNotBlank() && it != line },
@@ -336,7 +346,7 @@ private fun LyricLineView(text: String, translation: String?, distance: Int, syn
     ) {
         BasicText(
             text,
-            style = TextStyle(color = C.Text, fontSize = sizeSp.sp, fontWeight = if (synced) FontWeight.Bold else FontWeight.SemiBold, lineHeight = (sizeSp * 1.18f).sp),
+            style = TextStyle(color = C.Text, fontSize = sizeSp.sp, fontFamily = if (Look.almost) Geologica else FontFamily.Default, fontWeight = if (synced) FontWeight.Bold else FontWeight.SemiBold, lineHeight = (sizeSp * 1.18f).sp),
         )
         if (translation != null) {
             Txt(translation, color = if (focus) C.Sand else C.SandDeep, size = (sizeSp * 0.5f).toInt().coerceIn(13, 20), maxLines = 3, modifier = Modifier.padding(top = 4.dp))
@@ -444,7 +454,7 @@ private fun NowCard(app: AppState, song: SongItem) {
 
 /** Три столбика: пока трек звучит, ходят вверх-вниз; на паузе стоят. */
 @Composable
-private fun EqBars(playing: Boolean, color: Color) {
+internal fun EqBars(playing: Boolean, color: Color) {
     val moving = playing && Motion.full
     val t = rememberInfiniteTransition(label = "eq")
     val a by t.animateFloat(0.25f, 1f, infiniteRepeatable(tween(520, easing = LinearEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "eq-a")
@@ -495,7 +505,7 @@ private fun QueueRow(app: AppState, i: Int, key: String, state: LazyListState, d
  * ничего не меняет. Сдвиг на высоту строки меняет трек местами с соседом; выше играющего он не поднимается.
  */
 @Composable
-private fun DragHandle(index: Int, rowKey: String, p: PlayerCtl, state: LazyListState) {
+internal fun DragHandle(index: Int, rowKey: String, p: PlayerCtl, state: LazyListState) {
     var current by remember { mutableIntStateOf(index) }
     current = index
     var offset by remember { mutableFloatStateOf(0f) }

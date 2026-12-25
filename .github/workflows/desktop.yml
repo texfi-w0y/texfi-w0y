@@ -1,4 +1,4 @@
-name: Desktop (Windows + Linux)
+name: Desktop (Windows + Linux + macOS)
 
 # ПК-версия собирается здесь: локально собирать тяжело, ноутбук слабый.
 #  • push в feat/desktop-*, PR и ручной запуск: сборка + тесты + smoke-проверка, артефакты лежат в запуске (14 дней).
@@ -6,7 +6,7 @@ name: Desktop (Windows + Linux)
 #    (или по тегу v*) и такой релиз уже есть; публикация релиза — отдельное решение владельца.
 on:
   push:
-    branches: ["feat/desktop-*"]
+    branches: ["feat/desktop-*", "feature/desktop-*"]
     tags: ["v*"]
   pull_request:
     paths: ["desktop/**", "version.properties", ".github/workflows/desktop.yml", "app/src/main/java/com/texfi/w0y/data/**"]
@@ -49,6 +49,8 @@ jobs:
       - name: Build app image
         working-directory: desktop
         run: ./gradlew createDistributable --no-daemon
+      - name: Class archive (faster start)
+        run: xvfb-run -a desktop/installer/cds.sh desktop/build/compose/binaries/main/app/w0y/lib/app/w0y.cfg desktop/build/compose/binaries/main/app/w0y/bin/w0y || echo "::warning::архив классов не собрался, запуск будет медленнее"
       - name: Smoke test (no window, no sound card)
         run: xvfb-run -a desktop/build/compose/binaries/main/app/w0y/bin/w0y --smoke
       - name: Package
@@ -105,6 +107,9 @@ jobs:
       - name: Build app image
         working-directory: desktop
         run: ./gradlew.bat createDistributable --no-daemon
+      - name: Class archive (faster start)
+        shell: bash
+        run: desktop/installer/cds.sh desktop/build/compose/binaries/main/app/w0y/app/w0y.cfg desktop/build/compose/binaries/main/app/w0y/w0y.exe || echo "::warning::архив классов не собрался, запуск будет медленнее"
       - name: Smoke test (no window, no sound card)
         shell: pwsh
         run: |
@@ -131,8 +136,68 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: w0y-windows, path: out/*, retention-days: 14, if-no-files-found: error }
 
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-14, arch: arm64 }
+          - { runner: macos-15-intel, arch: x64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: libmpv with its libraries
+        env: { HOMEBREW_NO_AUTO_UPDATE: "1", HOMEBREW_NO_INSTALL_CLEANUP: "1" }
+        run: |
+          set -e
+          brew install mpv dylibbundler
+          D="desktop/appResources/macos-${{ matrix.arch }}"
+          mkdir -p "$D"
+          cp "$(brew --prefix)/lib/libmpv.2.dylib" "$D/"
+          chmod u+w "$D/libmpv.2.dylib"
+          dylibbundler -of -b -x "$D/libmpv.2.dylib" -d "$D" -p @loader_path/
+          codesign --force --sign - "$D"/*.dylib
+          brew list --versions mpv ffmpeg | tee "$D/libmpv-build.txt"
+          # Дальше библиотека обязана находиться без Homebrew, как у человека без него.
+          brew unlink mpv
+          ls "$D" | wc -l
+      - name: Tests
+        working-directory: desktop
+        env: { W0Y_AO: "null", W0Y_MPV_LOG: "1" }
+        run: ./gradlew test --no-daemon -Dw0y.libdir="$PWD/appResources/macos-${{ matrix.arch }}"
+      - name: Build app
+        working-directory: desktop
+        run: ./gradlew createDistributable --no-daemon
+      - name: Class archive (faster start)
+        run: |
+          A=desktop/build/compose/binaries/main/app/w0y.app/Contents
+          desktop/installer/cds.sh "$A/app/w0y.cfg" "$A/MacOS/w0y" || echo "::warning::архив классов не собрался, запуск будет медленнее"
+      - name: Sign (ad-hoc) and smoke test
+        run: |
+          set -e
+          APP=desktop/build/compose/binaries/main/app/w0y.app
+          cp THIRD_PARTY_LICENSES.md LICENSE "$APP/Contents/Resources/"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep "$APP"
+          "$APP/Contents/MacOS/w0y" --smoke
+      - name: Disk image
+        run: |
+          set -e
+          mkdir -p out dmg
+          cp -R desktop/build/compose/binaries/main/app/w0y.app dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname w0y -srcfolder dmg -ov -format UDZO "out/w0y-macos-${{ matrix.arch }}.dmg"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: "w0y-macos-${{ matrix.arch }}", path: out/*, retention-days: 14, if-no-files-found: error }
+
   checksums:
-    needs: [linux, windows]
+    needs: [linux, windows, macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

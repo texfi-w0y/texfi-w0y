@@ -171,7 +171,7 @@ class Downloads(private val scope: CoroutineScope, private val yt: Yt, private v
     private suspend fun fetch(song: SongItem): File = withContext(Dispatchers.IO) {
         val stream =
             try {
-                yt.stream(song.id, app.st.downloadQuality)
+                yt.streamOf(song, app.st.downloadQuality)
             } catch (e: Exception) {
                 throw DownloadFailure("dl_fail_no_stream", e.message)
             }
@@ -187,7 +187,15 @@ class Downloads(private val scope: CoroutineScope, private val yt: Yt, private v
         var done = 0L
         part.outputStream().use { out ->
             val buffer = ByteArray(64 * 1024)
-            while (true) {
+            // Без обычной ссылки: куски приходят по SABR и ложатся в тот же файл.
+            if (yt.isSabr(stream)) {
+                yt.saveSabr(stream) { data, offset ->
+                    out.write(data, offset, data.size - offset)
+                    done += data.size - offset
+                    if (total != null && total > 0) progress = progress + (song.id to (done.toFloat() / total).coerceIn(0f, 1f))
+                }
+            }
+            while (!yt.isSabr(stream)) {
                 val end = done + chunk - 1
                 val request =
                     HttpRequest.newBuilder(URI.create(stream.audioUrl)).apply {

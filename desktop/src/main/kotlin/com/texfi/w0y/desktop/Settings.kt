@@ -83,6 +83,8 @@ enum class Accent(override val key: String, val accent: Long, val deep: Long, va
 /** Оформление: Pixel — родной язык TexFi, Smooth — скругления и стекло. */
 @Serializable
 enum class UiStyle(override val key: String, val hintKey: String) : Labeled {
+    /** Окно ПК: медиатека слева, таблицы в середине, колонка «Сейчас играет» справа. Основной вид. */
+    ALMOST("d_style_almost", "d_style_almost_hint"),
     HAIRLINE("style_hairline", "style_hairline_hint"),
     PIXEL("style_pixel", "style_pixel_hint"),
     SMOOTH("style_smooth", "style_smooth_hint"),
@@ -110,25 +112,36 @@ enum class VisualizerStyle(override val key: String, val smooth: Boolean, val ha
     LINES("viz_lines", false, hair = true),
     ORBIT("viz_orbit", false, hair = true),
     TERRAIN("viz_terrain", false, hair = true),
+    // almost: те же четыре, что в плеере на телефоне.
+    PULSE("viz_pulse", false),
+    PILLARS("viz_almost_pillars", false),
+    BOUNCE("viz_almost_bounce", false),
+    STRING("viz_almost_string", false),
     ;
+
+    val almost: Boolean get() = this == PULSE || this == PILLARS || this == BOUNCE || this == STRING
 
     /** Стиль под оформление: чужой заменяется ближайшим своим (те же правила, что на телефоне). */
     fun forUi(style: UiStyle): VisualizerStyle =
         when (style) {
+            UiStyle.ALMOST -> if (almost) this else PULSE
             UiStyle.PIXEL ->
                 when (this) {
+                    PULSE, PILLARS, BOUNCE, STRING -> SEGMENTS
                     BARS, LINES, TERRAIN -> SEGMENTS
                     WAVE, ORBIT -> SCOPE
                     else -> this
                 }
             UiStyle.SMOOTH ->
                 when (this) {
+                    PULSE, PILLARS, BOUNCE, STRING -> BARS
                     SEGMENTS, MOSAIC, LINES -> BARS
                     SCOPE, RING, ORBIT, TERRAIN -> WAVE
                     else -> this
                 }
             UiStyle.HAIRLINE ->
                 when (this) {
+                    PULSE, PILLARS, BOUNCE, STRING -> ORBIT
                     SEGMENTS, MOSAIC, BARS -> LINES
                     SCOPE, RING, WAVE -> ORBIT
                     else -> this
@@ -141,8 +154,9 @@ enum class VisualizerStyle(override val key: String, val smooth: Boolean, val ha
             entries.filter {
                 when (style) {
                     UiStyle.HAIRLINE -> it.hair
+                    UiStyle.ALMOST -> it.almost
                     UiStyle.SMOOTH -> it.smooth && !it.hair
-                    UiStyle.PIXEL -> !it.smooth && !it.hair
+                    UiStyle.PIXEL -> !it.smooth && !it.hair && !it.almost
                 }
             }
     }
@@ -200,10 +214,12 @@ enum class CoverSize(override val key: String, val share: Float) : Labeled {
     LARGE("lyrics_size_large", 0.50f),
 }
 
-/** Значок приложения: пять вариантов, как на телефоне. */
+/** Значок приложения: шесть вариантов, те же, что на телефоне. */
 @Serializable
 enum class AppIcon(override val key: String, val file: String) : Labeled {
-    W("hl_icon_w", "w"),
+    // Имя W остаётся за значком по умолчанию, как на телефоне: это «Набросок».
+    W("hl_icon_sketch", "w"),
+    MARK("hl_icon_w", "mark"),
     LEAF("hl_icon_leaf", "leaf"),
     BARS("hl_icon_bars", "bars"),
     RINGS("hl_icon_rings", "rings"),
@@ -330,7 +346,11 @@ data class DSettings(
     val theme: ThemeMode = ThemeMode.DARK,
     val accent: Accent = Accent.SAND,
     val customAccent: Int = 0xFFA06CFF.toInt(),
-    val uiStyle: UiStyle = UiStyle.PIXEL,
+    val uiStyle: UiStyle = UiStyle.ALMOST,
+    /** Версия окна ПК: при первом запуске новой версии вид один раз переключается на неё. */
+    val deskLook: Int = 0,
+    /** Ширина колонки «Сейчас играет», dp. */
+    val nowWidth: Int = 344,
     val smoothGlass: Boolean = true,
     val stylePicked: Boolean = false,
     val welcomeSeen: Boolean = false,

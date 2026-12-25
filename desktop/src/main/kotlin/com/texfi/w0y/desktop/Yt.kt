@@ -30,7 +30,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -39,22 +42,33 @@ import kotlinx.serialization.json.JsonObject
  * (YtJson общий с телефоном), без Android: ни Hilt, ни кэша плеера.
  */
 class Yt {
-    private val http =
+    // Клиент собирается при первом запросе, а не до первого кадра окна.
+    private val http by lazy {
         HttpClient(OkHttp) {
+            // Зависший запрос лучше оборвать и повторить, чем держать человека в тишине (как на телефоне).
+            engine {
+                config {
+                    connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
+                    readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+                }
+            }
             install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
         }
-    val innerTube: InnerTube =
+    }
+    val innerTube: InnerTube by lazy {
         InnerTube(httpClient = http).apply {
             val lang = Locale.getDefault().language.ifBlank { "en" }
             val country = Locale.getDefault().country.takeIf { it.length == 2 } ?: "US"
             locale = YouTubeLocale(gl = country, hl = lang)
         }
-    private val extractor: InnerTubeExtractor =
-        run {
+    }
+    private val extractor: InnerTubeExtractor by lazy {
             val store = RemotePlayerConfigStore(httpClient = http, repository = PlayerConfigRepository.disabled())
+            // Один сервис расшифровки на оба места, чтобы не тянуть скрипт плеера дважды.
+            val cipher = YouTubeCipherService(http, store)
             InnerTubeExtractor(
-                configParser = YtConfigParserImpl(http, innerTube, store),
-                cipherService = YouTubeCipherService(http, store),
+                configParser = YtConfigParserImpl(http, innerTube, store, cipherService = cipher),
+                cipherService = cipher,
                 innerTube = innerTube,
             )
         }
@@ -195,24 +209,13 @@ class Yt {
     suspend fun playlistSongs(browseId: String, maxPages: Int = 10, params: String? = null): List<SongItem> = withContext(Dispatchers.IO) {
         val first =
             innerTube.browse(client = YouTubeClient.WEB_REMIX, browseId = browseId, params = params, setLogin = true).body<JsonObject>()
-        val all = YtJson.songs(first).toMutableList()
-        var token = YtJson.continuation(first)
-        var page = 1
-        while (token != null && page < maxPages) {
-            val next =
-                runCatching {
-                    innerTube
-                        .browse(client = YouTubeClient.WEB_REMIX, browseId = null, continuation = token, setLogin = true)
-                        .body<JsonObject>()
-                }.getOrNull() ?: break
-            val more = YtJson.songs(next)
-            if (more.isEmpty()) break
-            all += more
-            token = YtJson.continuation(next)
-            page++
-        }
-        all.distinctBy { it.id }
+        collectPlaylist(first, maxPages, ::nextPage).songs
     }
+
+    private suspend fun nextPage(token: String): JsonObject? =
+        runCatching {
+            innerTube.browse(client = YouTubeClient.WEB_REMIX, browseId = null, continuation = token, setLogin = true).body<JsonObject>()
+        }.getOrNull()
 
     /** Лайкнутые и плейлисты аккаунта. Нужен вход. */
     suspend fun likedSongs(): List<SongItem> = playlistSongs("FEmusic_liked_videos", 20)
@@ -241,26 +244,8 @@ class Yt {
             if (first.status.value in 400..499) return@runCatching RemotePlaylist(emptyList(), emptyMap(), null, false, true, exists = false)
             val root = first.body<JsonObject>()
             val header = YtJson.playlistHeader(root)
-            val songs = YtJson.playlistTracks(root, first = true).toMutableList()
-            val ids = YtJson.setVideoIds(root).toMutableMap()
-            var token = YtJson.continuation(root)
-            var page = 1
-            var complete = true
-            while (token != null) {
-                if (page >= maxPages) { complete = false; break }
-                val next =
-                    runCatching {
-                        innerTube.browse(client = YouTubeClient.WEB_REMIX, browseId = null, continuation = token, setLogin = true).body<JsonObject>()
-                    }.getOrNull()
-                if (next == null) { complete = false; break }
-                val more = YtJson.playlistTracks(next, first = false)
-                if (more.isEmpty()) break
-                songs += more
-                ids += YtJson.setVideoIds(next)
-                token = YtJson.continuation(next)
-                page++
-            }
-            RemotePlaylist(songs.distinctBy { it.id }, ids, header.cover, header.editable, complete, header.found || songs.isNotEmpty())
+            val all = collectPlaylist(root, maxPages, ::nextPage)
+            RemotePlaylist(all.songs, all.places, header.cover, header.editable, all.complete, header.found || all.songs.isNotEmpty())
         }.getOrNull()
     }
 
@@ -330,20 +315,104 @@ class Yt {
         }
         return withContext(Dispatchers.IO) {
             val extracted =
-                extractor.extract(
-                    videoId = videoId,
-                    hints = ContentHints(wantVideo = false),
-                    audioQuality = when (quality) { Quality.LOW -> AudioQuality.LOW; Quality.MEDIUM -> AudioQuality.AUTO; Quality.HIGH -> AudioQuality.HIGH },
-                ) ?: error("YouTube не отдал поток для $videoId")
+                withTimeout(EXTRACT_MS) {
+                    extractor.extract(
+                        videoId = videoId,
+                        hints = ContentHints(wantVideo = false),
+                        audioQuality = when (quality) { Quality.LOW -> AudioQuality.LOW; Quality.MEDIUM -> AudioQuality.AUTO; Quality.HIGH -> AudioQuality.HIGH },
+                    )
+                } ?: error("YouTube не отдал поток для $videoId")
             streams[videoId] = extracted
             extracted
         }
     }
 
+    private val relay = SabrRelay { http }
+    private val replacements = Replacements()
+
+    /** Ссылка больше не работает: следующий запрос возьмёт новую. */
+    fun forget(videoId: String) {
+        streams.remove(videoId)
+        replacements[videoId]?.let(streams::remove)
+    }
+
+    /**
+     * Поток именно этой песни. Если YouTube удалил или закрыл запись, берётся та же песня из другой
+     * загрузки; название, обложка и место в очереди остаются прежними.
+     */
+    suspend fun streamOf(song: SongItem, quality: Quality): ExtractedStream {
+        replacements[song.id]?.let { other -> return stream(other, quality) }
+        val refused =
+            try {
+                return stream(song.id, quality)
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                e
+            }
+        val query = OtherUpload.query(song)
+        val found = attempt { songsOnly(query) }.orEmpty() + attempt { searchVideos(query) }.orEmpty()
+        for (other in OtherUpload.pick(song, found)) {
+            val stream = attempt { stream(other.id, quality) } ?: continue
+            replacements[song.id] = other.id
+            return stream
+        }
+        throw refused
+    }
+
+    /** null вместо ошибки, но отмена остаётся отменой. */
+    private suspend fun <T> attempt(block: suspend () -> T): T? =
+        try {
+            block()
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            null
+        }
+
+    /** Готовый адрес для mpv: обычная ссылка или, если звук пришёл по SABR, раздача с этого компьютера. */
+    suspend fun playable(song: SongItem, quality: Quality): Playable {
+        val s = streamOf(song, quality)
+        val sabr = s.sabrBootstrap.takeIf { isSabr(s) }
+        return if (sabr != null) Playable(relay.url(sabr), emptyMap(), s.loudnessDb) else Playable(s.audioUrl, s.headers, s.loudnessDb)
+    }
+
+    fun isSabr(s: ExtractedStream) = !s.audioUrl.startsWith("http")
+
+    /** SABR-поток целиком в [sink]: для загрузок. */
+    suspend fun saveSabr(s: ExtractedStream, sink: (ByteArray, Int) -> Unit) =
+        sabrBytes(http, s.sabrBootstrap ?: error("SABR без данных потока"), sink)
+
     private companion object {
+        const val EXTRACT_MS = 15_000L
         const val SONGS_FILTER = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D"
         const val ALBUMS_FILTER = "EgWKAQIYAWoKEAkQChAFEAMQBA%3D%3D"
         const val ARTISTS_FILTER = "EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D"
         const val VIDEOS_FILTER = "EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D"
     }
+}
+
+/** Плейлист, собранный по страницам: треки, их места в нём и дочитан ли он до конца. */
+internal class PlaylistPages(val songs: List<SongItem>, val places: Map<String, String>, val complete: Boolean)
+
+/**
+ * Состав плейлиста по страницам, по тем же правилам, что на телефоне. Под своим плейлистом YouTube кладёт
+ * «рекомендованные» строки того же вида, со своим продолжением. Берём продолжение только самого списка,
+ * а у своего плейлиста ещё и только строки с местом в нём: иначе в состав попадают чужие треки.
+ */
+internal suspend fun collectPlaylist(first: JsonObject, maxPages: Int, load: suspend (String) -> JsonObject?): PlaylistPages {
+    val head = YtJson.playlistPage(first, owned = null)
+    val songs = head.songs.toMutableList()
+    val places = YtJson.setVideoIds(first).toMutableMap()
+    var token = head.continuation
+    var page = 1
+    while (token != null) {
+        if (page >= maxPages) return PlaylistPages(songs.distinctBy { it.id }, places, complete = false)
+        val next = load(token) ?: return PlaylistPages(songs.distinctBy { it.id }, places, complete = false)
+        val more = YtJson.playlistPage(next, owned = head.owned)
+        if (more.songs.isEmpty()) break
+        songs += more.songs
+        places += YtJson.setVideoIds(next)
+        token = more.continuation
+        page++
+    }
+    return PlaylistPages(songs.distinctBy { it.id }, places, complete = true)
 }

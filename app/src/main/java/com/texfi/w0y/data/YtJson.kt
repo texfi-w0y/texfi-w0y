@@ -116,13 +116,33 @@ object YtJson {
                 // обходилось дважды — отдельно за артистом, отдельно за
                 // альбомом, — и это на каждый трек выдачи.
                 val links = obj.browseIds()
-                song.copy(
+                val people = obj.artistLinks()
+                named(song, people).copy(
                     artistId = links.firstOrNull { it.startsWith("UC") },
                     albumId = links.firstOrNull { it.startsWith("MPRE") },
                     explicit = obj.hasExplicitBadge(),
-                    artists = obj.artistLinks(),
+                    artists = people,
                 )
             }.distinctBy { it.id }
+
+    /**
+     * В общей выдаче первым куском подписи стоит тип («Song», «Композиция»), и он оказывался на месте
+     * исполнителя. Слово зависит от языка, поэтому сверяемся со ссылками на артистов: если в подписи
+     * исполнителя нет ни одного из них, имя берём из ссылок.
+     */
+    internal fun named(song: SongItem, people: List<ArtistLink>): SongItem {
+        if (people.isEmpty() || people.any { song.artist.contains(it.name, ignoreCase = true) }) return song
+        val next = song.album
+        return if (next != null && people.any { next.contains(it.name, ignoreCase = true) }) song.copy(artist = next, album = null)
+        else song.copy(artist = people.joinToString(", ") { it.name })
+    }
+
+    /** Строка или плитка ведёт на самого артиста, а не на плейлист или альбом, где канал лишь указан автором. */
+    private fun JsonObject.leadsToArtist(): Boolean {
+        val own = this["navigationEndpoint"] ?: return true
+        val id = own.browseIds().firstOrNull() ?: return true
+        return id.startsWith("UC") && own.firstString("pageType") != "MUSIC_PAGE_TYPE_USER_CHANNEL"
+    }
 
     /** Артисты: и строкой в выдаче поиска, и плиткой в «похожих». */
     fun artistCards(root: JsonElement): List<ArtistCard> = artistCardsOf(root.findAll(setOf(ROW, TILE)))
@@ -131,7 +151,7 @@ object YtJson {
         val fromRows =
             index[ROW].orEmpty().mapNotNull { obj ->
                 // У трека есть videoId, у артиста — только канал.
-                if (obj.firstString("videoId") != null) return@mapNotNull null
+                if (obj.firstString("videoId") != null || !obj.leadsToArtist()) return@mapNotNull null
                 val browseId =
                     obj.browseIds().firstOrNull { it.startsWith("UC") } ?: return@mapNotNull null
                 ArtistCard(
@@ -143,6 +163,7 @@ object YtJson {
             }
         val fromTiles =
             index[TILE].orEmpty().mapNotNull { obj ->
+                if (!obj.leadsToArtist()) return@mapNotNull null
                 val browseId =
                     obj.browseIds().firstOrNull { it.startsWith("UC") } ?: return@mapNotNull null
                 ArtistCard(
@@ -213,12 +234,31 @@ object YtJson {
      */
     fun mixed(root: JsonElement): MixedResults {
         val index = root.findAll(setOf(ROW, TILE))
+        val top = topArtist(root)
+        // Карточка бывает и не артистом: тогда хозяина подписанных типом треков ищем в выдаче по её имени.
+        val cardTitle = root.findAll("musicCardShelfRenderer").firstOrNull()?.get("title")?.firstString("text")
+        val owner = top ?: cardTitle?.let { t -> artistCardsOf(index).firstOrNull { it.name.equals(t, ignoreCase = true) } }
         return MixedResults(
-            songs = songsOf(index[ROW].orEmpty()),
+            // Треки внутри карточки артиста подписаны только типом и длиной: имя берём у самой карточки.
+            songs = songsOf(index[ROW].orEmpty()).map { song ->
+                if (song.artistId != null || song.artist.trim().lowercase() !in TYPE_WORDS) song
+                else if (owner != null) song.copy(artist = owner.name, artistId = owner.browseId)
+                else song.copy(artist = "")
+            },
             albums = playlistCardsOf(index),
-            artists = artistCardsOf(index),
+            artists = (listOfNotNull(top) + artistCardsOf(index)).distinctBy { it.browseId },
         )
     }
+
+    /** Лучшее совпадение приходит отдельной карточкой, а не строкой. Нужно, только если это артист. */
+    internal fun topArtist(root: JsonElement): ArtistCard? {
+        val card = root.findAll("musicCardShelfRenderer").firstOrNull() ?: return null
+        val title = card["title"] ?: return null
+        val id = title.browseIds().firstOrNull()?.takeIf { it.startsWith("UC") } ?: return null
+        return ArtistCard(id, title.firstString("text") ?: return null, null, card["thumbnail"]?.bestThumbnail())
+    }
+
+    private val TYPE_WORDS = setOf("song", "video", "композиция", "трек", "видео", "utwór", "film", "wideo", "teledysk", "композиція", "пісня", "відео")
 
     /**
      * Продолжение длинного списка.

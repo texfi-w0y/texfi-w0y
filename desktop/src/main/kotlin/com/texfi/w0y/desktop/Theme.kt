@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -62,6 +63,18 @@ fun Txt(
     maxLines: Int = 1,
 ) {
     // Hairline: крупные заголовки — Unbounded, мелкие подписи — моно с разрядкой; читаемый текст — системный.
+    if (Look.almost) {
+        val big = size >= 20
+        BasicText(
+            text, modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+            style = TextStyle(
+                color = color, fontSize = size.sp, lineHeight = (size * if (big) 1.12f else 1.35f).sp,
+                fontFamily = Geologica, letterSpacing = (if (big) -0.022f * size else 0f).sp,
+                fontWeight = if (big || pixel && size >= 16) FontWeight.Bold else weight,
+            ),
+        )
+        return
+    }
     val hairHeading = Look.hair && pixel && size >= 16
     val hairLabel = Look.hair && pixel && size < 16
     BasicText(
@@ -88,13 +101,18 @@ fun Txt(
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) =
-    if (Look.hair) Txt(Look.label(text), modifier, color = C.Muted, size = 11, pixel = true)
+    if (Look.almost) Txt(plain(text), modifier, size = 17, weight = FontWeight.Bold)
+    else if (Look.hair) Txt(Look.label(text), modifier, color = C.Muted, size = 11, pixel = true)
     else if (Look.smooth) Txt(text, modifier, color = C.Muted, size = 13, pixel = true)
     else Txt(text.uppercase(), modifier, color = C.Blue, size = 11, pixel = true)
 
 /** Карточка: у Pixel жёсткая граница и сдвинутая тень без размытия, у Smooth — скруглённая подложка (стекло или матовая). */
 @Composable
 fun PixelCard(modifier: Modifier = Modifier, padding: Dp = 14.dp, content: @Composable () -> Unit) {
+    if (Look.almost) {
+        Box(modifier.matte(RoundedCornerShape(Look.card)).padding(padding + 4.dp)) { content() }
+        return
+    }
     if (Look.hair) {
         // Линия вместо тени: поверхность, рамка 1px, радиус 10.
         val shape = RoundedCornerShape(Look.card)
@@ -120,6 +138,16 @@ fun PixelButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     val fill = if (primary) C.Blue else C.SurfaceHigh
+    if (Look.almost) {
+        Box(
+            modifier.pressScale(source, 0.96f).hoverable(source).graphicsLayer { alpha = if (!enabled) 0.4f else if (primary && hovered) 0.88f else 1f }
+                .then(if (primary) Modifier.clip(CircleShape).background(C.Text) else Modifier.matte(CircleShape, on = hovered && enabled))
+                .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick)
+                .padding(horizontal = 18.dp, vertical = 9.dp),
+            contentAlignment = Alignment.Center,
+        ) { Txt(plain(text), color = if (primary) C.Background else C.Text, size = 14, weight = FontWeight.Medium) }
+        return
+    }
     if (Look.hair) {
         // Основная — светлая плашка цвета текста, при наведении «пустая»; вторичная — только рамка.
         val shape = RoundedCornerShape(Look.control)
@@ -164,6 +192,7 @@ fun PixelButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
  * Material Rounded у Smooth. [sprite]/[smooth] пусты — значит, рисуется кодом в обоих стилях.
  */
 enum class Glyph(val sprite: List<String>? = null, val smooth: ImageVector? = null) {
+    More,
     Play, Pause, Next, Prev, Heart, HeartOff, Search, Plus, Close, Queue, Home, Library, Volume, Trash, Download, Check, Timer, Mic, Wave, Gear,
     Shuffle(Sprites.shuffle, SmoothIcons.shuffle),
     Repeat(Sprites.repeat, SmoothIcons.repeat),
@@ -218,6 +247,10 @@ enum class Glyph(val sprite: List<String>? = null, val smooth: ImageVector? = nu
 /** Иконки рисуются кодом: ни растровых ассетов, ни шрифта с символами. */
 @Composable
 fun Icon(glyph: Glyph, color: Color = C.Text, size: Dp = 20.dp, modifier: Modifier = Modifier) {
+    if (Look.almost) {
+        LineIcon(glyph, color, size, modifier)
+        return
+    }
     if (Look.smooth) {
         val vector = glyph.smoothPair
         if (vector != null) {
@@ -300,7 +333,13 @@ fun Icon(glyph: Glyph, color: Color = C.Text, size: Dp = 20.dp, modifier: Modifi
                     drawRect(color, Offset(w * .12f, h * .15f), Size(w * .76f, h * .26f))
                     drawRect(color, Offset(w * .12f, h * .55f), Size(w * .76f, h * .26f))
                 }
-                Glyph.Volume -> {
+                Glyph.More -> listOf(.2f, .5f, .8f).forEach { drawCircle(color, w * .075f, Offset(w * it, h * .5f)) }
+                Glyph.Volume -> if (Look.almost) {
+                    val line = androidx.compose.ui.graphics.drawscope.Stroke(w * .085f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawPath(Path().apply { moveTo(w * .1f, h * .38f); lineTo(w * .27f, h * .38f); lineTo(w * .5f, h * .18f); lineTo(w * .5f, h * .82f); lineTo(w * .27f, h * .62f); lineTo(w * .1f, h * .62f); close() }, color)
+                    drawArc(color, -45f, 90f, false, Offset(w * .4f, h * .32f), Size(w * .36f, h * .36f), style = line)
+                    drawArc(color, -45f, 90f, false, Offset(w * .36f, h * .18f), Size(w * .58f, h * .64f), style = line)
+                } else {
                     drawRect(color, Offset(w * .1f, h * .38f), Size(w * .22f, h * .24f))
                     tri(Offset(w * .32f, h * .38f), Offset(w * .32f, h * .62f), Offset(w * .6f, h * .82f))
                     tri(Offset(w * .32f, h * .38f), Offset(w * .6f, h * .18f), Offset(w * .6f, h * .82f))
@@ -373,17 +412,28 @@ fun sizedThumb(url: String?, px: Int): String? {
     }
 }
 
+/** Картинка в родном размере: Coil уменьшает её без сглаживания, и мелкие обложки рябят, поэтому уменьшает рисование. */
 @Composable
-fun Cover(url: String?, size: Dp, modifier: Modifier = Modifier, circle: Boolean = false) {
+fun smoothImage(url: String): coil3.request.ImageRequest {
+    val context = coil3.compose.LocalPlatformContext.current
+    return remember(url) { coil3.request.ImageRequest.Builder(context).data(url).size(coil3.size.Size.ORIGINAL).build() }
+}
+
+@Composable
+fun Cover(url: String?, size: Dp, modifier: Modifier = Modifier, circle: Boolean = false, onFail: (() -> Unit)? = null) {
     val shape = if (circle) CircleShape else RoundedCornerShape(Look.cover)
-    Box(modifier.size(size).clip(shape).background(C.SurfaceHigh), contentAlignment = Alignment.Center) {
-        Icon(Glyph.Queue, C.Border, size / 3)
+    val radius = with(androidx.compose.ui.platform.LocalDensity.current) { (if (circle) size / 2 else Look.cover).toPx() }
+    Box(modifier.size(size).flightSpot(url, radius).clip(shape).background(C.SurfaceHigh).then(if (Look.almost) Modifier.coverEdge(shape) else Modifier), contentAlignment = Alignment.Center) {
+        Icon(Glyph.Queue, if (Look.almost) C.Muted.copy(alpha = 0.5f) else C.Border, size / 3)
         val model = sizedThumb(url, (size.value * 2).toInt().coerceAtLeast(120))
         if (model != null) {
             AsyncImage(
-                model = model,
+                model = if (Look.almost) smoothImage(model) else model,
                 contentDescription = null,
+                onError = onFail?.let { f -> { _ -> f() } },
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                // Medium берёт уменьшенные копии картинки: без этого мелкие обложки рябят.
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium,
                 modifier = Modifier.size(size),
             )
         }

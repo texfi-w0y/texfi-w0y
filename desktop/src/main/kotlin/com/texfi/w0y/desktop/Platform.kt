@@ -27,12 +27,14 @@ object Platform {
         }
     val isWindows get() = os == Os.WINDOWS
     val isLinux get() = os == Os.LINUX
+    val isMac get() = os == Os.MAC
     private val home: String get() = System.getProperty("user.home")
 
     /** `wayland`, `x11` или `windows`: попадает в `Copy debug info`. */
     val sessionType: String
         get() = when {
             isWindows -> "windows"
+            isMac -> "macos"
             System.getenv("XDG_SESSION_TYPE") != null -> System.getenv("XDG_SESSION_TYPE")
             System.getenv("WAYLAND_DISPLAY") != null -> "wayland"
             System.getenv("DISPLAY") != null -> "x11"
@@ -43,11 +45,13 @@ object Platform {
     fun dataDir(): Path =
         // `w0y.data` — своя папка данных для тестов и разработки; настоящая библиотека не трогается.
         System.getProperty("w0y.data")?.let { Path.of(it) } ?: if (isWindows) Path.of(System.getenv("APPDATA") ?: "$home\\AppData\\Roaming", "w0y")
+        else if (isMac) Path.of(home, "Library", "Application Support", "w0y")
         else Path.of(System.getenv("XDG_DATA_HOME") ?: "$home/.local/share", "w0y")
 
     /** Настройки и журналы: Windows `%APPDATA%\w0y`, Linux `~/.config/w0y`. */
     fun configDir(): Path =
         System.getProperty("w0y.config")?.let { Path.of(it) } ?: if (isWindows) Path.of(System.getenv("APPDATA") ?: "$home\\AppData\\Roaming", "w0y")
+        else if (isMac) Path.of(home, "Library", "Application Support", "w0y")
         else Path.of(System.getenv("XDG_CONFIG_HOME") ?: "$home/.config", "w0y")
 
     /** Короткоживущие файлы (сокет управления). */
@@ -55,7 +59,7 @@ object Platform {
 
     /** Папка «Музыка» по умолчанию для загрузок. */
     fun musicDir(): File {
-        if (isWindows) return File(home, "Music")
+        if (isWindows || isMac) return File(home, "Music")
         val xdg =
             runCatching {
                 File(home, ".config/user-dirs.dirs").readLines().firstOrNull { it.startsWith("XDG_MUSIC_DIR=") }
@@ -77,6 +81,7 @@ object Platform {
     fun openPath(path: String) {
         runCatching {
             if (isWindows) ProcessBuilder("explorer.exe", path).start()
+            else if (isMac) ProcessBuilder("open", path).start()
             else if (has("xdg-open")) ProcessBuilder("xdg-open", path).start()
             else if (Desktop.isDesktopSupported()) Desktop.getDesktop().open(File(path))
         }
@@ -99,6 +104,10 @@ object Platform {
                 val tray = trayForNotices ?: TrayIcon(Toolkit.getDefaultToolkit().getImage(Platform::class.java.getResource("/icons/w0y-48.png")), "w0y")
                     .also { it.isImageAutoSize = true; SystemTray.getSystemTray().add(it); trayForNotices = it }
                 tray.displayMessage(title, text, TrayIcon.MessageType.NONE)
+            } else if (isMac) {
+                // Текст уходит аргументами, а не в сам сценарий: кавычки в названии трека ничего не сломают.
+                ProcessBuilder("osascript", "-e", "on run a", "-e", "display notification (item 2 of a) with title (item 1 of a)", "-e", "end run", title, text)
+                    .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
             } else if (has("notify-send")) {
                 ProcessBuilder("notify-send", "-a", "w0y", "-i", "w0y", "-t", "${seconds * 1000}", title, text)
                     .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
@@ -126,9 +135,10 @@ object Platform {
             }.apply { isDaemon = true; name = "keep-awake"; start() }
             return AutoCloseable { gate.countDown(); t.interrupt() }
         }
-        if (!has("systemd-inhibit")) return null
+        if (!isMac && !has("systemd-inhibit")) return null
         val p = runCatching {
-            ProcessBuilder("systemd-inhibit", "--what=idle:sleep", "--who=w0y", "--why=stand mode", "--mode=block", "sleep", "infinity")
+            if (isMac) ProcessBuilder("caffeinate", "-di", "-w", "${ProcessHandle.current().pid()}").start()
+            else ProcessBuilder("systemd-inhibit", "--what=idle:sleep", "--who=w0y", "--why=stand mode", "--mode=block", "sleep", "infinity")
                 .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
         }.getOrNull() ?: return null
         return AutoCloseable { p.destroy() }
@@ -142,6 +152,20 @@ object Platform {
                 val key = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
                 val args = if (enabled) listOf("reg", "add", key, "/v", "w0y", "/t", "REG_SZ", "/d", "\"$exe\"", "/f") else listOf("reg", "delete", key, "/v", "w0y", "/f")
                 ProcessBuilder(args).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start().waitFor()
+            } else if (isMac) {
+                val file = File(home, "Library/LaunchAgents/com.texfi.w0y.desktop.plist")
+                if (enabled) {
+                    file.parentFile.mkdirs()
+                    val safe = exe.replace("&", "&amp;").replace("<", "&lt;")
+                    file.writeText(
+                        """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>Label</key><string>com.texfi.w0y.desktop</string><key>ProgramArguments</key><array><string>$safe</string></array><key>RunAtLoad</key><true/></dict></plist>
+""",
+                    )
+                } else {
+                    file.delete()
+                }
             } else {
                 val file = Path.of(System.getenv("XDG_CONFIG_HOME") ?: "$home/.config", "autostart", "w0y.desktop").toFile()
                 if (enabled) {

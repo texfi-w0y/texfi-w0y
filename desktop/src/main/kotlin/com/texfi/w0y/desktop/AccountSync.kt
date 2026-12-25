@@ -84,12 +84,17 @@ class AccountSync(private val app: AppState, private val yt: Yt) {
         if (!trusted) return
         app.lib.playlists.filter { it.remoteId != null && it.remoteId !in present && it.syncedAt > 0 }.forEach { pl ->
             val pulled = yt.fetchPlaylist(pl.remoteId!!, 1)
-            if (pulled != null && !pulled.exists) app.update { l -> l.copy(playlists = l.playlists.filterNot { it.id == pl.id }) }
+            if (pulled == null || pulled.exists) return@forEach
+            // Свои файлы нельзя терять из-за того, что плейлист убрали в аккаунте: он остаётся здесь, но уже сам по себе.
+            val files = pl.songs.any { LocalFiles.isLocal(it.id) }
+            app.update { l ->
+                l.copy(playlists = if (files) l.playlists.map { if (it.id == pl.id) it.copy(remoteId = null, base = null, editable = true, detached = true) else it } else l.playlists.filterNot { it.id == pl.id })
+            }
         }
     }
 
     private suspend fun publishLocalOnly() {
-        app.lib.playlists.filter { it.remoteId == null }.forEach { pl ->
+        app.lib.playlists.filter { it.remoteId == null && !it.detached }.forEach { pl ->
             val rid = runCatching { yt.createPlaylist(pl.name) }.getOrNull() ?: return@forEach
             app.update { l -> l.copy(playlists = l.playlists.map { if (it.id == pl.id) it.copy(remoteId = rid) else it }) }
         }
@@ -106,9 +111,12 @@ class AccountSync(private val app: AppState, private val yt: Yt) {
         val writeBack = app.st.syncPlaylists
         val plan = SyncMerge.plan(base, localSet, remoteSet, pulled.complete)
 
-        val failedAdds = mutableSetOf<String>()
-        val failedRemoves = mutableSetOf<String>()
-        if (pulled.editable && writeBack) {
+        val canWrite = pulled.editable && writeBack
+        // Своё, что в аккаунт не ушло, в снимок не попадает: оно ждёт записи и сверкой не убирается.
+        val failedAdds = if (canWrite) mutableSetOf() else plan.pushAdd.toMutableSet()
+        // Убрать в аккаунте нельзя: убранное здесь остаётся в снимке, иначе следующая сверка вернёт его как новое.
+        val failedRemoves = if (canWrite) mutableSetOf() else plan.pushRemove.toMutableSet()
+        if (canWrite) {
             plan.pushAdd.forEach { v -> if (runCatching { yt.addToRemote(rid, v) }.isFailure) failedAdds += v }
             plan.pushRemove.forEach { v ->
                 val place = pulled.setVideoIds[v]
@@ -124,13 +132,13 @@ class AccountSync(private val app: AppState, private val yt: Yt) {
                             cur
                         } else {
                             val added = pulled.songs.filter { it.id in plan.pullAdd && cur.songs.none { s -> s.id == it.id } }.map { it.stored() }
-                            val kept = if (writeBack) cur.songs.filterNot { it.id in plan.pullRemove } else cur.songs
+                            // Убранное в аккаунте уходит и здесь, даже когда запись туда выключена: иначе лишнее копится навсегда.
+                            val kept = cur.songs.filterNot { it.id in plan.pullRemove }
                             val finalIds = (kept + added).map { it.id }.filterNot(LocalFiles::isLocal).toSet()
                             cur.copy(
                                 songs = kept + added,
                                 editable = pulled.editable,
-                                // Без записи в аккаунт локальные правки остаются «несверенными»: база не двигается.
-                                base = if (writeBack) ((finalIds - failedAdds) + failedRemoves).toList() else cur.base,
+                                base = SyncMerge.nextBase(base, localSet, remoteSet, finalIds, failedAdds, failedRemoves).toList(),
                                 syncedAt = now(),
                                 cover = pulled.cover ?: cur.cover,
                             )
@@ -149,8 +157,8 @@ class AccountSync(private val app: AppState, private val yt: Yt) {
         val plan = SyncMerge.plan(base, local, remote, pulled.complete)
 
         val writeBack = app.st.syncPlaylists
-        val failedPush = mutableSetOf<String>()
-        val failedRemove = mutableSetOf<String>()
+        val failedPush = if (writeBack) mutableSetOf() else plan.pushAdd.toMutableSet()
+        val failedRemove = if (writeBack) mutableSetOf() else plan.pushRemove.toMutableSet()
         val toPush = plan.pushAdd.toList()
         if (writeBack) toPush.take(PUSH_LIKES_PER_RUN).forEach { if (runCatching { yt.like(it, true) }.isFailure) failedPush += it }
         if (writeBack) toPush.drop(PUSH_LIKES_PER_RUN).forEach { failedPush += it }
@@ -159,9 +167,9 @@ class AccountSync(private val app: AppState, private val yt: Yt) {
         app.update { l ->
             val stamp = now()
             val fresh = pulled.items.filter { it.id in plan.pullAdd && l.liked.none { s -> s.id == it.id } }.map { it.stored() }
-            val kept = if (writeBack) l.liked.filterNot { it.id in plan.pullRemove } else l.liked
+            val kept = l.liked.filterNot { it.id in plan.pullRemove }
             val liked = fresh + kept
-            l.copy(liked = liked, likesBase = if (writeBack) ((liked.map { it.id }.filterNot(LocalFiles::isLocal).toSet() - failedPush) + failedRemove).toList() else l.likesBase)
+            l.copy(liked = liked, likesBase = SyncMerge.nextBase(base, local, remote, liked.map { it.id }.filterNot(LocalFiles::isLocal).toSet(), failedPush, failedRemove).toList())
         }
     }
 

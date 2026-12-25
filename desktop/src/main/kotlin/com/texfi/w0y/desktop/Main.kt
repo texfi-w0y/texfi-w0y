@@ -32,9 +32,26 @@ fun main(args: Array<String>) {
     }
     // `w0y --do play_pause` — команда уже запущенному приложению (для горячих клавиш окружения).
     if (Control.sendIfRequested(args)) return
+    // Тяжёлое грузится рядом, пока открывается окно: файл медиатеки и библиотека звука.
+    val store = Store()
+    val library = java.util.concurrent.CompletableFuture.supplyAsync { store.load() }
+    kotlin.concurrent.thread(isDaemon = true, name = "warmup") { LibMpv.available() }
+    // Строки интерфейса разбираются из XML: пусть это случится до того, как их попросит первый кадр.
+    kotlin.concurrent.thread(isDaemon = true, name = "strings") {
+        com.texfi.w0y.desktop.i18n.Strings.load("en")
+        runCatching { com.texfi.w0y.desktop.i18n.Strings.load(library.join().settings.language.tag ?: java.util.Locale.getDefault().language.lowercase()) }
+    }
+    val training = "--train" in args
+    // Обложкам хватает 40 МБ в памяти (это сотни штук), остальное лежит на диске и переживает перезапуск.
+    coil3.SingletonImageLoader.setSafe { context ->
+        coil3.ImageLoader.Builder(context)
+            .memoryCache { coil3.memory.MemoryCache.Builder().maxSizeBytes(40L * 1024 * 1024).build() }
+            .diskCache { coil3.disk.DiskCache.Builder().directory(okio.Path.Companion.run { Platform.dataDir().resolve("covers").toString().toPath() }).maxSizeBytes(150L * 1024 * 1024).build() }
+            .build()
+    }
     application {
         val scope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
-        val app = remember { AppState(scope, Yt(), Store()).also { it.start() } }
+        val app = remember { AppState(scope, Yt(), store, library.join()).also { it.start(later = true) } }
         LaunchedEffect(Unit) { if (Platform.isWindows) WinMediaKeys.start(app) }
         val state = rememberWindowState(size = DpSize(1180.dp, 760.dp))
         var visible by remember { mutableStateOf(true) }
@@ -53,7 +70,8 @@ fun main(args: Array<String>) {
             state.placement = if (Actions.fullscreen) WindowPlacement.Fullscreen else WindowPlacement.Floating
         }
         // Трей: окно можно убрать, не останавливая музыку; управление — из меню значка.
-        if (trayOn) {
+        var shown by remember { mutableStateOf(false) }
+        if (trayOn && shown) {
             Tray(
                 icon = painterResource(AppIcons.resource(ThemeState.appIcon)),
                 tooltip = "w0y",
@@ -102,6 +120,23 @@ fun main(args: Array<String>) {
             state = state,
         ) {
             // Масштаб интерфейса: всё окно крупнее или мельче, шрифты вместе с размерами.
+            LaunchedEffect(Unit) {
+                androidx.compose.runtime.withFrameNanos {}
+                androidx.compose.runtime.withFrameNanos {}
+                if (System.getenv("W0Y_TIMING") != null) println("первый кадр: ${System.currentTimeMillis() - ProcessHandle.current().info().startInstant().get().toEpochMilli()} мс")
+                kotlinx.coroutines.withContext(Dispatchers.IO) { LibMpv.available() }
+                app.wake()
+                shown = true
+                // Прогон для архива классов: окно, главная, поиск, раскрытый плеер, выход (см. installer/cds.sh).
+                if (training) {
+                    kotlinx.coroutines.delay(3000)
+                    listOf(Screen.Liked, Screen.Library, Screen.Search, Screen.Settings, Screen.Home).forEach { app.tab(it); kotlinx.coroutines.delay(350) }
+                    Now.open = true
+                    kotlinx.coroutines.delay(500)
+                    Actions.quit()
+                }
+            }
+            LaunchedEffect(ThemeState.mode, C.isLight) { WindowLook.apply(window) }
             val density = LocalDensity.current
             val scale = app.st.uiScale.coerceIn(0.7f, 2f)
             CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {

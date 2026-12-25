@@ -548,7 +548,7 @@ fun HistoryScreen(app: AppState) {
 }
 
 /** «3:47» или «1:02:10» → секунды; не разобралось — 0. */
-private fun parseDuration(text: String?): Int {
+internal fun parseDuration(text: String?): Int {
     val parts = text?.split(':')?.mapNotNull { it.trim().toIntOrNull() } ?: return 0
     return parts.fold(0) { acc, n -> acc * 60 + n }
 }

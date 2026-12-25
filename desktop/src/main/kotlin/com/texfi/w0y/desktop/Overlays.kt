@@ -109,7 +109,7 @@ fun currentLine(lyrics: Lyrics?, positionSec: Double, delayMs: Int = 0): String?
 
 @Composable
 fun Overlays(app: AppState) {
-    if (!app.st.welcomeSeen) {
+    if (!app.st.welcomeSeen && !Look.almost) {
         WelcomeOverlay(app)
         return
     }
@@ -422,6 +422,15 @@ private fun StyleCard(s: UiStyle, selected: Boolean, modifier: Modifier, onClick
 @Composable
 fun ChoiceChip(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val shape = RoundedCornerShape(if (Look.hair) 3.dp else if (Look.smooth) 50.dp else 4.dp)
+    if (Look.almost) {
+        val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        val on by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, androidx.compose.animation.core.tween(Motion.ms(120), easing = EaseOut))
+        Box(
+            Modifier.pressScale(source, 0.94f).clip(shape).background(C.Text.copy(alpha = on)).border(1.dp, C.Border.copy(alpha = C.Border.alpha * (1f - on)), shape)
+                .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
+        ) { Txt(plain(text), color = androidx.compose.ui.graphics.lerp(if (enabled) C.Text else C.Muted, C.Background, on), size = 13, weight = FontWeight.Medium) }
+        return
+    }
     Box(
         Modifier.clip(shape).background(if (selected) C.Blue else C.SurfaceHigh)
             .border(if (Look.smooth) 0.dp else 2.dp, if (selected) C.BlueDeep else C.Border, shape)
