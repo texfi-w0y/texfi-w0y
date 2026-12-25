@@ -49,11 +49,18 @@ class MainActivity : ComponentActivity() {
         playerConnection.connect()
         // Без разрешения Android 13+ просто не покажет медиа-уведомление —
         // музыка играть будет, а управлять ею с шторки не выйдет.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        if (!BuildConfig.TV && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         setContent {
             val shellViewModel: ShellViewModel = hiltViewModel()
+            // Телевизор: свой интерфейс под пульт, всегда тёмный. В телефонную сборку он не попадает.
+            if (BuildConfig.TV) {
+                W0yTheme(mode = com.texfi.w0y.data.ThemeMode.DARK, accent = com.texfi.w0y.data.Accent.BLUE, style = com.texfi.w0y.data.UiStyle.ISLAND) {
+                    com.texfi.w0y.ui.tv.TvShell(shellViewModel)
+                }
+                return@setContent
+            }
             val theme by shellViewModel.theme.collectAsStateWithLifecycle()
             val accent by shellViewModel.accent.collectAsStateWithLifecycle()
             val customAccent by shellViewModel.customAccent.collectAsStateWithLifecycle()

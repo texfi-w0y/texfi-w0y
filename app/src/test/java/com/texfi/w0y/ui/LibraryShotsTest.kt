@@ -78,6 +78,58 @@ class LibraryShotsTest {
         shot("likes")
     }
 
+    private fun many(n: Int) = List(n) { i -> songs[i % songs.size].let { it.copy(id = "m$i", title = it.title, thumbnailUrl = "https://example.com/$i.jpg") } }
+
+    @Test
+    fun historyPage() {
+        val list = many(18)
+        val now = System.currentTimeMillis()
+        val times = list.mapIndexed { i, s -> s.id to now - i * 5 * 3_600_000L }.toMap()
+        show { com.texfi.w0y.ui.screens.HistoryPageContent(list, times, {}, { _, _ -> }, {}, {}) }
+        shot("history-new")
+    }
+
+    @Test
+    fun downloadsPage() {
+        val list = many(8)
+        val going = List(2) { songs[it].copy(id = "q$it") }
+        show {
+            com.texfi.w0y.ui.screens.DownloadsPageContent(
+                songs = list, queued = going, failed = listOf(songs[3].copy(id = "bad")), reasons = mapOf("bad" to "NETWORK"),
+                progress = mapOf("q0" to com.texfi.w0y.playback.DownloadProgress("q0", 42f, com.texfi.w0y.playback.DownloadState.RUNNING, 812_000, 9_000)),
+                usedMb = 128, exportLabel = "Сохранить в музыку", exporting = false, exportStatus = null, folderName = "Музыка/w0y music",
+                onFolder = {}, onBack = {}, onPlay = { _, _ -> }, onExport = {}, onRedownload = {}, onDelete = {}, onDismissFailure = {},
+            )
+        }
+        shot("downloads-new")
+    }
+
+    @Test
+    fun libraryTiles() {
+        val list = many(40)
+        fun tile(g: HairGlyph, l: String, n: Int, c: List<com.texfi.w0y.data.SongItem>) = com.texfi.w0y.ui.screens.IslandTile(g, l, n, com.texfi.w0y.ui.screens.recentCovers(c)) {}
+        show {
+            Box(Modifier.padding(18.dp)) {
+                com.texfi.w0y.ui.screens.IslandLibraryGrid(
+                    listOf(tile(HairGlyph.HEART, "Лайки", 40, list), tile(HairGlyph.TIMER, "История", 139, list.drop(5)), tile(HairGlyph.DOWNLOAD, "Скачано", 68, list.drop(9)), tile(HairGlyph.FOLDER, "Мои файлы", 0, emptyList())),
+                    "Итоги", "5 ч, неделя", null, {},
+                )
+            }
+        }
+        shot("library-tiles")
+    }
+
+    @Test
+    fun whatsNew() {
+        show {
+            com.texfi.w0y.ui.shell.WhatsNewPage(
+                whatsNew = com.texfi.w0y.data.WhatsNew("0.0.4 beta-7", ""), choices = emptyList(), prefs = null, onChoice = { _, _ -> },
+                offerAlmost = false, onOfferAnswered = {}, onClose = {}, news = com.texfi.w0y.data.ReleaseNews.of(20),
+            )
+        }
+        shot("whats-new")
+    }
+
     @Test
     fun stats() {
         val stats =

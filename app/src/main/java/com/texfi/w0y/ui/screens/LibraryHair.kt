@@ -237,15 +237,15 @@ internal fun HairLibraryRoot(viewModel: LibraryViewModel, onOpenLogin: () -> Uni
                     val minutes = (week?.listenedMs ?: 0L) / 60_000L
                     IslandLibraryGrid(
                         tiles = listOf(
-                            IslandTile(HairGlyph.HEART, stringResource(R.string.library_likes), liked.size) { viewModel.open(LibraryRoute.Liked) },
-                            IslandTile(HairGlyph.TIMER, stringResource(R.string.library_history), recent.size) { viewModel.open(LibraryRoute.History) },
-                            IslandTile(HairGlyph.DOWNLOAD, stringResource(R.string.library_downloaded), downloaded.size) { viewModel.open(LibraryRoute.Downloads) },
-                            IslandTile(HairGlyph.FOLDER, stringResource(R.string.lm_card), files.size) { viewModel.open(LibraryRoute.Files) },
+                            IslandTile(HairGlyph.HEART, sentence(stringResource(R.string.library_likes)), liked.size, recentCovers(liked)) { viewModel.open(LibraryRoute.Liked) },
+                            IslandTile(HairGlyph.TIMER, sentence(stringResource(R.string.library_history)), recent.size, recentCovers(recent)) { viewModel.open(LibraryRoute.History) },
+                            IslandTile(HairGlyph.DOWNLOAD, sentence(stringResource(R.string.library_downloaded)), downloaded.size, recentCovers(downloaded)) { viewModel.open(LibraryRoute.Downloads) },
+                            IslandTile(HairGlyph.FOLDER, stringResource(R.string.lm_card), files.size, recentCovers(files)) { viewModel.open(LibraryRoute.Files) },
                         ),
                         statsLabel = stringResource(R.string.library_stats).lowercase().replaceFirstChar { it.uppercase() },
                         weekLabel = week?.let {
                             val amount = if (hours >= 1) "$hours ${stringResource(R.string.island_unit_hours)}" else "$minutes ${stringResource(R.string.island_unit_minutes)}"
-                            "$amount · ${stringResource(R.string.island_week)}"
+                            "$amount, ${stringResource(R.string.island_week)}"
                         },
                         week = week,
                         onStats = { viewModel.open(LibraryRoute.Stats) },

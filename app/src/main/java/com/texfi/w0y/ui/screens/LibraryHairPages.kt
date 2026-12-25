@@ -168,21 +168,15 @@ internal object HistoryDays {
     data class Day(val day: LocalDate?, val songs: List<SongItem>)
 
     fun group(songs: List<SongItem>, times: Map<String, Long>, zone: ZoneId): List<Day> {
-        val out = ArrayList<Day>()
-        var current: LocalDate? = null
-        var bucket = ArrayList<SongItem>()
-        var started = false
-        for (song in songs) {
+        // Один день один раз: запись без времени или из другого дня посреди списка раньше делила день
+        // надвое, и страница падала на двух одинаковых заголовках.
+        val byDay = LinkedHashMap<LocalDate?, ArrayList<SongItem>>()
+        for (song in songs.distinctBy { it.id }) {
             val day = times[song.id]?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
-            if (started && day != current) {
-                out += Day(current, bucket)
-                bucket = ArrayList()
-            }
-            current = day
-            started = true
-            bucket += song
+            byDay.getOrPut(day) { ArrayList() } += song
         }
-        if (started) out += Day(current, bucket)
-        return out
+        // Без времени всегда в конце: «Раньше».
+        val dated = byDay.filterKeys { it != null }.map { (day, list) -> Day(day, list) }
+        return dated + listOfNotNull(byDay[null]?.let { Day(null, it) })
     }
 }

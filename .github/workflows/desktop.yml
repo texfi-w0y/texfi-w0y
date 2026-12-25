@@ -63,6 +63,7 @@ jobs:
           cp -r desktop/build/compose/binaries/main/app/w0y "$P/w0y"
           cp -r desktop/src/main/resources/icons "$P/icons"
           cp desktop/install-prebuilt.sh "$P/install.sh"
+          cp desktop/installer/cds.sh "$P/cds.sh"
           cp THIRD_PARTY_LICENSES.md LICENSE "$P/"
           tar -czf out/w0y-linux-x86_64.tar.gz "$P"
           # AppImage с libmpv внутри. Если не вышло, архив выше всё равно остаётся (там libmpv берётся из системы).

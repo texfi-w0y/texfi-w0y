@@ -51,11 +51,14 @@ data class WhatsNew(val label: String, val notes: String)
 
 /** Версии вида «v0.0.3-beta-2»: разбор и порядок. Суффиксы сборок (-debug, -bench) отбрасываются. */
 object UpdateVersion {
+    /** Релизы для телевизора лежат отдельно, с тегом «tv-v0.0.4-beta-7»: телефон берёт первый APK из последнего релиза. */
+    const val TV_PREFIX = "tv-"
+
     private val pattern = Regex("""^v?(\d+)\.(\d+)\.(\d+)(?:-beta-?(\d+))?""")
 
     /** Ключ порядка: major, minor, patch, стадия. Релиз без beta старше любой беты той же версии. */
     fun key(version: String): List<Int>? {
-        val m = pattern.find(version.trim()) ?: return null
+        val m = pattern.find(version.trim().removePrefix(TV_PREFIX)) ?: return null
         val (a, b, c, beta) = m.destructured
         return listOf(a.toInt(), b.toInt(), c.toInt(), if (beta.isEmpty()) Int.MAX_VALUE else beta.toInt())
     }
@@ -70,7 +73,7 @@ object UpdateVersion {
         return false
     }
 
-    fun label(tag: String): String = tag.removePrefix("v").replaceFirst("-beta", " beta")
+    fun label(tag: String): String = tag.removePrefix(TV_PREFIX).removePrefix("v").replaceFirst("-beta", " beta")
 
     /** Тег релиза, которому соответствует эта сборка. */
     fun tagOf(versionName: String): String = "v" + (pattern.find(versionName)?.value?.removePrefix("v") ?: versionName)
@@ -106,6 +109,15 @@ object UpdateParsing {
                 sha256 = (apk["digest"] as? JsonPrimitive)?.contentOrNull?.removePrefix("sha256:")?.lowercase()?.takeIf { it.length == 64 },
                 sumsUrl = sums?.url(),
             )
+        }.getOrNull()
+
+    /** Свежий релиз для телевизора из списка релизов; null, если его там нет. */
+    fun latestTv(list: String): UpdateInfo? =
+        runCatching {
+            (Json.parseToJsonElement(list) as JsonArray)
+                .mapNotNull { parseRelease(it.toString()) }
+                .filter { it.tag.startsWith(UpdateVersion.TV_PREFIX) }
+                .maxWithOrNull { a, b -> if (UpdateVersion.isNewer(a.tag, b.tag)) 1 else if (UpdateVersion.isNewer(b.tag, a.tag)) -1 else 0 }
         }.getOrNull()
 
     /** Название релиза и описание — для «Что нового» (запрос по тегу). */

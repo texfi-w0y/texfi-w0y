@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Замеры w0y на подключённом телефоне (сборка bench: ./gradlew assembleBench,
-# adb install -r app/build/outputs/apk/bench/app-bench.apk).
+# Замеры w0y на подключённом телефоне (сборка bench: ./gradlew assembleMobileBench,
+# adb install -r app/build/outputs/apk/mobile/bench/app-mobile-bench.apk).
 #
 #   tools/bench.sh            холодный старт x10, джанк на скролле главной, память
 #
@@ -45,4 +45,4 @@ echo "== память (PSS, КБ)"
 $ADB shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|TOTAL:|Native Heap|Java Heap" | head -4
 
 echo "== размер APK"
-ls -l "$(dirname "$0")/../app/build/outputs/apk/bench/app-bench.apk" 2>/dev/null | awk '{print $5 " байт"}'
+ls -l "$(dirname "$0")/../app/build/outputs/apk/mobile/bench/app-mobile-bench.apk" 2>/dev/null | awk '{print $5 " байт"}'

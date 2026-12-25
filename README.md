@@ -136,7 +136,7 @@ list is in [docs/PRIVACY.md](docs/PRIVACY.md).
 ## Build
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug
+./gradlew testMobileDebugUnitTest assembleMobileDebug
 ```
 
 JDK 21 and the Android SDK (compileSdk 37) are required; put the SDK path into

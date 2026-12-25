@@ -999,7 +999,7 @@
     <string name="update_dialog_hint">If you pick Later, the update stays in Settings → App.</string>
     <string name="whatsnew_dialog_label">What\'s new</string>
     <string name="whatsnew_ok">Got it</string>
-    <string name="whatsnew_headline">Something new</string>
+    <string name="whatsnew_headline">On every screen</string>
     <string name="whatsnew_ok_almost">Got it</string>
     <string name="whatsnew_next_almost">Next</string>
 
@@ -1165,4 +1165,34 @@
     <string name="viz_almost_string">String</string>
     <string name="viz_almost_loop">Pulse</string>
     <string name="lyrics_source_file">From the file</string>
+    <string name="collection_filter">Find in this list</string>
+    <string name="collection_nothing">Nothing here matches.</string>
+    <string name="collection_download_all">Download all</string>
+    <string name="liked_empty">Tap the heart on a track and it will be here.</string>
+    <string name="history_empty">Tracks you play will show up here, day by day.</string>
+    <string name="downloads_active">Downloading</string>
+    <string name="downloads_waiting">Waiting in line</string>
+    <string name="downloads_paused">Paused</string>
+    <string name="downloads_speed">%1$d%%, %2$s/s, %3$s left</string>
+    <string name="tv_quick">Quick picks</string>
+    <string name="tv_recent">Recently played</string>
+    <string name="tv_often">You play these a lot</string>
+    <string name="tv_discover">New for you</string>
+    <string name="tv_no_network">YouTube Music did not answer. Check the internet connection.</string>
+    <string name="tv_play">Play</string>
+    <string name="tv_pause">Pause</string>
+    <string name="tv_next">Next</string>
+    <string name="tv_previous">Previous</string>
+    <string name="tv_queue">Queue</string>
+    <string name="tv_seek">Position in the track</string>
+    <string name="news7_desktop">A new version for your computer</string>
+    <string name="news7_desktop_text">w0y for Windows, macOS and Linux is rebuilt for a big screen. Get it on GitHub, next to this update.</string>
+    <string name="news7_tv">w0y for your TV</string>
+    <string name="news7_tv_text">A separate app for Android TV and Google TV. You drive it with the remote.</string>
+    <string name="news7_library">New library pages</string>
+    <string name="news7_library_text">Likes, History, Downloaded and My files are redrawn: a pile of covers, search inside the list, and they all play the same way.</string>
+    <string name="news7_downloads">Downloads in progress</string>
+    <string name="news7_downloads_text">You can see what is downloading, how fast and how long is left, and cancel any track.</string>
+    <string name="news7_fixes">Fixed</string>
+    <string name="news7_fixes_text">History no longer crashes and now keeps 300 tracks. Tracks you removed in YouTube Music leave the app too.</string>
 </resources>

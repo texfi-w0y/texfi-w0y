@@ -87,6 +87,8 @@ fun WhatsNewPage(
     /** Предложение показано и отвечено (как угодно): больше не спрашивать. Стиль ставит сам переход. */
     onOfferAnswered: () -> Unit,
     onClose: () -> Unit,
+    /** Новинки этой версии на языке человека; пусто: описание релиза с GitHub. */
+    news: List<com.texfi.w0y.data.NewsLine> = com.texfi.w0y.data.ReleaseNews.of(com.texfi.w0y.BuildConfig.VERSION_CODE),
 ) {
     val colors = LocalW0yColors.current
     val scope = rememberCoroutineScope()
@@ -141,7 +143,7 @@ fun WhatsNewPage(
                     .graphicsLayer { translationY = (1f - enter.value) * 24.dp.toPx() },
             ) {
                 when (shown) {
-                    NotePage.NOTES -> NotesStep(whatsNew)
+                    NotePage.NOTES -> NotesStep(whatsNew, news)
                     NotePage.CHOICES -> ChoicesStep(choices, prefs, onChoice)
                     NotePage.ALMOST -> AlmostStep()
                 }
@@ -197,7 +199,7 @@ fun WhatsNewPage(
 private enum class NotePage { NOTES, CHOICES, ALMOST }
 
 @Composable
-private fun NotesStep(whatsNew: WhatsNew) {
+private fun NotesStep(whatsNew: WhatsNew, news: List<com.texfi.w0y.data.NewsLine>) {
     val colors = LocalW0yColors.current
     Spacer(Modifier.height(12.dp))
     UpdateBanner(Modifier.fillMaxWidth().height(BANNER_HEIGHT).riseIn(0))
@@ -206,7 +208,8 @@ private fun NotesStep(whatsNew: WhatsNew) {
     Spacer(Modifier.height(4.dp))
     Text(stringResource(R.string.whatsnew_headline), Modifier.riseIn(0), style = headline(), color = colors.text)
     Spacer(Modifier.height(26.dp))
-    val lines = remember(whatsNew.notes) { featureLines(whatsNew.notes) }
+    val fromGitHub = remember(whatsNew.notes) { featureLines(whatsNew.notes) }
+    val lines = if (news.isEmpty()) fromGitHub else news.map { stringResource(it.title) to stringResource(it.text) }
     lines.forEachIndexed { i, (title, text) ->
         Column(Modifier.fillMaxWidth().padding(bottom = 20.dp).riseIn(i + 1, 12.dp)) {
             if (title != null) {

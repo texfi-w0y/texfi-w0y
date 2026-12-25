@@ -101,8 +101,8 @@ fun LocalFilesList(viewModel: LibraryViewModel) {
             } else {
                 LocalFileEditor(song = live, onSave = save, onRemove = remove, onClose = { editing = null })
             }
-        } else if (heroPages(viewModel)) {
-            FilesHeroPage(songs, importing, result, viewModel, onAdd = { if (importing == null) picker.launch(arrayOf("audio/*")) }, onEdit = { editing = it })
+        } else if (com.texfi.w0y.ui.theme.isIsland) {
+            FilesPage(songs, viewModel, onAdd = { if (importing == null) picker.launch(arrayOf("audio/*")) }, onEdit = { editing = it }, importing = importing != null) { ImportBanner(importing, result) }
         } else {
             Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
                 ScreenTitle(title = stringResource(R.string.lm_card).lowercase(), onBack = viewModel::back, horizontalPadding = 0.dp) {
@@ -162,58 +162,6 @@ fun LocalFilesList(viewModel: LibraryViewModel) {
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-/** «Мои файлы» в Hairline New: шапка подборки с обложкой-нотой, «+» вверху, ниже файлы. */
-@Composable
-private fun FilesHeroPage(
-    songs: List<SongItem>,
-    importing: Pair<Int, Int>?,
-    result: Pair<Int, Int>?,
-    viewModel: LibraryViewModel,
-    onAdd: () -> Unit,
-    onEdit: (SongItem) -> Unit,
-) {
-    val colors = LocalW0yColors.current
-    val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    val minutes = remember(songs) { songs.sumOf { durationSeconds(it.durationText) } / 60 }
-    LazyColumn(
-        state = list,
-        modifier = Modifier.fillMaxSize().statusScrim(list, true).padding(horizontal = 18.dp),
-        contentPadding = com.texfi.w0y.ui.components.bottomContentPadding(),
-    ) {
-        item(key = "hero") {
-            IslandCollectionHero(
-                title = stringResource(R.string.lm_card),
-                kind = stringResource(R.string.island_kind_collection),
-                owner = if (songs.isNotEmpty()) "$minutes " + stringResource(R.string.stat_minutes) else null,
-                note = null,
-                coverUrl = null,
-                songs = songs,
-                onBack = viewModel::back,
-                onPlay = { viewModel.playCollection(songs, 0) },
-                onShuffle = { viewModel.playCollection(songs.shuffled(), 0) },
-                onDownload = null,
-                coverGlyph = com.texfi.w0y.ui.icons.HairGlyph.NOTE,
-                topActions = { HeroCircle(com.texfi.w0y.ui.icons.HairGlyph.PLUS, stringResource(R.string.lm_add), onAdd) },
-                modifier = Modifier.bleed(18.dp),
-            )
-        }
-        item(key = "import") { ImportBanner(importing, result) }
-        if (songs.isEmpty() && importing == null) {
-            item(key = "drop") { HairDropCard(onClick = onAdd) }
-        }
-        itemsIndexed(songs, key = { _, it -> it.id }) { _, song ->
-            Box(Modifier.animateItem()) {
-                SongRow(
-                    song = song,
-                    onClick = { viewModel.play(listOf(song), 0) },
-                    onLongClick = { onEdit(song) },
-                    actions = { com.texfi.w0y.ui.components.HairIconButton(com.texfi.w0y.ui.icons.HairGlyph.SLIDERS, stringResource(R.string.lm_edit), { onEdit(song) }) },
-                )
             }
         }
     }

@@ -63,22 +63,33 @@ jobs:
       # например, вид, недопустимый в виджете (RemoteViews принимает лишь
       # известный ей список классов, и обычный View в него не входит).
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --no-daemon
+        run: ./gradlew testMobileDebugUnitTest --no-daemon
+
+      # Снимки экранов из тестов: посмотреть на вид без телефона.
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        with:
+          name: screens
+          path: app/build/library-shots
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Lint
-        run: ./gradlew lintDebug --no-daemon
+        run: ./gradlew lintMobileDebug lintTvDebug --no-daemon
 
       - name: Build release APK
         env:
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEY_ALIAS: texfi
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleMobileRelease assembleTvRelease --no-daemon
 
       - name: Collect APK
         run: |
-          mkdir -p out
-          cp app/build/outputs/apk/release/app-release*.apk out/TexFi-w0y-android.apk
+          mkdir -p out out-tv
+          cp app/build/outputs/apk/mobile/release/app-mobile-release*.apk out/TexFi-w0y-android.apk
+          cp app/build/outputs/apk/tv/release/app-tv-release*.apk out-tv/w0y-android-tv.apk
 
       # ПК-версия (Windows и Linux) собирается отдельным workflow desktop.yml и прикрепляется к этому же релизу.
 
@@ -90,6 +101,7 @@ jobs:
           TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           (cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          (cd out-tv && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
           # v0.0.1-beta-1 → «v0.0.1 beta-1»
           echo "RELEASE_NAME=${TAG/-beta/ beta}" >> "$GITHUB_ENV"
 
@@ -103,7 +115,9 @@ jobs:
         continue-on-error: true
         with:
           name: texfi-w0y-android
-          path: out/TexFi-w0y-android.apk
+          path: |
+            out/TexFi-w0y-android.apk
+            out-tv/w0y-android-tv.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -129,3 +143,20 @@ jobs:
           prerelease: false
           make_latest: true
           files: out/*
+
+      # APK для телевизора: отдельный релиз с тегом tv-…, не «последний». Обновление внутри телефонного
+      # приложения берёт из последнего релиза первый APK, и двух APK там быть не должно.
+      - name: Create TV release
+        if: >-
+          startsWith(github.ref, 'refs/tags/v') ||
+          (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tv-${{ inputs.release_tag || github.ref_name }}
+          name: ${{ env.RELEASE_NAME }} for Android TV
+          target_commitish: ${{ github.sha }}
+          body_path: docs/RELEASE_NOTES_TV.md
+          generate_release_notes: false
+          prerelease: false
+          make_latest: false
+          files: out-tv/*

@@ -999,7 +999,7 @@
     <string name="update_dialog_hint">Jeśli wybierzesz „Później”, aktualizacja zostanie w Ustawienia → Aplikacja.</string>
     <string name="whatsnew_dialog_label">Co nowego</string>
     <string name="whatsnew_ok">Rozumiem</string>
-    <string name="whatsnew_headline">Coś nowego</string>
+    <string name="whatsnew_headline">Na każdym ekranie</string>
     <string name="whatsnew_ok_almost">Rozumiem</string>
     <string name="whatsnew_next_almost">Dalej</string>
 
@@ -1165,4 +1165,34 @@
     <string name="viz_almost_string">Linia</string>
     <string name="viz_almost_loop">Puls</string>
     <string name="lyrics_source_file">Z pliku</string>
+    <string name="collection_filter">Znajdź na liście</string>
+    <string name="collection_nothing">Nic tu nie pasuje.</string>
+    <string name="collection_download_all">Pobierz wszystko</string>
+    <string name="liked_empty">Dotknij serca przy utworze, a pojawi się tutaj.</string>
+    <string name="history_empty">Tu pojawi się to, czego słuchasz, dzień po dniu.</string>
+    <string name="downloads_active">Pobierane</string>
+    <string name="downloads_waiting">Czeka w kolejce</string>
+    <string name="downloads_paused">Wstrzymane</string>
+    <string name="downloads_speed">%1$d%%, %2$s/s, zostało %3$s</string>
+    <string name="tv_quick">Szybki wybór</string>
+    <string name="tv_recent">Ostatnio odtwarzane</string>
+    <string name="tv_often">Słuchasz często</string>
+    <string name="tv_discover">Nowe dla ciebie</string>
+    <string name="tv_no_network">YouTube Music nie odpowiada. Sprawdź internet.</string>
+    <string name="tv_play">Odtwórz</string>
+    <string name="tv_pause">Pauza</string>
+    <string name="tv_next">Następny</string>
+    <string name="tv_previous">Poprzedni</string>
+    <string name="tv_queue">Kolejka</string>
+    <string name="tv_seek">Miejsce w utworze</string>
+    <string name="news7_desktop">Nowa wersja na komputer</string>
+    <string name="news7_desktop_text">w0y dla Windows, macOS i Linuksa zbudowane od nowa pod duży ekran. Znajdziesz je na GitHubie, obok tej aktualizacji.</string>
+    <string name="news7_tv">w0y na telewizor</string>
+    <string name="news7_tv_text">Osobna aplikacja na Android TV i Google TV. Obsługujesz ją pilotem.</string>
+    <string name="news7_library">Nowe strony w bibliotece</string>
+    <string name="news7_library_text">Polubione, Historia, Pobrane i Moje pliki narysowane od nowa: stos okładek, szukanie na liście, wszystko włączasz tak samo.</string>
+    <string name="news7_downloads">Widać, co się pobiera</string>
+    <string name="news7_downloads_text">Przy każdym utworze widać, ile już pobrano i ile zostało. Każdy możesz anulować.</string>
+    <string name="news7_fixes">Naprawione</string>
+    <string name="news7_fixes_text">Historia już się nie wysypuje i pamięta 300 utworów. To, co usuniesz w YouTube Music, znika też z aplikacji.</string>
 </resources>

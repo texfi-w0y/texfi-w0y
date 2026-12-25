@@ -96,7 +96,7 @@ internal fun IslandLibraryHeader(title: String, avatar: String?, avatarLabel: St
     }
 }
 
-internal class IslandTile(val glyph: HairGlyph, val label: String, val count: Int?, val onClick: () -> Unit)
+internal class IslandTile(val glyph: HairGlyph, val label: String, val count: Int, val covers: List<String>, val onClick: () -> Unit)
 
 /**
  * Библиотека одной матовой панелью: плитки 2×2 через тонкие линии, как таблица, снизу во
@@ -155,12 +155,14 @@ private fun IslandTileCell(tile: IslandTile, index: Int, modifier: Modifier) {
             .padding(horizontal = 16.dp, vertical = 16.dp)
             .hairStagger(index),
     ) {
-        // Значок чуть приподнимается под пальцем — плитка отвечает, а не просто темнеет.
-        HairIcon(tile.glyph, colors.text, Modifier.size(20.dp).padding(bottom = (2 * press).dp))
-        Spacer(Modifier.height(20.dp))
+        // Последние обложки стопкой: видно, что внутри. Под пальцем стопка приподнимается.
+        Box(Modifier.height(56.dp).graphicsLayer { translationY = -3.dp.toPx() * press }, contentAlignment = Alignment.CenterStart) {
+            if (tile.covers.isNotEmpty()) CoverPile(tile.covers, 48.dp) else HairIcon(tile.glyph, colors.text, Modifier.size(24.dp))
+        }
+        Spacer(Modifier.height(12.dp))
         Text(tile.label, style = MaterialTheme.typography.bodyLarge, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(2.dp))
-        Text(tile.count?.let { "%,d".format(it).replace(',', ' ') } ?: "—", style = HairLabelStyle, color = colors.textMuted, maxLines = 1)
+        Text("%,d".format(tile.count).replace(',', ' '), style = MaterialTheme.typography.bodyMedium, color = colors.textMuted, maxLines = 1)
     }
 }
 

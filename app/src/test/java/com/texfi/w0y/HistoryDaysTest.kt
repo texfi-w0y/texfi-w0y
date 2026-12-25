@@ -27,6 +27,26 @@ class HistoryDaysTest {
         assertEquals(listOf("d"), days[2].songs.map { it.id })
     }
 
+    /** Один день посреди списка дважды и трек без времени: страница падала на одинаковых ключах. */
+    @Test
+    fun everyDayOnlyOnce() {
+        val d1 = LocalDate.of(2026, 12, 24)
+        val d0 = d1.minusDays(1)
+        val songs = listOf("a", "x", "b", "c", "a").map(::song)
+        val times = mapOf("a" to at(d1, 20), "b" to at(d0, 9), "c" to at(d1, 8))
+        val days = HistoryDays.group(songs, times, zone)
+        assertEquals(listOf(d1, d0, null), days.map { it.day })
+        assertEquals(listOf("a", "c"), days[0].songs.map { it.id })
+        assertEquals(listOf("x"), days[2].songs.map { it.id })
+    }
+
+    @Test
+    fun filterLooksEverywhere() {
+        val songs = listOf(SongItem("1", "Blinding Lights", "The Weeknd"), SongItem("2", "overseas", "Ken Carson"))
+        assertEquals(listOf("1"), com.texfi.w0y.ui.screens.filterSongs(songs, " weeknd BLIND ").map { it.id })
+        assertEquals(2, com.texfi.w0y.ui.screens.filterSongs(songs, " ").size)
+    }
+
     @Test
     fun emptyHistoryHasNoDays() {
         assertEquals(0, HistoryDays.group(emptyList(), emptyMap(), zone).size)

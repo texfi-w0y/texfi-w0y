@@ -455,7 +455,7 @@ interface W0yDao {
         LIMIT :limit
         """,
     )
-    fun recentSongs(limit: Int = 50): Flow<List<SongEntity>>
+    fun recentSongs(limit: Int = 300): Flow<List<SongEntity>>
 
     /** Когда трек из истории играл последний раз и сколько раз всего — для групп по дням. */
     @Query(
@@ -467,7 +467,7 @@ interface W0yDao {
         LIMIT :limit
         """,
     )
-    fun recentPlayTimes(limit: Int = 50): Flow<List<RecentPlayRow>>
+    fun recentPlayTimes(limit: Int = 300): Flow<List<RecentPlayRow>>
 
     /**
      * Что слушается чаще всего. Сортировка вторым ключом по свежести:

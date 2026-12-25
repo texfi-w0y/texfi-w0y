@@ -33,5 +33,11 @@ Categories=AudioVideo;Audio;Player;
 StartupWMClass=com-texfi-w0y-desktop-MainKt
 DESKTOP
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+# Быстрый запуск: архив классов помнит полный путь, поэтому собирается уже на месте. На пару секунд
+# мелькнёт окно w0y. Не вышло: всё работает, просто открывается чуть дольше.
+if [ -f "$HERE/cds.sh" ]; then
+  echo "Готовлю быстрый запуск, окно w0y откроется и закроется само."
+  bash "$HERE/cds.sh" "$D/lib/app/w0y.cfg" "$D/bin/w0y" >/dev/null 2>&1 || true
+fi
 command -v mpv >/dev/null || echo "Внимание: mpv не найден — поставь его (например, sudo pacman -S mpv или sudo apt install mpv)."
 echo "Готово: запускай командой w0y или из меню приложений."

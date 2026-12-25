@@ -11,7 +11,8 @@ TMP="$(mktemp -d)"
 # Пути для JVM: на Windows нужен вид C:/..., а не /c/...
 native() { command -v cygpath >/dev/null && cygpath -m "$1" || echo "$1"; }
 find "$APP" -name '*.jar' -exec touch -t 202601010000.00 {} +
-cp "$CFG" "$TMP/orig.cfg"
+# Архив от прошлого места не годится: пути в нём полные.
+grep -v -e "-Xshare:" -e "SharedArchiveFile" "$CFG" > "$TMP/orig.cfg"
 restore() { cp "$TMP/orig.cfg" "$CFG"; }
 trap restore ERR
 export W0Y_AO=null

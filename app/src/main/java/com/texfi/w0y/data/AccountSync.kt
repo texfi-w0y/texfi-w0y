@@ -180,8 +180,9 @@ class AccountSync @Inject constructor(
 
         val plan = SyncMerge.plan(base, localSet, remoteSet, pulled.complete)
 
-        val failedAdds = mutableSetOf<String>()
         val canWrite = writeBack && pulled.editable
+        // Отправлять нельзя: добавленное здесь остаётся своим, а не считается пришедшим из аккаунта.
+        val failedAdds = if (canWrite) mutableSetOf() else plan.pushAdd.toMutableSet()
         // Убрать в аккаунте нельзя — убранное здесь остаётся в снимке, чтобы следующая сверка
         // не приняла его за добавленное в аккаунте и не вернула.
         val failedRemoves = if (canWrite) mutableSetOf() else plan.pushRemove.toMutableSet()
@@ -199,11 +200,9 @@ class AccountSync @Inject constructor(
         pulled.songs
             .filter { it.id in plan.pullAdd }
             .forEach { dao.addSongToPlaylist(playlist.id, SongEntity.from(it), stamp) }
-        if (writeBack) {
-            plan.pullRemove.forEach { dao.removeFromPlaylist(playlist.id, it) }
-        }
+        // Убранное в аккаунте уходит и отсюда, даже когда отправка выключена: иначе лишние треки копятся.
+        plan.pullRemove.forEach { dao.removeFromPlaylist(playlist.id, it) }
 
-        if (!writeBack) return
         val finalIds = dao.playlistSongIds(playlist.id).toSet()
         val newBase = SyncMerge.nextBase(base, localSet, remoteSet, finalIds, failedAdds, failedRemoves)
         dao.markSynced(playlist.id, pulled.editable, newBase.joinToString("\n"), stamp, pulled.cover)
@@ -247,18 +246,19 @@ class AccountSync @Inject constructor(
                 dao.setLiked(song.id, true, stamp - index * 1000L)
             }
         }
-        if (writeBack) {
-            plan.pullRemove.forEach { dao.setLiked(it, false, null) }
-        }
+        plan.pullRemove.forEach { dao.setLiked(it, false, null) }
 
-        if (!writeBack) return
         val failed = mutableSetOf<String>()
         val failedRemoves = mutableSetOf<String>()
+        if (!writeBack) {
+            failed += plan.pushAdd
+            failedRemoves += plan.pushRemove
+        }
         // Пачками: первая сверка может принести сотни лайков, остальное уйдёт при следующей.
-        val toPush = plan.pushAdd.toList()
+        val toPush = if (writeBack) plan.pushAdd.toList() else emptyList()
         toPush.take(PUSH_LIKES_PER_RUN).forEach { if (!remote.like(it, true)) failed += it }
         toPush.drop(PUSH_LIKES_PER_RUN).forEach { failed += it }
-        plan.pushRemove.forEach { if (!remote.like(it, false)) failedRemoves += it }
+        if (writeBack) plan.pushRemove.forEach { if (!remote.like(it, false)) failedRemoves += it }
 
         val finalLocal = dao.likedIds().toSet()
         account.setLikesBase(SyncMerge.nextBase(baseSet, localSet, remoteSet, finalLocal, failed, failedRemoves))

@@ -169,6 +169,8 @@ class LibraryViewModel @Inject constructor(
         library.recentTimes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
     val downloaded: StateFlow<List<SongItem>> =
         library.downloaded.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val downloading: StateFlow<List<SongItem>> =
+        library.downloading.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val isSignedIn: StateFlow<Boolean> =
         account.isSignedIn.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     val accountName: StateFlow<String?> =

@@ -93,10 +93,10 @@ fun LibraryScreen(
     val libPrefs by viewModel.prefs.collectAsStateWithLifecycle()
     // Плейлист в Hairline New: шапка с обложкой идёт под строку состояния до самого верха, отступ у неё свой.
     val fullBleed =
-        com.texfi.w0y.ui.theme.isIsland && libPrefs.playlistHero &&
+        com.texfi.w0y.ui.theme.isIsland &&
             (
-                route is LibraryRoute.Local || route is LibraryRoute.Remote || route == LibraryRoute.Liked ||
-                    route == LibraryRoute.History || route == LibraryRoute.Downloads || route == LibraryRoute.Files
+                libPrefs.playlistHero && (route is LibraryRoute.Local || route is LibraryRoute.Remote) ||
+                    route == LibraryRoute.Liked || route == LibraryRoute.History || route == LibraryRoute.Downloads || route == LibraryRoute.Files
             )
     Box(Modifier.fillMaxSize().then(if (fullBleed) Modifier else Modifier.statusBarsPadding())) {
     LibraryLayer(route, onOpenLogin, viewModel)
@@ -109,11 +109,12 @@ private fun LibraryLayer(route: LibraryRoute, onOpenLogin: () -> Unit, viewModel
         LibraryRoute.Root -> if (com.texfi.w0y.ui.theme.isHair) HairLibraryRoot(viewModel, onOpenLogin) else LibraryRoot(viewModel, onOpenLogin)
         is LibraryRoute.Local -> LocalPlaylist(current.playlistId, viewModel)
         is LibraryRoute.Remote -> RemotePlaylist(current, viewModel)
-        LibraryRoute.Liked -> SongList(stringResource(R.string.library_likes), viewModel.liked.collectAsStateWithLifecycle().value, viewModel, collection = true, glyph = com.texfi.w0y.ui.icons.HairGlyph.HEART)
+        LibraryRoute.Liked -> if (com.texfi.w0y.ui.theme.isIsland) LikedPage(viewModel) else SongList(stringResource(R.string.library_likes), viewModel.liked.collectAsStateWithLifecycle().value, viewModel, collection = true, glyph = com.texfi.w0y.ui.icons.HairGlyph.HEART)
         LibraryRoute.History ->
-            if (com.texfi.w0y.ui.theme.isHair) HairHistory(viewModel)
+            if (com.texfi.w0y.ui.theme.isIsland) HistoryPage(viewModel)
+            else if (com.texfi.w0y.ui.theme.isHair) HairHistory(viewModel)
             else SongList(stringResource(R.string.library_history), viewModel.recent.collectAsStateWithLifecycle().value, viewModel, onClear = viewModel::clearHistory)
-        LibraryRoute.Downloads -> DownloadsList(viewModel)
+        LibraryRoute.Downloads -> if (com.texfi.w0y.ui.theme.isIsland) DownloadsPage(viewModel) else DownloadsList(viewModel)
         LibraryRoute.Files -> LocalFilesList(viewModel)
         LibraryRoute.Stats -> StatsScreen(onBack = viewModel::back)
     }
@@ -863,7 +864,7 @@ private fun DownloadsList(viewModel: LibraryViewModel) {
 
 /** Отметка выбранного трека: квадрат в Pixel, круг в Smooth — форма из токенов. */
 @Composable
-private fun SelectMark(checked: Boolean) {
+internal fun SelectMark(checked: Boolean) {
     val colors = LocalW0yColors.current
     Box(
         Modifier
@@ -877,7 +878,7 @@ private fun SelectMark(checked: Boolean) {
     }
 }
 
-private fun formatEta(ms: Long): String {
+internal fun formatEta(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(1)
     return if (s >= 60) "${s / 60}:${(s % 60).toString().padStart(2, '0')}" else "0:${s.toString().padStart(2, '0')}"
 }
@@ -1243,7 +1244,7 @@ private fun RemotePlaylist(route: LibraryRoute.Remote, viewModel: LibraryViewMod
 }
 
 /** Имя выбранной папки из адреса SAF: «primary:Music/w0y» → «Music/w0y». */
-private fun folderName(tree: String): String? {
+internal fun folderName(tree: String): String? {
     if (tree.isBlank()) return null
     return runCatching {
         android.provider.DocumentsContract.getTreeDocumentId(android.net.Uri.parse(tree)).substringAfter(':').ifBlank { "/" }

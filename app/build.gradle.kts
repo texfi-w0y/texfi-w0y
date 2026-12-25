@@ -57,6 +57,20 @@ android {
         }
     }
 
+    // Телефон и телевизор: один код и одно имя пакета, разные интерфейс и манифест.
+    flavorDimensions += "device"
+    productFlavors {
+        create("mobile") {
+            dimension = "device"
+            isDefault = true
+            buildConfigField("boolean", "TV", "false")
+        }
+        create("tv") {
+            dimension = "device"
+            buildConfigField("boolean", "TV", "true")
+        }
+    }
+
     buildTypes {
         debug {
             // Отдельный applicationId, чтобы debug и релиз жили на телефоне

@@ -89,7 +89,7 @@ class UpdateManager @Inject constructor(
 
     private suspend fun fetchLatest(): UpdateState =
         withContext(Dispatchers.IO) {
-            val response = http.newCall(apiRequest("https://api.github.com/repos/${UpdateParsing.REPO}/releases/latest")).execute()
+            val response = http.newCall(apiRequest("https://api.github.com/repos/${UpdateParsing.REPO}/releases" + if (BuildConfig.TV) "?per_page=30" else "/latest")).execute()
             response.use {
                 prefs.edit().putLong(KEY_LAST_CHECK, clock()).apply()
                 when {
@@ -97,7 +97,7 @@ class UpdateManager @Inject constructor(
                     it.code == 403 || it.code == 429 -> UpdateState.Failed(UpdateState.Reason.RATE_LIMIT)
                     !it.isSuccessful -> UpdateState.Failed(UpdateState.Reason.SERVER)
                     else -> {
-                        val info = UpdateParsing.parseRelease(it.body.string())
+                        val info = it.body.string().let { body -> if (BuildConfig.TV) UpdateParsing.latestTv(body) else UpdateParsing.parseRelease(body) }
                         when {
                             info == null -> UpdateState.Failed(UpdateState.Reason.NO_APK)
                             UpdateVersion.isNewer(info.tag, versionName) -> UpdateState.Available(info)
@@ -237,9 +237,10 @@ class UpdateManager @Inject constructor(
             return
         }
         if (seen >= versionCode) return
-        val notes = notesOfCurrent()
-        if (notes == null) return
-        if (notes.isBlank()) {
+        // Свой список новинок есть в самом приложении: показать его можно и без сети.
+        val own = ReleaseNews.of(versionCode).isNotEmpty()
+        val notes = notesOfCurrent() ?: if (own) "" else return
+        if (notes.isBlank() && !own) {
             prefs.edit().putInt(KEY_SEEN_CODE, versionCode).apply()
             return
         }
@@ -271,7 +272,8 @@ class UpdateManager @Inject constructor(
 
     /** Строка «Что нового» в настройках: показать описание своей версии ещё раз. Null — не вышло. */
     suspend fun loadWhatsNewNow(): Boolean {
-        val notes = notesOfCurrent()?.takeIf { it.isNotBlank() } ?: return false
+        val own = ReleaseNews.of(versionCode).isNotEmpty()
+        val notes = notesOfCurrent()?.takeIf { it.isNotBlank() } ?: if (own) "" else return false
         _whatsNew.value = WhatsNew(UpdateVersion.label(UpdateVersion.tagOf(versionName)), notes)
         return true
     }

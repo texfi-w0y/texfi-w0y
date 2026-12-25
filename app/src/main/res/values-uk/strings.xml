@@ -999,7 +999,7 @@
     <string name="update_dialog_hint">Якщо обрати «Пізніше», оновлення залишиться в Налаштування → Застосунок.</string>
     <string name="whatsnew_dialog_label">Що нового</string>
     <string name="whatsnew_ok">Зрозуміло</string>
-    <string name="whatsnew_headline">Дещо нове</string>
+    <string name="whatsnew_headline">На всіх екранах</string>
     <string name="whatsnew_ok_almost">Зрозуміло</string>
     <string name="whatsnew_next_almost">Далі</string>
 
@@ -1165,4 +1165,34 @@
     <string name="viz_almost_string">Лінія</string>
     <string name="viz_almost_loop">Пульс</string>
     <string name="lyrics_source_file">З файлу</string>
+    <string name="collection_filter">Знайти у списку</string>
+    <string name="collection_nothing">Тут такого немає.</string>
+    <string name="collection_download_all">Завантажити все</string>
+    <string name="liked_empty">Натисни серце біля треку, і він з’явиться тут.</string>
+    <string name="history_empty">Тут з’явиться те, що ти слухаєш, по днях.</string>
+    <string name="downloads_active">Завантажуються</string>
+    <string name="downloads_waiting">Чекає в черзі</string>
+    <string name="downloads_paused">На паузі</string>
+    <string name="downloads_speed">%1$d%%, %2$s/с, лишилося %3$s</string>
+    <string name="tv_quick">Швидкий вибір</string>
+    <string name="tv_recent">Нещодавно грало</string>
+    <string name="tv_often">Слухаєш часто</string>
+    <string name="tv_discover">Нове для тебе</string>
+    <string name="tv_no_network">YouTube Music не відповів. Перевір інтернет.</string>
+    <string name="tv_play">Увімкнути</string>
+    <string name="tv_pause">Пауза</string>
+    <string name="tv_next">Наступний</string>
+    <string name="tv_previous">Попередній</string>
+    <string name="tv_queue">Черга</string>
+    <string name="tv_seek">Місце в треку</string>
+    <string name="news7_desktop">Нова версія для комп’ютера</string>
+    <string name="news7_desktop_text">w0y для Windows, macOS і Linux зібрано заново під великий екран. Лежить на GitHub, поруч із цим оновленням.</string>
+    <string name="news7_tv">w0y для телевізора</string>
+    <string name="news7_tv_text">Окремий застосунок для Android TV і Google TV. Усе керується з пульта.</string>
+    <string name="news7_library">Нові сторінки в «Моє»</string>
+    <string name="news7_library_text">Лайки, Історія, Завантажено й Мої файли намальовано заново: стос обкладинок, пошук у списку, усе вмикається однаково.</string>
+    <string name="news7_downloads">Видно, що завантажується</string>
+    <string name="news7_downloads_text">Біля кожного треку видно, скільки завантажилось і скільки лишилося. Будь-який можна скасувати.</string>
+    <string name="news7_fixes">Виправлено</string>
+    <string name="news7_fixes_text">Історія більше не вилітає й пам’ятає 300 треків. Прибране в YouTube Music тепер зникає і з застосунку.</string>
 </resources>

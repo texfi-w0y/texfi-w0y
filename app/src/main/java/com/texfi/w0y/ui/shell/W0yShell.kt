@@ -308,7 +308,7 @@ fun W0yShell(viewModel: ShellViewModel = hiltViewModel()) {
             (
                 settingsOpen ||
                     (
-                        tab == Tab.LIBRARY && browseStack.isEmpty() &&
+                        !island && tab == Tab.LIBRARY && browseStack.isEmpty() &&
                             (libraryRoute == LibraryRoute.Downloads || libraryRoute == LibraryRoute.Files || libraryRoute == LibraryRoute.History || libraryRoute == LibraryRoute.Liked)
                     )
             )

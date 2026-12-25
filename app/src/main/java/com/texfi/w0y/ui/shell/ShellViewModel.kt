@@ -63,6 +63,8 @@ class ShellViewModel @Inject constructor(
 
     fun deferUpdate(info: com.texfi.w0y.data.UpdateInfo) = updates.defer(info)
 
+    fun checkUpdates() = updates.check()
+
     fun dismissWhatsNew() = updates.dismissWhatsNew()
 
     init {

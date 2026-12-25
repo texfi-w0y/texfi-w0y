@@ -67,6 +67,10 @@ class LibraryRepository @Inject constructor(
     val downloaded: Flow<List<SongItem>> =
         dao.songsWithDownloadState().map { list -> list.map(SongEntity::toItem) }
 
+    /** Поставлено в очередь или качается прямо сейчас. */
+    val downloading: Flow<List<SongItem>> =
+        dao.songsWithDownloadState(SongEntity.DOWNLOAD_QUEUED).map { list -> list.map(SongEntity::toItem) }
+
     /** Что слушается чаще всего — с числом засчитанных прослушиваний. */
     val mostPlayed: Flow<List<SongItem>> =
         dao.mostPlayed().map { list -> list.map { it.song.toItem() } }
