@@ -44,8 +44,8 @@ the phone gets new pages.
 - On macOS the app is not notarized: the first time, open it with right click, then Open.
   Media keys do not work there yet.
 - The visualizer on the computer works on Linux only for now.
-- Windows and macOS builds pass the automatic checks, but I have not used them on real
-  machines for long. Tell me what is off.
+- The Windows, macOS and TV versions pass the automatic checks but have not been tried on
+  real machines yet. If something is off, please report it.
 
 Reports and screenshots are welcome in [issues](https://github.com/texfi-w0y/texfi-w0y/issues).
 

@@ -6,8 +6,10 @@ A separate w0y for Android TV and Google TV, driven entirely with the remote.
 - **Search**. Songs, albums, artists and videos.
 - **Library**. Likes, History and your YouTube Music playlists after you sign in.
 - **The player**. A big cover, synced lyrics and a progress bar you move with left and right.
+- **Made for slow TVs too**. No blur or full-screen effects, covers sized for the screen,
+  and 32-bit processors are supported. The app is about 8 MB.
 
-This is the first TV version and it has not been through many TV boxes yet. Signing in uses
+This is the first TV version and it has only passed automatic checks, not a real TV yet. Signing in uses
 Google's page, which is made for a mouse: with a remote it can be fiddly, and everything
 except your own library works without it. If something is off, please open an
 [issue](https://github.com/texfi-w0y/texfi-w0y/issues) and name your TV or box.
