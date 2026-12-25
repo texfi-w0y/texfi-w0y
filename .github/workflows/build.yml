@@ -59,6 +59,26 @@ jobs:
             echo "::warning::Нет секрета с keystore — сборка уйдёт на debug-ключ, такой APK не раздаём."
           fi
 
+      # Тестам нужен образ Android от Robolectric (сотни мегабайт). Maven Central иногда отвечает 429
+      # целым раннерам, поэтому файл берётся с зеркала Google и дальше живёт в кеше.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-14-10818077-i7
+
+      - name: Robolectric image
+        run: |
+          V=14-robolectric-10818077-i7
+          D="$HOME/.m2/repository/org/robolectric/android-all-instrumented/$V"
+          U="https://maven-central.storage-download.googleapis.com/maven2/org/robolectric/android-all-instrumented/$V"
+          mkdir -p "$D"
+          for f in "android-all-instrumented-$V.pom" "android-all-instrumented-$V.jar"; do
+            [ -f "$D/$f" ] && continue
+            curl -fsSL --retry 5 --retry-all-errors -o "$D/$f.part" "$U/$f"
+            echo "$(curl -fsSL --retry 5 --retry-all-errors "$U/$f.sha512" | cut -c1-128)  $D/$f.part" | sha512sum -c -
+            mv "$D/$f.part" "$D/$f"
+          done
+
       # Проверки до сборки: lint ловит то, что компилятор пропускает —
       # например, вид, недопустимый в виджете (RemoteViews принимает лишь
       # известный ей список классов, и обычный View в него не входит).
