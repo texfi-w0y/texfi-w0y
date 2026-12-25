@@ -36,16 +36,18 @@ class DeskShots {
         System.setProperty("w0y.ao", "null")
         val app = AppState(CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Yt(), Store())
         val only = System.getProperty("w0y.only")?.split(',')
-        runDesktopComposeUiTest(1440, 900) {
+        // Для баннеров кадр вдвое чётче: -Dw0y.scale=2.
+        val scale = System.getProperty("w0y.scale")?.toInt() ?: 1
+        runDesktopComposeUiTest(1440 * scale, 900 * scale) {
             mainClock.autoAdvance = false
             app.setSt { it.copy(uiStyle = UiStyle.ALMOST, deskLook = 1, language = if (System.getProperty("w0y.lang") == "en") Language.EN else Language.RU, theme = ThemeMode.DARK) }
             app.player.start(app.lib.queue.map { it.toItem() }, app.lib.queueIndex, 0)
             app.player.demoShow(app.lib.queue.map { it.toItem() }, app.lib.queueIndex, true)
             app.loadHome()
-            setContent { App(app) }
+            setContent { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(scale.toFloat())) { App(app) } }
             fun go(name: String, wait: Long = 1500, block: () -> Unit) { if (only == null || name in only) { block(); shot(dir, name, wait) } }
             go("home", 7000) { app.tab(Screen.Home) }
-            go("liked") { app.tab(Screen.Liked) }
+            go("liked", 4000) { app.tab(Screen.Liked) }
             go("playlist") { app.lib.playlists.maxByOrNull { it.songs.size }?.let { app.tab(Screen.Local(it.id)) } }
             go("downloads") { app.tab(Screen.Downloaded) }
             go("library") { app.tab(Screen.Library) }

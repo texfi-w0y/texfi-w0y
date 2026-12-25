@@ -1,54 +1,60 @@
-![w0y 0.0.4 beta-6. Something new.](https://raw.githubusercontent.com/texfi-w0y/texfi-w0y/v0.0.4-beta-6/docs/banners/w0y-0.0.4-beta-6.jpg)
+![w0y 0.0.4 beta-7. On every screen.](https://raw.githubusercontent.com/texfi-w0y/texfi-w0y/v0.0.4-beta-7/docs/banners/w0y-0.0.4-beta-7.jpg)
 
-# Something new
+# On every screen
 
-w0y becomes almost. A new Home, a new player and a mini player that tucks into a capsule
-as you scroll. Downloaded tracks keep their covers offline, and the app uses much less
-battery in the background.
+w0y for the computer is rebuilt for a big screen, w0y comes to the TV, and the library on
+the phone gets new pages.
 
-## The new look
+## On the computer
 
-- **The capsule**. Scroll down and the mini player tucks into a capsule between two round
-  buttons: one switches between Home and Your music, the other opens Search. Scroll up and
-  it opens again. The progress strip in the mini player is gone.
-- **A new Home**. Big headings, big covers and lists with thin lines. Quick picks follow
-  your taste and are there from the very first start.
-- **Covers that fly**. Tap a track anywhere and its cover flies into the mini player. Open
-  the player and it flies on.
-- **A new player**. Solid buttons on springs, a line of lyrics above the progress, volume,
-  where the music plays, and a queue with covers.
-- **Pulse**. A new visualizer: on every beat a wave runs out from the centre. Three more
-  move on real physics: Pillars, Bounce and String. When the player opens, the cover lands
-  first and the visualizer opens out of it.
-- **Settings**. A list of sections under a mountain photo. Section titles fold into the top
-  bar as you scroll, and the rows are there at once.
-- **A new widget**. 4×1 looks like the mini player, 4×2 has a big cover, and 2×2 is just
-  the cover with Play.
-- **New icons**. Paper, Mark, Island, Breath and Dots, each with its own entrance.
-- **What's new**. After an update, this page opens with the version's picture and what it
-  brought.
+- **A new app for Windows, macOS and Linux**. Laid out for a wide window: sections on the
+  left, a real track table in the middle, the player and the queue always on the right.
+- **The big player**. Open it for a full-window cover with lyrics that follow the singer,
+  the queue, similar tracks and sound.
+- **Shuffle, repeat, endless**. Three buttons above the queue. Endless keeps going with
+  similar tracks and shows them apart, so your own list stays yours.
+- **Faster and lighter**. The window opens sooner and takes less memory.
+- **Tracks that stayed silent now play**. YouTube serves some songs in a new way that the
+  computer version could not read. If a song was taken down, w0y looks for the same one
+  from another upload.
+
+## On the TV
+
+- **w0y for Android TV and Google TV**. A separate app driven with the remote. It has
+  [its own release](https://github.com/texfi-w0y/texfi-w0y/releases/tag/tv-v0.0.4-beta-7).
+
+## On the phone
+
+- **New library pages**. Likes, History, Downloaded and My files are redrawn: a pile of
+  covers, search inside the list, and they all play the same way.
+- **Downloads in progress**. You can see what is downloading, how far it is and how long is
+  left, and cancel any track. Failed ones say why.
+- **History**. It no longer crashes when the same day comes up twice, and it keeps 300
+  tracks instead of 50.
+- **What's new** speaks your language: English, Russian, Ukrainian and Polish.
 
 ## Under the hood
 
-- **Covers offline**. A downloaded track saves its cover on the phone, so the mini player,
-  the lock screen and the widget show it without internet.
-- **Battery**. With the screen off w0y wakes the phone far less often, and on pause it
-  almost stops. Tracks now load in one go, so mobile data wakes up once a track instead of
-  every half a minute.
-- **Light mode** keeps the screen at 60 Hz and the small looping animations lighter. In
-  Auto it turns itself on when a phone can't keep up.
-- **Lyrics inside your files**. Lyrics embedded in MP3, FLAC, OGG, Opus and M4A show up at
-  once, and timed ones follow the song.
-- **Removed stays removed**. A track you take out of a playlist, or a like you take back,
-  no longer returns with the next sync.
+- **Removed stays removed**. A track you take out of a playlist in YouTube Music now leaves
+  w0y too, even when w0y is not allowed to change your account.
+- **Fast switching** between tracks on the computer no longer shows a false error.
 
-## Gone
+## Good to know
 
-- **fl0w**, the panel magnet and swiping track rows, to keep w0y simple.
+- On macOS the app is not notarized: the first time, open it with right click, then Open.
+  Media keys do not work there yet.
+- The visualizer on the computer works on Linux only for now.
+- Windows and macOS builds pass the automatic checks, but I have not used them on real
+  machines for long. Tell me what is off.
 
 Reports and screenshots are welcome in [issues](https://github.com/texfi-w0y/texfi-w0y/issues).
 
 ## Install
 
-**Android 8.0 or newer.** Download `TexFi-w0y-android.apk` below, or update from the app
-(Settings → App). Checksums are in `SHA256SUMS.txt`.
+- **Android 8.0 or newer**: `TexFi-w0y-android.apk`, or update from the app (Settings → App).
+- **Windows**: `w0y-windows-x64-setup.exe`, or the portable zip.
+- **macOS**: `w0y-macos-arm64.dmg` for Apple silicon, `w0y-macos-x64.dmg` for Intel.
+- **Linux**: `w0y-linux-x86_64.AppImage`, or the tar.gz with an install script.
+- **Android TV**: [w0y for the TV](https://github.com/texfi-w0y/texfi-w0y/releases/tag/tv-v0.0.4-beta-7).
+
+Checksums are in `SHA256SUMS.txt` and `SHA256SUMS-desktop.txt`.
