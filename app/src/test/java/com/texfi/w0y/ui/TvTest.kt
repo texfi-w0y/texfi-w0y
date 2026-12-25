@@ -62,7 +62,7 @@ class TvTest {
         File(dir, "$name.png").outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun press(vararg keys: Key) = keys.forEach { k ->
+    private fun press(keys: List<Key>) = keys.forEach { k ->
         compose.onRoot().performKeyInput { pressKey(k) }
         compose.waitForIdle()
     }
@@ -72,10 +72,10 @@ class TvTest {
         val played = mutableListOf<Int>()
         show { TvCollection("Вечер", "12 треков", null, songs, false, "s2", { played += it }, {}) }
         // Пульт сразу стоит на «Включить», вправо список треков.
-        press(Key.DirectionCenter)
+        press(listOf(Key.DirectionCenter))
         assertEquals(listOf(0), played)
-        press(Key.DirectionRight)
-        press(Key.DirectionCenter)
+        press(listOf(Key.DirectionRight))
+        press(listOf(Key.DirectionCenter))
         assertEquals(2, played.size)
         shot("tv-collection")
     }
@@ -92,11 +92,11 @@ class TvTest {
                 9_000, true, lyrics, { toggled++ }, { next++ }, {}, { seeks += it }, {}, {}, {}, {},
             )
         }
-        press(Key.DirectionCenter)
+        press(listOf(Key.DirectionCenter))
         assertEquals(1, toggled)
-        press(Key.DirectionRight, Key.DirectionCenter)
+        press(listOf(Key.DirectionRight, Key.DirectionCenter))
         assertEquals(1, next)
-        press(Key.DirectionUp, Key.DirectionRight, Key.DirectionLeft)
+        press(listOf(Key.DirectionUp, Key.DirectionRight, Key.DirectionLeft))
         assertEquals(listOf(10_000L, -10_000L), seeks)
         shot("tv-player")
     }
@@ -104,7 +104,7 @@ class TvTest {
     @Test
     fun shelves() {
         show { Column { repeat(2) { n -> TvShelf("Лента $n", songs) { _, s -> TvCard(s.title, s.artist, null, {}) } } } }
-        press(Key.DirectionDown)
+        press(listOf(Key.DirectionDown))
         shot("tv-shelves")
     }
 
