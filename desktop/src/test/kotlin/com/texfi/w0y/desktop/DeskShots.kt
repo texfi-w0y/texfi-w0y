@@ -38,7 +38,7 @@ class DeskShots {
         val only = System.getProperty("w0y.only")?.split(',')
         runDesktopComposeUiTest(1440, 900) {
             mainClock.autoAdvance = false
-            app.setSt { it.copy(uiStyle = UiStyle.ALMOST, deskLook = 1, language = Language.RU, theme = ThemeMode.DARK) }
+            app.setSt { it.copy(uiStyle = UiStyle.ALMOST, deskLook = 1, language = if (System.getProperty("w0y.lang") == "en") Language.EN else Language.RU, theme = ThemeMode.DARK) }
             app.player.start(app.lib.queue.map { it.toItem() }, app.lib.queueIndex, 0)
             app.player.demoShow(app.lib.queue.map { it.toItem() }, app.lib.queueIndex, true)
             app.loadHome()

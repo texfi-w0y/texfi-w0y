@@ -1167,7 +1167,6 @@
     <string name="lyrics_source_file">From the file</string>
     <string name="collection_filter">Find in this list</string>
     <string name="collection_nothing">Nothing here matches.</string>
-    <string name="collection_download_all">Download all</string>
     <string name="liked_empty">Tap the heart on a track and it will be here.</string>
     <string name="history_empty">Tracks you play will show up here, day by day.</string>
     <string name="downloads_active">Downloading</string>

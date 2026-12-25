@@ -1167,7 +1167,6 @@
     <string name="lyrics_source_file">Из файла</string>
     <string name="collection_filter">Найти в списке</string>
     <string name="collection_nothing">Здесь такого нет.</string>
-    <string name="collection_download_all">Скачать всё</string>
     <string name="liked_empty">Нажми сердце у трека, и он окажется здесь.</string>
     <string name="history_empty">Здесь появится то, что ты слушаешь, по дням.</string>
     <string name="downloads_active">Качаются</string>

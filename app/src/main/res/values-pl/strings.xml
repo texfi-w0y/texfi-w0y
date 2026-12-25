@@ -1167,7 +1167,6 @@
     <string name="lyrics_source_file">Z pliku</string>
     <string name="collection_filter">Znajdź na liście</string>
     <string name="collection_nothing">Nic tu nie pasuje.</string>
-    <string name="collection_download_all">Pobierz wszystko</string>
     <string name="liked_empty">Dotknij serca przy utworze, a pojawi się tutaj.</string>
     <string name="history_empty">Tu pojawi się to, czego słuchasz, dzień po dniu.</string>
     <string name="downloads_active">Pobierane</string>
