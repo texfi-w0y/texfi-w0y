@@ -1,8 +1,6 @@
 package com.texfi.w0y.ui.tv
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,14 +33,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -65,7 +65,6 @@ import com.texfi.w0y.data.Lyrics
 import com.texfi.w0y.data.Thumbnails
 import com.texfi.w0y.playback.PlayerConnection
 import com.texfi.w0y.playback.PlayerUiState
-import com.texfi.w0y.ui.components.CoverImage
 import com.texfi.w0y.ui.icons.HairGlyph
 import com.texfi.w0y.ui.screens.PlayerViewModel
 import com.texfi.w0y.ui.screens.sentence
@@ -86,14 +85,14 @@ internal fun TvPlayer(state: PlayerUiState, player: PlayerConnection, onClose: (
     LaunchedEffect(song.id, state.isPlaying) {
         position = player.positionMs()
         while (state.isPlaying) {
-            delay(250)
+            delay(500)
             position = player.positionMs()
         }
     }
     BackHandler(onBack = onClose)
     TvPlayerContent(
         state = state,
-        position = position,
+        position = { position },
         liked = liked,
         lyrics = lyrics,
         onToggle = player::togglePlayPause,
@@ -110,7 +109,8 @@ internal fun TvPlayer(state: PlayerUiState, player: PlayerConnection, onClose: (
 @Composable
 internal fun TvPlayerContent(
     state: PlayerUiState,
-    position: Long,
+    /** Читается только там, где рисуется: два раза в секунду меняются полоса и цифры, а не весь экран. */
+    position: () -> Long,
     liked: Boolean,
     lyrics: Lyrics?,
     onToggle: () -> Unit,
@@ -132,12 +132,16 @@ internal fun TvPlayerContent(
     }
     BackHandler(queueOpen) { queueOpen = false }
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D)).testTag("tv-player")) {
-        // Цвет обложки фоном. Крошечная картинка растягивается и так мягкая: старым приставкам без
-        // размытия хватает её самой, новым её ещё размывает система.
-        AsyncImage(Thumbnails.sized(song.thumbnailUrl, 24), null, Modifier.fillMaxSize().blur(48.dp), contentScale = ContentScale.Crop)
-        Box(Modifier.fillMaxSize().background(Color(0xFF0B0B0D).copy(alpha = 0.72f)))
+        // Цвет обложки фоном: крошечная картинка, растянутая и сразу притемнённая. Один слой без размытия.
+        AsyncImage(
+            Thumbnails.sized(song.thumbnailUrl, 16),
+            null,
+            Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            colorFilter = ColorFilter.tint(Color(0xFF4A4A4C), BlendMode.Modulate),
+        )
         Row(Modifier.fillMaxSize().padding(horizontal = TvEdge, vertical = TvEdgeV + 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            CoverImage(song.thumbnailUrl, Thumbnails.HERO, Modifier.size(320.dp), outlined = false)
+            TvCover(song.thumbnailUrl, TV_COVER_PX, Modifier.size(320.dp))
             Spacer(Modifier.width(44.dp))
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                 Text(song.title, style = TvType.title, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -171,10 +175,11 @@ internal fun TvPlayerContent(
 
 /** Полоса: в фокусе толще, влево и вправо по десять секунд. */
 @Composable
-private fun SeekBar(position: Long, duration: Long, onSeek: (Long) -> Unit) {
+private fun SeekBar(position: () -> Long, duration: Long, onSeek: (Long) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val label = stringResource(R.string.tv_seek)
+    val passed by remember(position) { derivedStateOf { clock(position()) } }
     Column {
         Box(
             Modifier
@@ -197,13 +202,13 @@ private fun SeekBar(position: Long, duration: Long, onSeek: (Long) -> Unit) {
                     val h = (if (focused) 8.dp else 4.dp).toPx()
                     val y = (size.height - h) / 2f
                     val r = CornerRadius(h / 2f)
-                    val done = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+                    val done = if (duration > 0) (position().toFloat() / duration).coerceIn(0f, 1f) else 0f
                     drawRoundRect(Color.White.copy(alpha = 0.22f), androidx.compose.ui.geometry.Offset(0f, y), Size(size.width, h), r)
                     drawRoundRect(Color.White, androidx.compose.ui.geometry.Offset(0f, y), Size(size.width * done, h), r)
                 },
         )
         Row(Modifier.fillMaxWidth()) {
-            Text(clock(position), style = TvType.small, color = Color.White.copy(alpha = 0.7f))
+            Text(passed, style = TvType.small, color = Color.White.copy(alpha = 0.7f))
             Spacer(Modifier.weight(1f))
             Text(clock(duration), style = TvType.small, color = Color.White.copy(alpha = 0.7f))
         }
@@ -217,15 +222,15 @@ internal fun clock(ms: Long): String {
 
 /** Строка, которая поётся, крупно; соседние бледнее. Без таймкодов текст не показываем: листать его пультом нечем. */
 @Composable
-private fun TvLyrics(lyrics: Lyrics?, position: Long) {
+private fun TvLyrics(lyrics: Lyrics?, position: () -> Long) {
     val lines = lyrics?.synced.orEmpty()
     if (lines.isEmpty()) return
-    val now = lines.indexOfLast { it.timeMs <= position }.coerceAtLeast(0)
+    val now by remember(lines, position) { derivedStateOf { lines.indexOfLast { it.timeMs <= position() }.coerceAtLeast(0) } }
     val list = rememberLazyListState()
-    LaunchedEffect(now) { list.animateScrollToItem((now - 1).coerceAtLeast(0)) }
+    LaunchedEffect(now) { list.scrollToItem((now - 1).coerceAtLeast(0)) }
     LazyColumn(Modifier.fillMaxSize(), list, userScrollEnabled = false) {
         itemsIndexed(lines) { i, line ->
-            val ink by animateColorAsState(Color.White.copy(alpha = if (i == now) 1f else 0.34f), tween(160), label = "tvLine")
+            val ink = Color.White.copy(alpha = if (i == now) 1f else 0.34f)
             Text(line.text.ifBlank { " " }, style = TvType.section.copy(fontSize = 22.sp, lineHeight = 28.sp), color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 5.dp))
         }
     }

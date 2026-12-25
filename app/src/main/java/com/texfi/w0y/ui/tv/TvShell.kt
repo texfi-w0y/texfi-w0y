@@ -1,11 +1,6 @@
 package com.texfi.w0y.ui.tv
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -70,7 +65,6 @@ import com.texfi.w0y.data.SongItem
 import com.texfi.w0y.data.Thumbnails
 import com.texfi.w0y.data.UpdateState
 import com.texfi.w0y.playback.PlayerUiState
-import com.texfi.w0y.ui.components.CoverImage
 import com.texfi.w0y.ui.icons.HairGlyph
 import com.texfi.w0y.ui.icons.HairIcon
 import com.texfi.w0y.ui.screens.BrowseViewModel
@@ -136,8 +130,8 @@ fun TvShell(shell: ShellViewModel) {
                     if (page != null) {
                         androidx.compose.runtime.key(page) { TvPageScreen(page, library, state.song?.id, open, playing) }
                     } else {
-                        Crossfade(tab, animationSpec = tween(120), label = "tvTab") { shown ->
-                            when (shown) {
+                        androidx.compose.runtime.key(tab) {
+                            when (tab) {
                                 TvTab.HOME -> TvHome(library, state.song?.id, open, playing)
                                 TvTab.SEARCH -> TvSearch(state.song?.id, open, playing)
                                 TvTab.LIBRARY -> TvLibrary(library, shell, open, onLogin = { login = true })
@@ -225,7 +219,7 @@ private fun NowCard(song: SongItem, playing: Boolean, onClick: () -> Unit) {
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CoverImage(song.thumbnailUrl, Thumbnails.ROW, Modifier.size(38.dp), outlined = false)
+        TvCover(song.thumbnailUrl, Thumbnails.ROW, Modifier.size(38.dp), RoundedCornerShape(6.dp))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(song.title, style = TvType.small.copy(fontWeight = FontWeight.Medium), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -253,22 +247,22 @@ private fun TvHome(library: LibraryViewModel, playingId: String?, open: (TvPage)
     val quick = blocks.quickPicks.map { it.song }
     val found = blocks.discoveries.map { it.song }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = TvEdgeV, bottom = TvEdgeV)) {
-        if (quick.isNotEmpty()) item(key = "quick") {
+        if (quick.isNotEmpty()) item(key = "quick", contentType = "shelf") {
             TvShelf(stringResource(R.string.tv_quick), quick) { i, s -> TvCard(s.title, s.artist, s.thumbnailUrl, { home.playRecs(blocks.quickPicks, i); onPlay() }, playing = s.id == playingId) }
         }
-        if (recent.isNotEmpty()) item(key = "recent") {
+        if (recent.isNotEmpty()) item(key = "recent", contentType = "shelf") {
             TvShelf(stringResource(R.string.tv_recent), recent.take(20)) { i, s -> TvCard(s.title, s.artist, s.thumbnailUrl, { library.play(recent, i); onPlay() }, playing = s.id == playingId) }
         }
-        if (playlists.isNotEmpty()) item(key = "playlists") {
+        if (playlists.isNotEmpty()) item(key = "playlists", contentType = "shelf") {
             TvShelf(sentence(stringResource(R.string.library_playlists)), playlists) { _, p -> TvCard(p.name, null, covers[p.id], { open(TvPage.Mine(LibraryRoute.Local(p.id), p.name, covers[p.id])) }) }
         }
-        if (songs.isNotEmpty()) item(key = "often") {
+        if (songs.isNotEmpty()) item(key = "often", contentType = "shelf") {
             TvShelf(stringResource(R.string.tv_often), songs) { i, s -> TvCard(s.title, s.artist, s.thumbnailUrl, { library.play(songs, i); onPlay() }, playing = s.id == playingId) }
         }
-        if (found.isNotEmpty()) item(key = "found") {
+        if (found.isNotEmpty()) item(key = "found", contentType = "shelf") {
             TvShelf(stringResource(R.string.tv_discover), found) { i, s -> TvCard(s.title, s.artist, s.thumbnailUrl, { home.playRecs(blocks.discoveries, i); onPlay() }, playing = s.id == playingId) }
         }
-        itemsIndexed(shelves, key = { i, _ -> "shelf-$i" }) { _, shelf ->
+        itemsIndexed(shelves, key = { i, _ -> "shelf-$i" }, contentType = { _, _ -> "shelf" }) { _, shelf ->
             when {
                 shelf.songs.isNotEmpty() -> TvShelf(shelf.title, shelf.songs) { i, s -> TvCard(s.title, s.artist, s.thumbnailUrl, { home.play(shelf.songs, i); onPlay() }, playing = s.id == playingId) }
                 shelf.cards.isNotEmpty() -> TvShelf(shelf.title, shelf.cards) { _, c -> TvCard(c.title, c.subtitle, c.thumbnailUrl, { open(TvPage.Album(c)) }) }
@@ -420,7 +414,7 @@ private fun TvLibrary(library: LibraryViewModel, shell: ShellViewModel, open: (T
                 TvCard(page.title, stringResource(R.string.collection_meta_tracks, count), page.cover, { open(page) })
             }
         }
-        if (playlists.isNotEmpty()) item(key = "playlists") {
+        if (playlists.isNotEmpty()) item(key = "playlists", contentType = "shelf") {
             TvShelf(sentence(stringResource(R.string.library_playlists)), playlists) { _, p -> TvCard(p.name, null, covers[p.id], { open(TvPage.Mine(LibraryRoute.Local(p.id), p.name, covers[p.id])) }) }
         }
         if (albums.isNotEmpty()) item(key = "albums") {
@@ -534,7 +528,7 @@ internal fun TvCollection(
     }
     Row(Modifier.fillMaxSize().padding(start = 24.dp, end = TvEdge)) {
         Column(Modifier.width(236.dp).fillMaxHeight().padding(vertical = TvEdgeV)) {
-            CoverImage(cover, Thumbnails.HERO, Modifier.size(200.dp), circle = circle, outlined = false)
+            TvCover(cover, TV_COVER_PX, Modifier.size(200.dp), if (circle) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(12.dp))
             Spacer(Modifier.height(18.dp))
             Text(title, style = TvType.title.copy(fontSize = 24.sp, lineHeight = 29.sp), color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrBlank()) Text(subtitle, style = TvType.small, color = colors.textMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))

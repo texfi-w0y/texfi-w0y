@@ -7,6 +7,8 @@ import com.texfi.w0y.data.LocalePrefs
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import coil3.memory.MemoryCache
+import coil3.request.allowRgb565
 import com.texfi.w0y.data.CoverStore
 import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
@@ -48,5 +50,12 @@ class W0yApplication : Application(), SingletonImageLoader.Factory {
         ImageLoader
             .Builder(context)
             .components { add(CoverStore.Interceptor) }
+            .apply {
+                // Телевизор с гигабайтом памяти: обложка вдвое легче и маленький кеш, чтобы систему не душить.
+                if (BuildConfig.TV) {
+                    allowRgb565(true)
+                    memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.12).build() }
+                }
+            }
             .build()
 }

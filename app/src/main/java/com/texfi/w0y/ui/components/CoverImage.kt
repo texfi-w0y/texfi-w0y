@@ -98,7 +98,7 @@ fun CoverImage(
  * ушли за край, — для любого соотношения рамки: в широкой рамке 16:9
  * увеличения нет вовсе, в квадрате оно 4/3.
  */
-private fun GraphicsLayerScope.zoomPastLetterbox() {
+internal fun GraphicsLayerScope.zoomPastLetterbox() {
     val w = size.width
     val h = size.height
     if (w <= 0f || h <= 0f) return

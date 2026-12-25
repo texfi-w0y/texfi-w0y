@@ -4,6 +4,7 @@
 # иконки и тексты, строки списков, математика кольца.
 HSPLcom/texfi/w0y/MainActivity;->**(**)**
 HSPLcom/texfi/w0y/ui/shell/**;->**(**)**
+HSPLcom/texfi/w0y/ui/tv/**;->**(**)**
 HSPLcom/texfi/w0y/ui/theme/**;->**(**)**
 HSPLcom/texfi/w0y/ui/icons/**;->**(**)**
 HSPLcom/texfi/w0y/ui/components/Hair**;->**(**)**

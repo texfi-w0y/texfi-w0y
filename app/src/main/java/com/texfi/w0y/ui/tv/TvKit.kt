@@ -1,10 +1,7 @@
 package com.texfi.w0y.ui.tv
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,6 +47,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,12 +57,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.texfi.w0y.data.SongItem
 import com.texfi.w0y.data.Thumbnails
-import com.texfi.w0y.ui.components.CoverImage
+import com.texfi.w0y.ui.components.zoomPastLetterbox
 import com.texfi.w0y.ui.icons.HairGlyph
 import com.texfi.w0y.ui.icons.HairIcon
 import com.texfi.w0y.ui.theme.GeologicaFamily
+import com.texfi.w0y.ui.theme.LocalLiteGraphics
 import com.texfi.w0y.ui.theme.LocalW0yColors
 
 // Мелочи интерфейса для телевизора. Экран смотрят с дивана и ходят по нему пультом, поэтому
@@ -94,7 +94,30 @@ internal fun TvKeys(content: @Composable () -> Unit) {
             override fun requestInputMode(inputMode: InputMode) = inputMode == InputMode.Keyboard
         }
     }
-    CompositionLocalProvider(LocalInputModeManager provides keys, content = content)
+    // Телевизоры слабые: всё, что умеет работать без размытия и лишнего движения, так и работает.
+    CompositionLocalProvider(LocalInputModeManager provides keys, LocalLiteGraphics provides true, content = content)
+}
+
+/** Размеры обложек для телевизора: ровно под экран, лишние точки слабая приставка только грузит и хранит. */
+internal const val TV_COVER_PX = 544
+internal const val TV_CARD_PX = 264
+
+/** Обложка без проявления и слоёв: одна обрезка, одна картинка. */
+@Composable
+internal fun TvCover(url: String?, px: Int, modifier: Modifier, shape: Shape = RoundedCornerShape(12.dp)) {
+    val colors = LocalW0yColors.current
+    Box(modifier.clip(shape).background(colors.surfaceHigh), contentAlignment = Alignment.Center) {
+        if (url == null) {
+            HairIcon(HairGlyph.NOTE, colors.textMuted, Modifier.size(32.dp))
+        } else {
+            AsyncImage(
+                Thumbnails.sized(url, px),
+                null,
+                Modifier.fillMaxSize().then(if (Thumbnails.isVideoFrame(url)) Modifier.graphicsLayer { zoomPastLetterbox() } else Modifier),
+                contentScale = ContentScale.Crop,
+            )
+        }
+    }
 }
 
 /** Помнит, на чём стоял пульт под плеером. */
@@ -131,7 +154,8 @@ internal fun TvOverlay(shown: Boolean, over: @Composable () -> Unit, under: @Com
     CompositionLocalProvider(LocalTvLastFocus provides memory) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (shown) 0f else 1f }) { under() }
     }
-    AnimatedVisibility(shown, enter = fadeIn(tween(140)), exit = fadeOut(tween(100))) {
+    // Без проявления: полноэкранная прозрачность заставляет слабую графику рисовать экран дважды.
+    if (shown) {
         // Стрелки не уводят пульт под плеер, на экран, который остался под ним.
         Box(
             Modifier
@@ -233,16 +257,10 @@ internal fun TvCard(
             }.tvRemembered().clickable(interactionSource = interaction, indication = null, onClick = onClick),
         horizontalAlignment = if (circle) Alignment.CenterHorizontally else Alignment.Start,
     ) {
-        Box(
-            Modifier
-                .size(side)
-                .clip(shape)
-                .background(colors.surfaceHigh)
-                .then(if (focused) Modifier.border(3.dp, colors.text, shape) else Modifier),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (cover != null) CoverImage(cover, Thumbnails.ROW * 3, Modifier.fillMaxSize().padding(if (focused) 3.dp else 0.dp).clip(shape), corner = 0, outlined = false)
-            else HairIcon(HairGlyph.NOTE, colors.textMuted, Modifier.size(32.dp))
+        // Рамка рисуется поверх: размер картинки не меняется, и она не грузится заново на каждом шаге пульта.
+        Box(Modifier.size(side)) {
+            TvCover(cover, TV_CARD_PX, Modifier.fillMaxSize(), shape)
+            if (focused) Box(Modifier.fillMaxSize().border(3.dp, colors.text, shape))
         }
         Spacer(Modifier.height(9.dp))
         Text(title, style = TvType.row, color = if (playing) colors.accentText else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -282,7 +300,7 @@ internal fun TvSongRow(song: SongItem, onClick: () -> Unit, modifier: Modifier =
             .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CoverImage(song.thumbnailUrl, Thumbnails.ROW, Modifier.size(44.dp), outlined = false)
+        TvCover(song.thumbnailUrl, Thumbnails.ROW, Modifier.size(44.dp), RoundedCornerShape(6.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(song.title, style = TvType.row, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

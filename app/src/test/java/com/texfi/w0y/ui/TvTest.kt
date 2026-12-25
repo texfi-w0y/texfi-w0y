@@ -94,7 +94,7 @@ class TvTest {
         show {
             TvPlayerContent(
                 PlayerUiState(song = songs[1], isPlaying = true, durationMs = 160_000, queue = songs, currentIndex = 1),
-                9_000, true, lyrics, { toggled++ }, { next++ }, {}, { seeks += it }, {}, {}, {}, {},
+                { 9_000L }, true, lyrics, { toggled++ }, { next++ }, {}, { seeks += it }, {}, {}, {}, {},
             )
         }
         shot("tv-player-start")
@@ -114,7 +114,7 @@ class TvTest {
         val played = mutableListOf<Int>()
         show {
             TvOverlay(shown.value, over = {
-                TvPlayerContent(PlayerUiState(song = songs[1], isPlaying = true, durationMs = 160_000, queue = songs, currentIndex = 1), 0, false, null, {}, {}, {}, {}, {}, {}, {}, {})
+                TvPlayerContent(PlayerUiState(song = songs[1], isPlaying = true, durationMs = 160_000, queue = songs, currentIndex = 1), { 0L }, false, null, {}, {}, {}, {}, {}, {}, {}, {})
             }) { TvCollection("Вечер", "12 треков", null, songs, false, null, { played += it }, {}) }
         }
         press(listOf(Key.DirectionRight, Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter))

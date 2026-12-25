@@ -246,8 +246,10 @@ class LibMpv(
             for (name in candidates) {
                 val lib = runCatching { Native.load(name, MpvApi::class.java, options) }
                 if (lib.isSuccess) return lib.getOrNull()
-                lastError = lib.exceptionOrNull()?.message
+                // Показать надо ошибку своей библиотеки: про системные, которых нет, рассказывать нечего.
+                if (lastError == null) lastError = lib.exceptionOrNull()?.message
             }
+            if (bundled.isEmpty()) lastError = "рядом с приложением её нет, искал в ${bundledDirs()}; $lastError"
             return null
         }
 
