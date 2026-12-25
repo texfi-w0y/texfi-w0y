@@ -20,7 +20,8 @@
   <a href="../../issues/new/choose"><b>Report a bug</b></a>
 </p>
 
-w0y is an open YouTube Music client for Android. Tracks start fast, there are no
+w0y is an open YouTube Music client for Android, Android TV, Windows, macOS and
+Linux. Tracks start fast, there are no
 ads of its own and no telemetry, and almost everything can be set the way you
 like. You can listen without an account, or sign in to bring your library,
 playlists and likes along.
@@ -45,13 +46,23 @@ w0y is made by [almost](https://almost-apps.vercel.app/en), a small family of ap
 | Where | File |
 |---|---|
 | Android 8.0 or newer | `TexFi-w0y-android.apk` |
-| Checksums | `SHA256SUMS.txt` |
+| Windows | `w0y-windows-x64-setup.exe` or the portable zip |
+| macOS | `w0y-macos-arm64.dmg` (Apple silicon), `w0y-macos-x64.dmg` (Intel) |
+| Linux | `w0y-linux-x86_64.AppImage` or the tar.gz |
+| Android TV and Google TV | `w0y-android-tv.apk`, in the releases whose tag starts with `tv-` |
+| Checksums | `SHA256SUMS.txt`, `SHA256SUMS-desktop.txt` |
+
+On the phone:
 
 1. Download the APK from [Releases](../../releases/latest) and install it. Android asks to allow installs from this source.
 2. Or add `https://github.com/texfi-w0y/texfi-w0y` to [Obtainium](https://github.com/ImranR98/Obtainium).
 3. Later updates arrive inside the app: it checks this page on start and offers the update. The check can be turned off in Settings → App.
 
 Updates install over the top as long as they are signed with the project key.
+
+<p align="center">
+  <img src="docs/readme/desktop.webp" width="100%" alt="w0y on the computer: likes as a table, the player and the queue on the right">
+</p>
 
 ## What it can do
 
