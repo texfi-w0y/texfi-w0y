@@ -72,6 +72,14 @@ fun audioFilterChain(profile: SoundProfile, gainDb: Double?, skipSilence: Boolea
     }
     profile.reverb.filter?.let { filters += "lavfi=[$it]" }
     // Тон — последним: mpv 0.37 (Ubuntu 24.04, а с ним и AppImage) теряет раскладку каналов, если после rubberband стоит lavfi.
-    if (profile.pitch != 1f) filters += "rubberband=pitch-scale=${profile.pitch}"
+    if (profile.pitch != 1f) {
+        filters +=
+            if (Platform.isMac) {
+                // В libmpv для macOS нет rubberband: тон сдвигает частота, а темп возвращает atempo.
+                "lavfi=[aresample=48000,asetrate=${(48_000 * profile.pitch).toInt()},aresample=48000,atempo=${"%.5f".format(java.util.Locale.ROOT, 1f / profile.pitch)}]"
+            } else {
+                "rubberband=pitch-scale=${profile.pitch}"
+            }
+    }
     return filters.joinToString(",")
 }

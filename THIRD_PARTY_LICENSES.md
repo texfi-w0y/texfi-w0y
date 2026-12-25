@@ -7,7 +7,7 @@ w0y is licensed under **GNU AGPL-3.0** (`LICENSE`). Below is what the builds con
 
 | Компонент | Где используется | Лицензия |
 |---|---|---|
-| **libmpv** (mpv) и вшитый в неё **FFmpeg** | воспроизведение на Windows и Linux | GPL-2.0-or-later (сборка с GPL-кодеками) или LGPL-2.1-or-later (сборка без них); какая именно лежит в установщике, указано в журнале сборки CI и в `libmpv-build.txt` рядом с библиотекой. Совместимо с AGPL-3.0: GPL-2.0-or-later допускает объединение с GPL-3.0/AGPL-3.0. |
+| **libmpv** (mpv) и вшитый в неё **FFmpeg** | воспроизведение на Windows, macOS и Linux | GPL-2.0-or-later (сборка с GPL-кодеками) или LGPL-2.1-or-later (сборка без них); какая именно лежит в установщике, указано в журнале сборки CI и в `libmpv-build.txt` рядом с библиотекой. Совместимо с AGPL-3.0: GPL-2.0-or-later допускает объединение с GPL-3.0/AGPL-3.0. |
 | **JNA** | вызов libmpv из JVM | Apache-2.0 или LGPL-2.1+ (на выбор; используется как Apache-2.0) |
 | **Kotlin, kotlinx.coroutines, kotlinx.serialization** | всё | Apache-2.0 |
 | **Compose Multiplatform / Jetpack Compose** | интерфейс | Apache-2.0 |

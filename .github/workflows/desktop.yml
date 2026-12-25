@@ -142,8 +142,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-15, arch: arm64 }
-          - { runner: macos-15-intel, arch: x64 }
+          - { runner: macos-15, arch: arm64, mpv: arm64, sha: 69ef39fde89ef2a6125130be23262e22682d97a284c0897ebddea29fff86fbbe }
+          - { runner: macos-15-intel, arch: x64, mpv: amd64, sha: a17f433255062c6040603cb9649314def89800d5a066c85360aeb4586582938b }
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -152,21 +152,27 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      # Готовая libmpv для обоих процессоров: Homebrew больше не отдаёт mpv для Intel, а из исходников
+      # он собирается часами. Набор «audio-encodersgpl»: только звук, но со всеми фильтрами ffmpeg.
       - name: libmpv with its libraries
-        env: { HOMEBREW_NO_AUTO_UPDATE: "1", HOMEBREW_NO_INSTALL_CLEANUP: "1" }
         run: |
           set -e
-          brew install mpv dylibbundler
           D="desktop/appResources/macos-${{ matrix.arch }}"
-          mkdir -p "$D"
-          cp "$(brew --prefix)/lib/libmpv.2.dylib" "$D/"
-          chmod u+w "$D/libmpv.2.dylib"
-          dylibbundler -of -b -x "$D/libmpv.2.dylib" -d "$D" -p @loader_path/
-          codesign --force --sign - "$D"/*.dylib
-          brew list --versions mpv ffmpeg | tee "$D/libmpv-build.txt"
-          # Дальше библиотека обязана находиться без Homebrew, как у человека без него.
-          brew unlink mpv
-          ls "$D" | wc -l
+          F="libmpv-libs_v0.7.3_macos-${{ matrix.mpv }}-audio-encodersgpl.tar.gz"
+          U="https://github.com/media-kit/libmpv-darwin-build/releases/download/v0.7.3/$F"
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/$F" "$U"
+          echo "${{ matrix.sha }}  $RUNNER_TEMP/$F" | shasum -a 256 -c -
+          mkdir -p "$D" "$RUNNER_TEMP/mpv"
+          tar xzf "$RUNNER_TEMP/$F" -C "$RUNNER_TEMP/mpv"
+          find "$RUNNER_TEMP/mpv" -name '*.dylib' ! -name 'libfftools*' -exec cp {} "$D/" \;
+          for f in "$D"/*.dylib; do
+            chmod u+w "$f"
+            # Соседние библиотеки ищутся рядом, а не в системе.
+            install_name_tool -add_rpath @loader_path "$f" 2>/dev/null || true
+            codesign --force --sign - "$f"
+          done
+          printf '%s\nsha256: %s\nsource: %s\nlicense: GPL-2.0-or-later, см. THIRD_PARTY_LICENSES.md\n' "$F" "${{ matrix.sha }}" "$U" > "$D/libmpv-build.txt"
+          ls -la "$D"; otool -L "$D/libmpv.dylib"
       - name: Tests
         working-directory: desktop
         env: { W0Y_AO: "null", W0Y_MPV_LOG: "1" }
@@ -185,7 +191,12 @@ jobs:
           cp THIRD_PARTY_LICENSES.md LICENSE "$APP/Contents/Resources/"
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep "$APP"
-          "$APP/Contents/MacOS/w0y" --smoke
+          "$APP/Contents/MacOS/w0y" --smoke || {
+            grep java-options "$APP/Contents/app/w0y.cfg"
+            ls "$APP/Contents/app/resources" | head -80
+            otool -L "$APP/Contents/app/resources/libmpv.dylib" || true
+            exit 1
+          }
       - name: Disk image
         run: |
           set -e
