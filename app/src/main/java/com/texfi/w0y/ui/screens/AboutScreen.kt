@@ -61,12 +61,8 @@ import com.texfi.w0y.ui.theme.PixelSectionLabel
 import com.texfi.w0y.ui.theme.PixelTitle
 
 /**
- * «О приложении» — тот же экран, что в m0ney, и намеренно тот же.
- *
- * Смысл не в версии и не в лицензии: это единственное место, где человек,
- * поставивший w0y из каталога, узнаёт, что у автора есть ещё три
- * приложения. Сайт он не увидит никогда — цепочку замыкает вот этот
- * список, и поэтому он здесь не рекламный блок, а часть продукта.
+ * «О приложении»: версия, исходники, лицензия, сайт almost и поддержка. f0kus, m0ney и files
+ * закрыты, поэтому здесь их нет: остальное человек найдёт на сайте.
  */
 @Composable
 fun AboutScreen(
@@ -131,33 +127,7 @@ fun AboutScreen(
                 )
             }
 
-            item { NumberedSection("03", stringResource(R.string.about_section_family)) }
-            item {
-                LinkRow(
-                    sprite = Sprites.markFokus,
-                    title = "f0kus",
-                    subtitle = stringResource(R.string.about_fokus_text),
-                    onClick = { open("$HUB_URL/download/fokus") },
-                )
-            }
-            item {
-                LinkRow(
-                    sprite = Sprites.markMoney,
-                    title = "m0ney",
-                    subtitle = stringResource(R.string.about_money_text),
-                    onClick = { open("$HUB_URL/download/money") },
-                )
-            }
-            item {
-                LinkRow(
-                    sprite = Sprites.markFiles,
-                    title = "files",
-                    subtitle = stringResource(R.string.about_files_text),
-                    onClick = { open("$HUB_URL/download/files") },
-                )
-            }
-
-            item { NumberedSection("04", stringResource(R.string.about_section_support)) }
+            item { NumberedSection("03", stringResource(R.string.about_section_support)) }
             item { DonateCard(onClick = { open(DONATE_URL) }) }
             item { MadeByAlmost { open(HUB_URL) } }
 
@@ -253,12 +223,8 @@ private fun AlmostAbout(onBack: () -> Unit, experiments: Boolean, onUnlockExperi
             item(key = "src") { AlmostLink(com.texfi.w0y.ui.icons.HairGlyph.CODE, stringResource(R.string.about_source_title), REPO_SHORT, 3) { open(REPO_URL) } }
             item(key = "lic") { AlmostLink(com.texfi.w0y.ui.icons.HairGlyph.LICENSE, stringResource(R.string.about_license_title), stringResource(R.string.about_license_text), 4) { open(LICENSE_URL) } }
             item(key = "hub") { AlmostLink(com.texfi.w0y.ui.icons.HairGlyph.GLOBE, stringResource(R.string.about_ecosystem_title), HUB_SHORT, 5) { open(HUB_URL) } }
-            item(key = "family") { Text(stringResource(R.string.about_section_family), style = title, color = colors.text, modifier = Modifier.hairEnter(6).padding(top = 30.dp, bottom = 6.dp)) }
-            item(key = "fokus") { AlmostLink(com.texfi.w0y.ui.icons.HairGlyph.TIMER, "f0kus", stringResource(R.string.about_fokus_text), 7) { open("$HUB_URL/download/fokus") } }
-            item(key = "money") { AlmostLink(com.texfi.w0y.ui.icons.HairGlyph.STATS, "m0ney", stringResource(R.string.about_money_text), 8) { open("$HUB_URL/download/money") } }
-            item(key = "files") { AlmostLink(com.texfi.w0y.ui.icons.HairGlyph.SHARE, "files", stringResource(R.string.about_files_text), 9) { open("$HUB_URL/download/files") } }
             item(key = "support") {
-                Column(Modifier.fillMaxWidth().hairEnter(10).padding(top = 34.dp)) {
+                Column(Modifier.fillMaxWidth().hairEnter(6).padding(top = 34.dp)) {
                     Text(stringResource(R.string.about_donate_title), style = title, color = colors.text)
                     Text(stringResource(R.string.about_donate_text), style = MaterialTheme.typography.bodyLarge, color = colors.textMuted, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
                     com.texfi.w0y.ui.components.PixelButton(stringResource(R.string.about_section_support), onClick = { open(DONATE_URL) }, modifier = Modifier.fillMaxWidth())

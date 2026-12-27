@@ -266,7 +266,6 @@
     <string name="about_title">About</string>
     <string name="about_section_app">App</string>
     <string name="about_section_open">Open source</string>
-    <string name="about_section_family">The other apps</string>
     <string name="about_section_support">Support</string>
     <string name="about_build">Build %1$d</string>
     <string name="about_tagline">Music without ads and without Premium</string>
@@ -278,9 +277,6 @@
     <string name="about_license_title">GNU AGPL v3 licence</string>
     <string name="about_license_text">Whoever ships a changed version must open their changes.</string>
     <string name="about_ecosystem_title">Everything from almost</string>
-    <string name="about_fokus_text">Habits with streaks, focus sessions and the game layer.</string>
-    <string name="about_money_text">Personal finances that never leave the phone.</string>
-    <string name="about_files_text">Send yourself text or a file, pick it up on another device.</string>
     <string name="about_donate_title">Buy a coffee</string>
     <string name="about_donate_text">almost is made by one person, and every app is free. There are no paid features and there never will be.</string>
     <string name="settings_about_title">About the app</string>

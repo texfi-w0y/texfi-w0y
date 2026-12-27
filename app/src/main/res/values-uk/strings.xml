@@ -266,7 +266,6 @@
     <string name="about_title">Про застосунок</string>
     <string name="about_section_app">Застосунок</string>
     <string name="about_section_open">Відкритий код</string>
-    <string name="about_section_family">Інші застосунки</string>
     <string name="about_section_support">Підтримати</string>
     <string name="about_build">Збірка %1$d</string>
     <string name="about_tagline">Музика без реклами і без Premium</string>
@@ -278,9 +277,6 @@
     <string name="about_license_title">Ліцензія GNU AGPL v3</string>
     <string name="about_license_text">Хто випустить змінену версію — мусить відкрити свої правки.</string>
     <string name="about_ecosystem_title">Усе від almost</string>
-    <string name="about_fokus_text">Звички із серіями, фокус-сесії та ігровий шар.</string>
-    <string name="about_money_text">Особисті фінанси, які нікуди не йдуть із телефона.</string>
-    <string name="about_files_text">Надіслати собі текст чи файл і забрати з іншого пристрою.</string>
     <string name="about_donate_title">Закинути на каву</string>
     <string name="about_donate_text">almost робить одна людина, і всі застосунки безкоштовні. Платних функцій немає і не буде.</string>
     <string name="settings_about_title">Про застосунок</string>

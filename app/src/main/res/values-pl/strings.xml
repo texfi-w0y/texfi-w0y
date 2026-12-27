@@ -266,7 +266,6 @@
     <string name="about_title">O aplikacji</string>
     <string name="about_section_app">Aplikacja</string>
     <string name="about_section_open">Otwarty kod</string>
-    <string name="about_section_family">Pozostałe aplikacje</string>
     <string name="about_section_support">Wesprzyj</string>
     <string name="about_build">Kompilacja %1$d</string>
     <string name="about_tagline">Muzyka bez reklam i bez Premium</string>
@@ -278,9 +277,6 @@
     <string name="about_license_title">Licencja GNU AGPL v3</string>
     <string name="about_license_text">Kto wyda zmienioną wersję — musi otworzyć swoje zmiany.</string>
     <string name="about_ecosystem_title">Wszystko od almost</string>
-    <string name="about_fokus_text">Nawyki z seriami, sesje skupienia i warstwa gry.</string>
-    <string name="about_money_text">Finanse osobiste, które nie opuszczają telefonu.</string>
-    <string name="about_files_text">Wyślij sobie tekst albo plik i odbierz na innym urządzeniu.</string>
     <string name="about_donate_title">Postaw kawę</string>
     <string name="about_donate_text">almost robi jedna osoba, a wszystkie aplikacje są darmowe. Płatnych funkcji nie ma i nie będzie.</string>
     <string name="settings_about_title">O aplikacji</string>

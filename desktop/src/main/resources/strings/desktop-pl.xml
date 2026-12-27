@@ -2,7 +2,6 @@
 <!-- Строки, которых нет у телефона: только десктоп. -->
 <resources>
     <string name="about_blurb">Strumień pochodzi z YouTube, konto jest twoje. Żadnych reklam, analityki ani wysyłania zdarzeń w tle: historia i statystyki leżą w pliku na tym komputerze — sprawdź w kodzie źródłowym.</string>
-    <string name="about_money_text">Finanse osobiste, które nie opuszczają urządzenia.</string>
     <string name="d_act_back">Wstecz / zamknij</string>
     <string name="d_act_download">Pobierz</string>
     <string name="d_act_fullscreen">Pełny ekran</string>

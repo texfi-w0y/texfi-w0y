@@ -921,16 +921,6 @@ private fun AboutPane(app: AppState, onBack: () -> Unit) {
                     PixelButton(S("about_source_title"), onClick = { openUrl("https://github.com/texfi-w0y/texfi-w0y") }, primary = false)
                 }
             }
-            PixelCard(Modifier.fillMaxWidth()) {
-                Column {
-                    SectionLabel(S("about_section_family"))
-                    Gap(h = 10)
-                    Txt(S("about_ecosystem_title"), size = 15, weight = FontWeight.Medium)
-                    Txt("f0kus — " + S("about_fokus_text"), color = C.Muted, size = 13, maxLines = 2)
-                    Txt("m0ney — " + S("about_money_text"), color = C.Muted, size = 13, maxLines = 2)
-                    Txt("files — " + S("about_files_text"), color = C.Muted, size = 13, maxLines = 2)
-                }
-            }
             MadeByAlmost()
         }
     }

@@ -2,7 +2,6 @@
 <!-- Строки, которых нет у телефона: только десктоп. -->
 <resources>
     <string name="about_blurb">The stream comes from YouTube, the account is yours. No ads, no analytics, no background event reporting: history and stats stay in a file on this computer — check it against the sources.</string>
-    <string name="about_money_text">Personal finances that never leave your device.</string>
     <string name="d_act_back">Back / close</string>
     <string name="d_act_download">Download</string>
     <string name="d_act_fullscreen">Full screen</string>

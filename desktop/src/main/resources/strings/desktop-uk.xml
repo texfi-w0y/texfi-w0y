@@ -2,7 +2,6 @@
 <!-- Строки, которых нет у телефона: только десктоп. -->
 <resources>
     <string name="about_blurb">Потік іде з YouTube, акаунт — ваш. Жодної реклами, аналітики чи фонового надсилання «подій»: історія й статистика лежать у файлі на цьому комп\'ютері — перевіряється за вихідним кодом.</string>
-    <string name="about_money_text">Особисті фінанси, що не залишають пристрій.</string>
     <string name="d_act_back">Назад / закрити</string>
     <string name="d_act_download">Завантажити</string>
     <string name="d_act_fullscreen">На весь екран</string>
