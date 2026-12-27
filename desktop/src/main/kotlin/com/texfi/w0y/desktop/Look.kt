@@ -155,6 +155,9 @@ val Geologica = FontFamily(
     },
 )
 
+/** typ0: шрифт знака almost, только для подписи «made by almost». */
+val MarkFont = FontFamily(Font(resource = "typ0_display_bold.ttf", weight = androidx.compose.ui.text.font.FontWeight.Bold))
+
 val PixelFont = FontFamily(Font(resource = "press_start_2p.ttf"))
 
 /** Шрифты Hairline: Unbounded — заголовки и крупные числа, JetBrains Mono — подписи; текст читают системным. */

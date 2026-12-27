@@ -41,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -157,6 +159,7 @@ fun AboutScreen(
 
             item { NumberedSection("04", stringResource(R.string.about_section_support)) }
             item { DonateCard(onClick = { open(DONATE_URL) }) }
+            item { MadeByAlmost { open(HUB_URL) } }
 
         }
     }
@@ -261,6 +264,50 @@ private fun AlmostAbout(onBack: () -> Unit, experiments: Boolean, onUnlockExperi
                     com.texfi.w0y.ui.components.PixelButton(stringResource(R.string.about_section_support), onClick = { open(DONATE_URL) }, modifier = Modifier.fillMaxWidth())
                 }
             }
+            item(key = "made") { MadeByAlmost { open(HUB_URL) } }
+        }
+    }
+}
+
+/**
+ * Подпись «made by almost», та же, что в cl0udly: шрифт знака, последняя «t» бледная и падает на
+ * место последней. Не переводится. Нажатие открывает сайт.
+ */
+@Composable
+private fun MadeByAlmost(onClick: () -> Unit) {
+    val colors = LocalW0yColors.current
+    val interaction = remember { MutableInteractionSource() }
+    val drop = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(200)
+        drop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 700f))
+    }
+    val mark =
+        androidx.compose.ui.text.TextStyle(
+            fontFamily = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.typ0_display_bold, FontWeight.Bold)),
+            fontWeight = FontWeight.Bold,
+            fontSize = 17.sp,
+            letterSpacing = (-0.3).sp,
+        )
+    Box(Modifier.fillMaxWidth().padding(top = 30.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .pressScale(interaction, pressed = 0.97f)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .clearAndSetSemantics { contentDescription = "made by almost" },
+        ) {
+            Text("made by almos", style = mark, color = colors.text)
+            Text(
+                "t",
+                style = mark,
+                color = colors.text.copy(alpha = 0.4f),
+                modifier =
+                    Modifier.graphicsLayer {
+                        alpha = (drop.value * 1.4f).coerceIn(0f, 1f)
+                        translationY = -(1f - drop.value) * 12.dp.toPx()
+                    },
+            )
         }
     }
 }

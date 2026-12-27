@@ -1,5 +1,8 @@
 package com.texfi.w0y.ui
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performScrollToNode
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
@@ -82,5 +85,9 @@ class OnboardingShotsTest {
             }
         }
         shot("about")
+        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(androidx.compose.ui.test.hasContentDescription("made by almost"))
+        compose.mainClock.advanceTimeBy(2000)
+        compose.onNodeWithContentDescription("made by almost").assertIsDisplayed()
+        shot("about-end")
     }
 }

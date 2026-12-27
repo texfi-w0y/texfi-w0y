@@ -45,7 +45,7 @@ w0y is made by [almost](https://almost-apps.vercel.app/en), a small family of ap
 
 | Where | File |
 |---|---|
-| Android 8.0 or newer | `TexFi-w0y-android.apk` |
+| Android 8.0 or newer | `w0y-android.apk` |
 | Windows | `w0y-windows-x64-setup.exe` or the portable zip |
 | macOS | `w0y-macos-arm64.dmg` (Apple silicon), `w0y-macos-x64.dmg` (Intel) |
 | Linux | `w0y-linux-x86_64.AppImage` or the tar.gz |
@@ -183,7 +183,7 @@ w0y is licensed under [AGPL-3.0](LICENSE).
 | Hilt / Dagger, Ktor, kotlinx.serialization, Kotlin, OkHttp, Coil, Timber | Apache-2.0 |
 | [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass), liquid glass of the bottom bars | Apache-2.0 |
 | [jump3r](https://github.com/Sciss/jump3r) (LAME in Java), MP3 export | LGPL-2.1 |
-| Press Start 2P, Unbounded, JetBrains Mono fonts | OFL ([licenses/](licenses/)) |
+| typ0, Press Start 2P, Unbounded, JetBrains Mono fonts | OFL ([licenses/](licenses/)) |
 | Desktop: Compose Multiplatform, dbus-java (LGPL/MIT), mpv (GPL/LGPL, run as a separate program) | see each project |
 
 [Metrolist](https://github.com/MetrolistGroup/Metrolist) (GPL-3.0) was a

@@ -91,7 +91,9 @@ jobs:
         continue-on-error: true
         with:
           name: screens
-          path: app/build/library-shots
+          path: |
+            app/build/library-shots
+            app/build/onboarding-shots
           if-no-files-found: ignore
           retention-days: 7
 
@@ -108,7 +110,7 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p out out-tv
-          cp app/build/outputs/apk/mobile/release/app-mobile-release*.apk out/TexFi-w0y-android.apk
+          cp app/build/outputs/apk/mobile/release/app-mobile-release*.apk out/w0y-android.apk
           cp app/build/outputs/apk/tv/release/app-tv-release*.apk out-tv/w0y-android-tv.apk
 
       # ПК-версия (Windows и Linux) собирается отдельным workflow desktop.yml и прикрепляется к этому же релизу.
@@ -134,9 +136,9 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         with:
-          name: texfi-w0y-android
+          name: w0y-android
           path: |
-            out/TexFi-w0y-android.apk
+            out/w0y-android.apk
             out-tv/w0y-android-tv.apk
           if-no-files-found: error
           retention-days: 14

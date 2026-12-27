@@ -11,7 +11,7 @@
 AppId={{7B1D0C52-4A67-4D2B-9E8C-5A3F0E1D6B77}
 AppName=w0y
 AppVersion={#AppVersion}
-AppPublisher=TexFi
+AppPublisher=almost
 AppPublisherURL=https://github.com/texfi-w0y/texfi-w0y
 DefaultDirName={localappdata}\Programs\w0y
 DefaultGroupName=w0y

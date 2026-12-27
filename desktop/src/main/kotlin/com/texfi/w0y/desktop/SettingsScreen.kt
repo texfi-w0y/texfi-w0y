@@ -56,6 +56,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.texfi.w0y.data.Reverb
 import com.texfi.w0y.data.UpdateState
 import kotlinx.coroutines.launch
@@ -930,6 +931,7 @@ private fun AboutPane(app: AppState, onBack: () -> Unit) {
                     Txt("files — " + S("about_files_text"), color = C.Muted, size = 13, maxLines = 2)
                 }
             }
+            MadeByAlmost()
         }
     }
 }
@@ -943,6 +945,35 @@ private fun LicensesPane(app: AppState, onBack: () -> Unit) {
     ScreenFrame(S("d_set_licenses_title"), app, canBack = false, actions = { IconButton(Glyph.ChevronLeft, onClick = onBack, color = C.Muted, size = 20.dp) }) {
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             PixelCard(Modifier.fillMaxWidth()) { Txt(text, color = C.Muted, size = 12, maxLines = Int.MAX_VALUE) }
+        }
+    }
+}
+
+/** Подпись «made by almost», как в cl0udly: последняя «t» бледная и падает на место последней. */
+@Composable
+private fun MadeByAlmost() {
+    val drop = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(200)
+        drop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 700f))
+    }
+    val mark = androidx.compose.ui.text.TextStyle(fontFamily = MarkFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, letterSpacing = (-0.3).sp)
+    Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .clickable { openUrl("https://almost-apps.vercel.app") }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            androidx.compose.foundation.text.BasicText("made by almos", style = mark.copy(color = C.Text))
+            androidx.compose.foundation.text.BasicText(
+                "t",
+                Modifier.graphicsLayer {
+                    alpha = (drop.value * 1.4f).coerceIn(0f, 1f)
+                    translationY = -(1f - drop.value) * 12.dp.toPx()
+                },
+                style = mark.copy(color = C.Text.copy(alpha = 0.4f)),
+            )
         }
     }
 }
