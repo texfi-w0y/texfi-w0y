@@ -2,7 +2,6 @@ package com.texfi.w0y.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performScrollToNode
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
@@ -85,9 +84,20 @@ class OnboardingShotsTest {
             }
         }
         shot("about")
-        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(androidx.compose.ui.test.hasContentDescription("made by almost"))
-        compose.mainClock.advanceTimeBy(2000)
+    }
+
+    /** Весь экран «О приложении» одним высоким кадром: подпись «made by almost» стоит в самом низу. */
+    @Test
+    @Config(qualifiers = "ru-w411dp-h1500dp-xhdpi")
+    fun aboutWhole() {
+        hilt.inject()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            W0yTheme(style = UiStyle.ISLAND) {
+                ProvideBackdrop(BackdropMode.PAPER, null, null) { com.texfi.w0y.ui.screens.AboutScreen(onBack = {}, experiments = false, onUnlockExperiments = {}) }
+            }
+        }
+        shot("about-whole")
         compose.onNodeWithContentDescription("made by almost").assertIsDisplayed()
-        shot("about-end")
     }
 }
