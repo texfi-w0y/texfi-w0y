@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/texfi-w0y/texfi-w0y?include_prereleases&style=flat-square&label=release&labelColor=141413&color=4a7dfb" alt="Latest release"></a>
-  <a href="../../releases"><img src="https://img.shields.io/github/downloads/texfi-w0y/texfi-w0y/total?style=flat-square&label=downloads&labelColor=141413&color=3fb98b" alt="Downloads"></a>
-  <a href="../../stargazers"><img src="https://img.shields.io/github/stars/texfi-w0y/texfi-w0y?style=flat-square&label=stars&labelColor=141413&color=e0a33a" alt="Stars"></a>
-  <img src="https://img.shields.io/badge/Android-8%2B-F0EEE6?style=flat-square&labelColor=141413" alt="Android 8+">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-F0EEE6?style=flat-square&labelColor=141413" alt="AGPL-3.0 license"></a>
+  <a href="../../releases/latest"><img src="https://raw.githubusercontent.com/texfi-w0y/texfi-w0y/badges/release.svg" alt="Latest release"></a>
+  <a href="../../releases"><img src="https://raw.githubusercontent.com/texfi-w0y/texfi-w0y/badges/downloads.svg" alt="Downloads"></a>
+  <a href="../../stargazers"><img src="https://raw.githubusercontent.com/texfi-w0y/texfi-w0y/badges/stars.svg" alt="Stars"></a>
+  <img src="https://raw.githubusercontent.com/texfi-w0y/texfi-w0y/badges/android.svg" alt="Android 8+">
+  <a href="LICENSE"><img src="https://raw.githubusercontent.com/texfi-w0y/texfi-w0y/badges/license.svg" alt="AGPL-3.0 license"></a>
 </p>
 
 <p align="center">
