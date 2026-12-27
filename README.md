@@ -13,9 +13,9 @@
 <p align="center">
   <a href="../../releases/latest"><b>Download</b></a>
   &nbsp;&nbsp;&nbsp;
-  <a href="https://almost-apps.vercel.app/en/download/w0y"><b>Website</b></a>
+  <a href="https://almost.ink/en/download/w0y"><b>Website</b></a>
   &nbsp;&nbsp;&nbsp;
-  <a href="https://almost-apps.vercel.app/en"><b>almost</b></a>
+  <a href="https://almost.ink/en"><b>almost</b></a>
   &nbsp;&nbsp;&nbsp;
   <a href="../../issues/new/choose"><b>Report a bug</b></a>
 </p>
@@ -39,8 +39,8 @@ playlists and likes along.
 
 ## Download
 
-The project's site: [almost-apps.vercel.app/en/download/w0y](https://almost-apps.vercel.app/en/download/w0y).
-w0y is made by [almost](https://almost-apps.vercel.app/en), a small family of apps.
+The project's site: [almost.ink/en/download/w0y](https://almost.ink/en/download/w0y).
+w0y is made by [almost](https://almost.ink/en), a small family of apps.
 
 | Where | File |
 |---|---|
@@ -183,4 +183,4 @@ connected to YouTube or Google. "YouTube Music" is used only to say what the app
 works with. You are responsible for following the terms of the services you use
 it with.
 
-<p align="center"><sub>made by <a href="https://almost-apps.vercel.app/en">almost</a></sub></p>
+<p align="center"><sub>made by <a href="https://almost.ink/en">almost</a></sub></p>
